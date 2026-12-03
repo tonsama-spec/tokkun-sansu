@@ -6,45 +6,93 @@
 <meta name="theme-color" content="#4FC3F7">
 <title>とっくん算数</title>
 <link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <div id="app">
 
-  <!-- ホーム画面 -->
-  <section id="home-screen" class="screen active">
-    <header class="home-header">
-      <h1>🌟 とっくん算数 🌟</h1>
-      <p class="subtitle">すきなもんだいをえらんでね！</p>
-    </header>
+  <!-- ホーム画面（1ねんせいメニュー） -->
+  <section id="home-screen" class="screen">
     <div class="mode-grid">
-      <button class="mode-btn" data-op="+" data-max="10" data-key="add10" style="--c1:#4FC3F7;--c2:#29B6F6">
+      <button class="mode-btn" data-key="add10" style="--c1:#4FC3F7;--c2:#29B6F6">
         <span class="mode-emoji">➕</span>
-        <span class="mode-title">たしざん</span>
-        <span class="mode-sub">10までの　かず</span>
-        <span class="mode-best" data-best-for="add10">ベスト: -</span>
+        <span class="mode-text">
+          <span class="mode-title">たしざん</span>
+          <span class="mode-sub">10までの　かず</span>
+        </span>
+        <span class="mode-fastest" data-mode-key="add10">さいそく: -</span>
       </button>
-      <button class="mode-btn" data-op="+" data-max="20" data-key="add20" style="--c1:#4DD0E1;--c2:#26C6DA">
+      <button class="mode-btn" data-key="add20" style="--c1:#4DD0E1;--c2:#26C6DA">
         <span class="mode-emoji">➕</span>
-        <span class="mode-title">たしざん</span>
-        <span class="mode-sub">20までの　かず</span>
-        <span class="mode-best" data-best-for="add20">ベスト: -</span>
+        <span class="mode-text">
+          <span class="mode-title">たしざん</span>
+          <span class="mode-sub">20までの　かず</span>
+        </span>
+        <span class="mode-fastest" data-mode-key="add20">さいそく: -</span>
       </button>
-      <button class="mode-btn" data-op="-" data-max="10" data-key="sub10" style="--c1:#FFB74D;--c2:#FFA726">
+      <button class="mode-btn" data-key="sub10" style="--c1:#FFB74D;--c2:#FFA726">
         <span class="mode-emoji">➖</span>
-        <span class="mode-title">ひきざん</span>
-        <span class="mode-sub">10までの　かず</span>
-        <span class="mode-best" data-best-for="sub10">ベスト: -</span>
+        <span class="mode-text">
+          <span class="mode-title">ひきざん</span>
+          <span class="mode-sub">10までの　かず</span>
+        </span>
+        <span class="mode-fastest" data-mode-key="sub10">さいそく: -</span>
       </button>
-      <button class="mode-btn" data-op="-" data-max="20" data-key="sub20" style="--c1:#FF8A65;--c2:#FF7043">
+      <button class="mode-btn" data-key="sub20" style="--c1:#FF8A65;--c2:#FF7043">
         <span class="mode-emoji">➖</span>
-        <span class="mode-title">ひきざん</span>
-        <span class="mode-sub">20までの　かず</span>
-        <span class="mode-best" data-best-for="sub20">ベスト: -</span>
+        <span class="mode-text">
+          <span class="mode-title">ひきざん</span>
+          <span class="mode-sub">20までの　かず</span>
+        </span>
+        <span class="mode-fastest" data-mode-key="sub20">さいそく: -</span>
+      </button>
+      <button class="mode-btn" data-key="word10" style="--c1:#AB47BC;--c2:#8E24AA">
+        <span class="mode-emoji">📝</span>
+        <span class="mode-text">
+          <span class="mode-title">ぶんしょうもんだい</span>
+          <span class="mode-sub">10までの　かず</span>
+        </span>
+        <span class="mode-score" data-mode-key="word10">ベスト: -</span>
+      </button>
+      <button class="mode-btn" data-key="word20" style="--c1:#7E57C2;--c2:#5E35B1">
+        <span class="mode-emoji">📝</span>
+        <span class="mode-text">
+          <span class="mode-title">ぶんしょうもんだい</span>
+          <span class="mode-sub">20までの　かず</span>
+        </span>
+        <span class="mode-score" data-mode-key="word20">ベスト: -</span>
+      </button>
+      <button class="mode-btn" data-key="clock1" style="--c1:#26A69A;--c2:#00897B">
+        <span class="mode-emoji">🕐</span>
+        <span class="mode-text">
+          <span class="mode-title">とけい１</span>
+          <span class="mode-sub">いま　なんじ？</span>
+        </span>
+        <span class="mode-score" data-mode-key="clock1">ベスト: -</span>
+      </button>
+      <button class="mode-btn" data-key="clock2" style="--c1:#00897B;--c2:#00695C">
+        <span class="mode-emoji">🕐</span>
+        <span class="mode-text">
+          <span class="mode-title">とけい２</span>
+          <span class="mode-sub">なんぷんご　は　なんじ？</span>
+        </span>
+        <span class="mode-score" data-mode-key="clock2">ベスト: -</span>
       </button>
     </div>
-    <p class="hint-toggle-label">
-      <label><input type="checkbox" id="hint-toggle" checked> 👀 えでヒントをみる</label>
-    </p>
+    <button id="records-link-btn" class="records-link-btn">📖 マイページ</button>
+
+    <h3 class="section-heading">📊 きろく</h3>
+    <div id="records-chart" class="records-chart"></div>
+    <button id="history-link-btn" class="records-link-btn">📜 りれきをみる</button>
+  </section>
+
+  <!-- りれき画面 -->
+  <section id="history-screen" class="screen">
+    <div class="records-header">
+      <button id="history-back-btn" class="icon-btn" aria-label="もどる">←</button>
+      <h2>📜 りれき</h2>
+    </div>
+    <div id="records-list" class="records-list"></div>
   </section>
 
   <!-- ゲーム画面 -->
@@ -52,13 +100,19 @@
     <div class="game-header">
       <button id="back-btn" class="icon-btn" aria-label="ホームへ">←</button>
       <div class="progress-bar"><div id="progress-fill"></div></div>
-      <div id="stars-count">⭐ 0</div>
+      <div id="money-count">¥0</div>
     </div>
 
-    <div id="problem"></div>
-    <div id="visual-hint"></div>
+    <div id="game-start" class="game-start">
+      <p id="game-start-label" class="game-start-label"></p>
+      <button id="game-start-btn" class="big-btn">▶ スタート</button>
+    </div>
 
-    <div id="choices" class="choices-grid"></div>
+    <div id="problem" class="hidden"></div>
+
+    <div id="clock-face" class="clock-face-wrap hidden"></div>
+
+    <div id="choices" class="choices-grid hidden"></div>
     <div id="feedback" aria-live="polite"></div>
   </section>
 
@@ -67,10 +121,56 @@
     <div id="result-emoji">🎉</div>
     <h2 id="result-title"></h2>
     <p id="result-detail"></p>
+    <p id="result-time"></p>
+    <div id="result-mistakes" class="result-mistakes"></div>
     <div class="result-buttons">
       <button id="retry-btn" class="big-btn">もう一回！</button>
       <button id="home-btn" class="big-btn secondary">ホームへ</button>
     </div>
+  </section>
+
+  <!-- マイページ -->
+  <section id="records-screen" class="screen active">
+    <div class="records-header">
+      <h2>📖 マイページ</h2>
+    </div>
+
+    <div class="profile-card">
+      <div class="avatar-emoji">🧙‍♂️</div>
+      <div class="avatar-name">とっくん</div>
+      <div class="avatar-grade" id="avatar-grade">1ねんせい</div>
+      <div class="money-row">
+        <span class="money-label">💰 もちがね</span>
+        <span class="money-value" id="profile-money">¥0</span>
+      </div>
+      <button id="shop-link-btn" class="shop-link-btn">🛍 つかう</button>
+    </div>
+
+    <div class="grade-buttons">
+      <button id="grade1-btn" class="grade-btn">1ねんせい</button>
+      <button id="grade2-btn" class="grade-btn disabled" disabled>2ねんせい（じゅんびちゅう）</button>
+    </div>
+
+    <h3 class="section-heading">📅 きょうの日課</h3>
+    <div id="daily-task-list" class="daily-task-list"></div>
+    <p id="daily-done-msg" class="daily-done-msg hidden">👏 よくがんばったね！えらい！</p>
+  </section>
+
+  <!-- ショップ -->
+  <section id="shop-screen" class="screen">
+    <div class="records-header">
+      <button id="shop-back-btn" class="icon-btn" aria-label="もどる">←</button>
+      <h2>🛍 ショップ</h2>
+    </div>
+
+    <div class="money-row shop-money-row">
+      <span class="money-label">💰 もちがね</span>
+      <span class="money-value" id="shop-money">¥0</span>
+    </div>
+
+    <p id="shop-message" class="shop-message hidden"></p>
+
+    <div id="shop-items" class="shop-items"></div>
   </section>
 
 </div>
