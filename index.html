@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#4FC3F7">
+<title>とっくん算数</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ホーム画面 -->
+  <section id="home-screen" class="screen active">
+    <header class="home-header">
+      <h1>🌟 とっくん算数 🌟</h1>
+      <p class="subtitle">すきなもんだいをえらんでね！</p>
+    </header>
+    <div class="mode-grid">
+      <button class="mode-btn" data-op="+" data-max="10" data-key="add10" style="--c1:#4FC3F7;--c2:#29B6F6">
+        <span class="mode-emoji">➕</span>
+        <span class="mode-title">たしざん</span>
+        <span class="mode-sub">10までの　かず</span>
+        <span class="mode-best" data-best-for="add10">ベスト: -</span>
+      </button>
+      <button class="mode-btn" data-op="+" data-max="20" data-key="add20" style="--c1:#4DD0E1;--c2:#26C6DA">
+        <span class="mode-emoji">➕</span>
+        <span class="mode-title">たしざん</span>
+        <span class="mode-sub">20までの　かず</span>
+        <span class="mode-best" data-best-for="add20">ベスト: -</span>
+      </button>
+      <button class="mode-btn" data-op="-" data-max="10" data-key="sub10" style="--c1:#FFB74D;--c2:#FFA726">
+        <span class="mode-emoji">➖</span>
+        <span class="mode-title">ひきざん</span>
+        <span class="mode-sub">10までの　かず</span>
+        <span class="mode-best" data-best-for="sub10">ベスト: -</span>
+      </button>
+      <button class="mode-btn" data-op="-" data-max="20" data-key="sub20" style="--c1:#FF8A65;--c2:#FF7043">
+        <span class="mode-emoji">➖</span>
+        <span class="mode-title">ひきざん</span>
+        <span class="mode-sub">20までの　かず</span>
+        <span class="mode-best" data-best-for="sub20">ベスト: -</span>
+      </button>
+    </div>
+    <p class="hint-toggle-label">
+      <label><input type="checkbox" id="hint-toggle" checked> 👀 えでヒントをみる</label>
+    </p>
+  </section>
+
+  <!-- ゲーム画面 -->
+  <section id="game-screen" class="screen">
+    <div class="game-header">
+      <button id="back-btn" class="icon-btn" aria-label="ホームへ">←</button>
+      <div class="progress-bar"><div id="progress-fill"></div></div>
+      <div id="stars-count">⭐ 0</div>
+    </div>
+
+    <div id="problem"></div>
+    <div id="visual-hint"></div>
+
+    <div id="choices" class="choices-grid"></div>
+    <div id="feedback" aria-live="polite"></div>
+  </section>
+
+  <!-- 結果画面 -->
+  <section id="result-screen" class="screen">
+    <div id="result-emoji">🎉</div>
+    <h2 id="result-title"></h2>
+    <p id="result-detail"></p>
+    <div class="result-buttons">
+      <button id="retry-btn" class="big-btn">もう一回！</button>
+      <button id="home-btn" class="big-btn secondary">ホームへ</button>
+    </div>
+  </section>
+
+</div>
+<script src="script.js"></script>
+</body>
+</html>
