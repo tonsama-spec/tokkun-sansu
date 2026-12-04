@@ -38,6 +38,7 @@
     kanji1: 'かんじ',
     coin1: 'おかね',
     kanji2: 'かんじ２',
+    kanji3: 'かんじ３',
   };
   const MODE_COLORS = {
     add10: '#4FC3F7',
@@ -51,6 +52,7 @@
     kanji1: '#795548',
     coin1: '#FFC107',
     kanji2: '#6D4C41',
+    kanji3: '#5D4037',
   };
   // モードの種類：number=計算式, sentence=文章題, clock=いまなんじ, clockAdd=なんぷんご, kanji=かんじ穴あき, coin=こうかできんがくをつくる
   const MODE_KIND = {
@@ -60,6 +62,7 @@
     kanji1: 'kanji',
     coin1: 'coin',
     kanji2: 'kanji',
+    kanji3: 'kanji',
   };
   // 1問正解あたりのもらえるお金（円）
   const MONEY_PER_CORRECT = {
@@ -69,56 +72,75 @@
     kanji1: 1,
     coin1: 2,
     kanji2: 1,
+    kanji3: 1,
   };
   // ステータス（見習い〜マスター）の対象モード。新しいモードを追加するときはここにも必ず追加する。
   // かんじだけは「おぼえた字の数」でレベルが決まる（STATUS_LEVEL_STRATEGYのmastery）。それ以外はタイム（はやさ）で決まる。
-  const STATUS_MODE_KEYS = ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'coin1', 'kanji1', 'kanji2'];
-  const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery' };
-  // かんじのレベルアップ条件（おぼえた字の数）
-  const KANJI_LEVEL_THRESHOLDS = [10, 25, 45, 65, 80];
-  const KANJI_LEVEL_THRESHOLDS_G2 = [20, 50, 90, 130, 160];
+  const STATUS_MODE_KEYS = ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'coin1', 'kanji1', 'kanji2', 'kanji3'];
+  const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery', kanji3: 'mastery' };
+  // かんじのレベルアップ条件（おぼえた字の数）。レベルが10段階になったので9個ずつ（Lv.2〜Lv.10）。
+  const KANJI_LEVEL_THRESHOLDS = [9, 18, 27, 36, 44, 53, 62, 71, 80];
+  const KANJI_LEVEL_THRESHOLDS_G2 = [18, 36, 53, 71, 89, 107, 124, 142, 160];
+  const KANJI_LEVEL_THRESHOLDS_G3 = [22, 44, 67, 89, 111, 133, 156, 178, 200];
   // ステータス画面の学年タブ。学年ごとに出すモードを分ける（合計レベル・とっくんの見た目はSTATUS_MODE_KEYS全体で計算）。
   const GRADE_STATUS_KEYS = {
     1: ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'coin1', 'kanji1'],
     2: ['kanji2'],
+    3: ['kanji3'],
   };
-  const GRADE_STATUS_LABELS = { 1: '1ねんせい', 2: '2ねんせい' };
+  const GRADE_STATUS_LABELS = { 1: '1ねんせい', 2: '2ねんせい', 3: '3ねんせい' };
   // たしざん・ひきざん（スピード系モード）で自己ベスト（いちばん速いタイム）を更新したときのボーナス（円）
   const SPEED_BONUS_AMOUNT = 10;
 
   // ---------- ステータス（見習い〜マスターの6段階） ----------
   // レベルが上がるほど表示が豪華になる（status-level-1〜6はCSS側で装飾）
+  // レベルは10段階（前は6段階だったが、変化がゆっくりすぎたので細分化した）
   const LEVELS = [
     { name: 'みならい', emoji: '🌱' },
-    { name: 'しょきゅう', emoji: '🔧' },
+    { name: 'かけだし', emoji: '🔧' },
+    { name: 'しょきゅう', emoji: '🥉' },
     { name: 'ちゅうきゅう', emoji: '🥈' },
     { name: 'じょうきゅう', emoji: '🥇' },
+    { name: 'せんもんか', emoji: '🎖' },
     { name: 'たつじん', emoji: '🏅' },
+    { name: 'ちょうたつじん', emoji: '⭐' },
+    { name: 'えいゆう', emoji: '🌟' },
     { name: 'マスター', emoji: '👑' },
   ];
-  // とっくんのティアごとの装備（アバター画像に合わせた見た目の説明）
-  const GEAR_BY_TIER = [
-    { head: null, armor: 'みどりの　シャツ', weapon: null, shield: null },
-    { head: null, armor: 'みどりの　シャツ', weapon: 'きの　けん', shield: null },
-    { head: null, armor: 'かわの　よろい', weapon: 'きの　けん', shield: 'きの　たて' },
-    { head: null, armor: 'ぎんの　よろい', weapon: 'ぎんの　けん', shield: 'ぎんの　たて' },
-    { head: null, armor: 'すいしょうの　よろい', weapon: 'ひかる　けん', shield: 'ひかる　たて' },
-    { head: 'でんせつの　かんむり', armor: 'にじいろの　よろい', weapon: 'にじいろの　けん', shield: 'にじいろの　たて' },
-  ];
+  // とっくんのアバター絵の枚数（見た目(画像)はこの数にまとめて選ぶ）
+  const AVATAR_IMAGE_COUNT = 15;
+  // 学年ごとにアバター絵を変えられるようにする下地。今は2・3年生ぶんの絵がまだないので、
+  // どの学年でもいまの絵（既定フォルダ）を使う。その学年専用の絵ができたら、ここに
+  // 「2: 'grade2'」のようにフォルダ名を追加するだけで切りかえられる。
+  const AVATAR_GRADE_FOLDER = {};
+  function avatarImagePath(grade, imageTier) {
+    const folder = AVATAR_GRADE_FOLDER[grade];
+    return folder ? `assets/images/avatar/${folder}/tier${imageTier}.png` : `assets/images/avatar/tier${imageTier}.png`;
+  }
+  // そうびは全身まとめて1つのティアで変化する（スロットごとに別々だと「鉄の剣なのに緑の服」のように
+  // 見た目とテキストがちぐはぐになってしまうため、あたま・からだ・ぶき・たては常におなじティアを表示する）
+  const WEAPON_BY_TIER = ['きの　ぼう', 'きの　けん', 'どうの　けん', 'てつの　けん', 'はがねの　けん', 'ぎんの　けん', 'きんの　けん', 'みずの　けん', 'ひかる　けん', 'でんせつの　けん'];
+  const SHIELD_BY_TIER = [null, 'きの　たて', 'かわの　たて', 'てつの　たて', 'ぎんの　たて', 'きんの　たて', 'みずの　たて', 'ほのおの　たて', 'ひかる　たて', 'でんせつの　たて'];
+  const ARMOR_BY_TIER = ['みどりの　シャツ', 'かわの　よろい', 'くさりの　よろい', 'てつの　よろい', 'ぎんの　よろい', 'きんの　よろい', 'すいしょうの　よろい', 'ひすいの　よろい', 'にじいろの　よろい', 'でんせつの　よろい'];
+  const HEAD_BY_TIER = [null, 'リボン', 'ぼうし', 'バンダナ', 'かわの　ずきん', 'てつの　かぶと', 'ぎんの　かんむり', 'きんの　かんむり', 'ひかる　かんむり', 'でんせつの　かんむり'];
   const EQUIPMENT_SLOTS = [
-    { key: 'head', label: 'あたま', emoji: '👑' },
-    { key: 'armor', label: 'からだ', emoji: '🎽' },
-    { key: 'weapon', label: 'ぶき', emoji: '🗡️' },
-    { key: 'shield', label: 'たて', emoji: '🛡️' },
+    { key: 'head', label: 'あたま', emoji: '👑', items: HEAD_BY_TIER },
+    { key: 'armor', label: 'からだ', emoji: '🎽', items: ARMOR_BY_TIER },
+    { key: 'weapon', label: 'ぶき', emoji: '🗡️', items: WEAPON_BY_TIER },
+    { key: 'shield', label: 'たて', emoji: '🛡️', items: SHIELD_BY_TIER },
   ];
   // レベルアップ条件：満点をとった回のうち、いちばん速かった時間（秒）がこの値以下だったらレベルアップ
-  // たしざん・ひきざんはユーザー指定（180/150/120/90/60秒）。文章題・とけいは問題数とないようにあわせたゆるめの目安値。
-  const NUMBER_LEVEL_SECONDS = [180, 150, 120, 90, 60];
-  const WORD_LEVEL_SECONDS = [170, 130, 95, 65, 40];
-  const CLOCK_LEVEL_SECONDS = [100, 80, 65, 50, 38];
+  // レベルが10段階になったぶん、しきい値も9個ずつ（Lv.2〜Lv.10）。さいごの目標はこれまでと同じくらいのまま、
+  // きざみを増やして「すこしずつ上がる」感じを出している。
+  const NUMBER_LEVEL_SECONDS = [220, 200, 180, 160, 140, 120, 100, 80, 60];
+  // 20までのたしざん・ひきざんは繰り上がり・繰り下がりがあって難しいので、ふつうより30秒ずつゆるめにする
+  const NUMBER_LEVEL_SECONDS_20 = [250, 230, 210, 190, 170, 150, 130, 110, 90];
+  // 文章題は読む時間もかかるので、ぜんたいてきに　もうすこしゆるめにした
+  const WORD_LEVEL_SECONDS = [230, 200, 170, 145, 120, 100, 85, 70, 55];
+  const CLOCK_LEVEL_SECONDS = [115, 100, 90, 80, 70, 60, 52, 45, 38];
   const LEVEL_SECONDS_BY_KEY = {
-    add10: NUMBER_LEVEL_SECONDS, add20: NUMBER_LEVEL_SECONDS,
-    sub10: NUMBER_LEVEL_SECONDS, sub20: NUMBER_LEVEL_SECONDS,
+    add10: NUMBER_LEVEL_SECONDS, add20: NUMBER_LEVEL_SECONDS_20,
+    sub10: NUMBER_LEVEL_SECONDS, sub20: NUMBER_LEVEL_SECONDS_20,
     word10: WORD_LEVEL_SECONDS, word20: WORD_LEVEL_SECONDS,
     clock1: CLOCK_LEVEL_SECONDS, clock2: CLOCK_LEVEL_SECONDS,
     coin1: WORD_LEVEL_SECONDS,
@@ -135,17 +157,20 @@
   };
   const WORD_ROUND_LENGTH = 5;
   const WORD_NAMES = ['たかし', 'さくら', 'けんた', 'みさき', 'ゆうと', 'はなこ'];
-  const WORD_ITEMS = ['りんご', 'あめ', 'えんぴつ', 'クッキー', 'おりがみ', 'シール'];
+  // 「たべました」は食べ物だけ、「つかいました」は道具だけに出す（えんぴつを食べた、のような変な文にならないように）
+  const WORD_ITEMS_FOOD = ['りんご', 'あめ', 'クッキー'];
+  const WORD_ITEMS_OBJECT = ['えんぴつ', 'おりがみ', 'シール'];
+  const WORD_ITEMS_ANY = [...WORD_ITEMS_FOOD, ...WORD_ITEMS_OBJECT];
   const WORD_TEMPLATES = {
     '+': [
-      '{name}くんは　{item}を　{a}こ　もっていました。あとから　{b}こ　もらいました。ぜんぶで　なんこに　なったでしょう？',
-      '{name}さんは　{item}を　{a}こ　もっていました。{b}こ　ふえました。あわせて　なんこでしょう？',
-      'はこの中に　{item}が　{a}こ　ありました。{b}こ　たしました。ぜんぶで　なんこでしょう？',
+      { items: WORD_ITEMS_ANY, text: '{name}くんは　{item}を　{a}こ　もっていました。あとから　{b}こ　もらいました。ぜんぶで　なんこに　なったでしょう？' },
+      { items: WORD_ITEMS_ANY, text: '{name}さんは　{item}を　{a}こ　もっていました。{b}こ　ふえました。あわせて　なんこでしょう？' },
+      { items: WORD_ITEMS_ANY, text: 'はこの中に　{item}が　{a}こ　ありました。{b}こ　たしました。ぜんぶで　なんこでしょう？' },
     ],
     '-': [
-      '{name}くんは　{item}を　{a}こ　もっていました。{b}こ　たべました。のこりは　なんこでしょう？',
-      '{name}さんは　{item}を　{a}こ　もっていました。ともだちに　{b}こ　あげました。のこりは　なんこでしょう？',
-      'はこの中に　{item}が　{a}こ　ありました。{b}こ　つかいました。のこりは　なんこでしょう？',
+      { items: WORD_ITEMS_FOOD, text: '{name}くんは　{item}を　{a}こ　もっていました。{b}こ　たべました。のこりは　なんこでしょう？' },
+      { items: WORD_ITEMS_ANY, text: '{name}さんは　{item}を　{a}こ　もっていました。ともだちに　{b}こ　あげました。のこりは　なんこでしょう？' },
+      { items: WORD_ITEMS_OBJECT, text: 'はこの中に　{item}が　{a}こ　ありました。{b}こ　つかいました。のこりは　なんこでしょう？' },
     ],
   };
 
@@ -153,8 +178,8 @@
     const templates = WORD_TEMPLATES[op];
     const template = templates[randInt(0, templates.length - 1)];
     const name = WORD_NAMES[randInt(0, WORD_NAMES.length - 1)];
-    const item = WORD_ITEMS[randInt(0, WORD_ITEMS.length - 1)];
-    return template.replace('{name}', name).replace('{item}', item).replace('{a}', a).replace('{b}', b);
+    const item = template.items[randInt(0, template.items.length - 1)];
+    return template.text.replace('{name}', name).replace('{item}', item).replace('{a}', a).replace('{b}', b);
   }
 
   // ---------- とけい ----------
@@ -257,14 +282,16 @@
   }
   const KANJI_CONFUSABLE_MAP = buildConfusableMap(KANJI_CONFUSABLE_GROUPS);
   const KANJI_CONFUSABLE_MAP_G2 = buildConfusableMap(KANJI_CONFUSABLE_GROUPS_G2);
+  const KANJI_CONFUSABLE_MAP_G3 = buildConfusableMap(KANJI_CONFUSABLE_GROUPS_G3);
   // 学年ごとのかんじデータ一式。新しい学年のかんじモードを追加するときはここに登録する。
   // 字そのものは学年間で重複しない前提なので、tokkun_kanji_statsは共通で使える。
   const KANJI_DATASETS = {
     kanji1: { data: KANJI_DATA, confusableMap: KANJI_CONFUSABLE_MAP, thresholds: KANJI_LEVEL_THRESHOLDS },
     kanji2: { data: KANJI_DATA_G2, confusableMap: KANJI_CONFUSABLE_MAP_G2, thresholds: KANJI_LEVEL_THRESHOLDS_G2 },
+    kanji3: { data: KANJI_DATA_G3, confusableMap: KANJI_CONFUSABLE_MAP_G3, thresholds: KANJI_LEVEL_THRESHOLDS_G3 },
   };
   // かんじずかんの学年タブ→かんじモードキーの対応
-  const ZUKAN_GRADE_KEY = { 1: 'kanji1', 2: 'kanji2' };
+  const ZUKAN_GRADE_KEY = { 1: 'kanji1', 2: 'kanji2', 3: 'kanji3' };
 
   function loadKanjiStats() {
     try {
@@ -490,7 +517,7 @@
     shopMoney: document.getElementById('shop-money'),
     shopMessage: document.getElementById('shop-message'),
     shopItems: document.getElementById('shop-items'),
-    avatarGrade: document.getElementById('avatar-grade'),
+    avatarGradeTabs: document.getElementById('avatar-grade-tabs'),
     avatarIconWrap: document.getElementById('avatar-icon-wrap'),
     avatarIcon: document.getElementById('avatar-icon'),
     avatarRank: document.getElementById('avatar-rank'),
@@ -498,6 +525,7 @@
     dailyDoneMsg: document.getElementById('daily-done-msg'),
     grade1Btn: document.getElementById('grade1-btn'),
     grade2Btn: document.getElementById('grade2-btn'),
+    grade3Btn: document.getElementById('grade3-btn'),
     historyScreen: document.getElementById('history-screen'),
     historyLinkBtn: document.getElementById('history-link-btn'),
     historyBackBtn: document.getElementById('history-back-btn'),
@@ -518,6 +546,7 @@
     equipmentAvatarWrap: document.getElementById('equipment-avatar-wrap'),
     equipmentAvatarIcon: document.getElementById('equipment-avatar-icon'),
     equipmentRank: document.getElementById('equipment-rank'),
+    equipmentBar: document.getElementById('equipment-bar'),
     equipmentSlots: document.getElementById('equipment-slots'),
     equipmentNext: document.getElementById('equipment-next'),
     coinArea: document.getElementById('coin-area'),
@@ -977,13 +1006,41 @@
       .reduce((sum, key) => sum + countSpeedBonuses(history, key) * SPEED_BONUS_AMOUNT, 0);
   }
 
-  // ステータス全モードの合計レベル（STATUS_MODE_KEYSぶん、各0〜6）と、それに対応するとっくんの見た目ティア（1〜6）
-  function totalLevelSum(history) {
-    return STATUS_MODE_KEYS.reduce((sum, key) => sum + levelInfoForKey(history, key).level, 0);
+  // 指定したモードぶんの合計レベル（プロフィール画面のかざり表示用）。keysを省略すると全モード。
+  function totalLevelSum(history, keys) {
+    return (keys || STATUS_MODE_KEYS).reduce((sum, key) => sum + levelInfoForKey(history, key).level, 0);
   }
 
-  function avatarTierFor(sum) {
-    return Math.min(LEVELS.length, Math.max(1, Math.round(sum / STATUS_MODE_KEYS.length)));
+  // そうび・アバターの絵は全身まとめて1つのティアで変化する（スロットごとに別々に進ませると、
+  // 「鉄の剣なのに緑の服」のように見た目とテキストがちぐはぐになってしまうため）。
+  // avgは丸める前の生の値（例:6.75）。アバターの絵えらびはこちらを使い、10段階の称号より細かい
+  // 15枚の絵をなめらかに切り替えるのに使う（丸めた整数tierだけだと絵の枚数ぶん出し切れないため）。
+  // keysは見ているモードの一覧（＝選んだ学年ぶんのモード。GRADE_STATUS_KEYSから渡す）。
+  function overallEquipInfo(history, keys) {
+    const sum = keys.reduce((s, key) => s + levelInfoForKey(history, key).level, 0);
+    const avg = sum / keys.length;
+    const tier = Math.min(LEVELS.length, Math.max(1, Math.round(avg)));
+    const pct = Math.max(2, Math.min(100, Math.round((avg / LEVELS.length) * 100)));
+    return { tier, pct, avg };
+  }
+
+  // 4つのそうびスロットは全部おなじティアを見る（ばらばらに進めない）。
+  // grade未指定、または存在しない学年のときは1年生ぶんのモードで見る。
+  function equipmentInfo(history, grade) {
+    const keys = GRADE_STATUS_KEYS[grade] || GRADE_STATUS_KEYS[1];
+    const info = overallEquipInfo(history, keys);
+    return { weapon: info, shield: info, armor: info, head: info };
+  }
+
+  // とっくんの称号ティア（1〜10）
+  function avatarTierFor(equipInfo) {
+    return equipInfo.armor.tier;
+  }
+
+  // アバターの絵（1〜AVATAR_IMAGE_COUNT）は、丸める前の生の値から決める
+  // （称号は10段階だが絵は15枚あるので、なめらかに15段階ぶん切り替わるようにする）
+  function avatarImageTierFor(equipInfo) {
+    return Math.min(AVATAR_IMAGE_COUNT, Math.max(1, Math.round((equipInfo.armor.avg * AVATAR_IMAGE_COUNT) / LEVELS.length)));
   }
 
   // ---------- きろく（プレイ履歴） ----------
@@ -1183,15 +1240,29 @@
     `;
   }
 
+  // マイページのアバターがどの学年のステータスを見るか（タブで切りかえる）
+  let selectedProfileGrade = null;
+
+  function renderAvatarGradeTabs() {
+    const grades = Object.keys(GRADE_STATUS_LABELS).map(Number);
+    el.avatarGradeTabs.innerHTML = grades.map(g => {
+      const isActive = g === selectedProfileGrade;
+      return `<button class="avatar-grade-tab-btn ${isActive ? 'active' : ''}" data-grade="${g}">${GRADE_STATUS_LABELS[g]}</button>`;
+    }).join('');
+  }
+
   function renderProfileScreen() {
     const history = loadHistory();
+    if (selectedProfileGrade === null) selectedProfileGrade = currentGrade();
+    renderAvatarGradeTabs();
 
-    el.avatarGrade.textContent = `${currentGrade()}ねんせい`;
-
-    const totalLv = totalLevelSum(history);
-    const tier = avatarTierFor(totalLv);
-    el.avatarIconWrap.className = `avatar-icon-wrap avatar-tier-${tier}`;
-    el.avatarIcon.src = `assets/images/avatar/tier${tier}.png`;
+    const gradeKeys = GRADE_STATUS_KEYS[selectedProfileGrade] || GRADE_STATUS_KEYS[1];
+    const totalLv = totalLevelSum(history, gradeKeys);
+    const equipInfo = equipmentInfo(history, selectedProfileGrade);
+    const tier = avatarTierFor(equipInfo);
+    const imageTier = avatarImageTierFor(equipInfo);
+    el.avatarIconWrap.className = `avatar-icon-wrap avatar-tier-${imageTier}`;
+    el.avatarIcon.src = avatarImagePath(selectedProfileGrade, imageTier);
     el.avatarRank.textContent = `${LEVELS[tier - 1].emoji} ${LEVELS[tier - 1].name}　ごうけいLv.${totalLv}`;
 
     const todayKey = dateKey(new Date());
@@ -1217,16 +1288,20 @@
 
   function renderEquipmentScreen() {
     const history = loadHistory();
-    const totalLv = totalLevelSum(history);
-    const tier = avatarTierFor(totalLv);
-    const gear = GEAR_BY_TIER[tier - 1];
+    const grade = selectedProfileGrade || currentGrade();
+    const equipInfo = equipmentInfo(history, grade);
+    const tier = avatarTierFor(equipInfo);
+    const imageTier = avatarImageTierFor(equipInfo);
 
-    el.equipmentAvatarWrap.className = `equipment-avatar-wrap avatar-tier-${tier}`;
-    el.equipmentAvatarIcon.src = `assets/images/avatar/tier${tier}.png`;
+    el.equipmentAvatarWrap.className = `equipment-avatar-wrap avatar-tier-${imageTier}`;
+    el.equipmentAvatarIcon.src = avatarImagePath(grade, imageTier);
     el.equipmentRank.textContent = `${LEVELS[tier - 1].emoji} ${LEVELS[tier - 1].name}（Lv.${tier}）`;
 
+    const overall = equipInfo.armor;
+    el.equipmentBar.innerHTML = `<div class="equipment-bar-fill" style="width:${overall.pct}%"></div>`;
+
     el.equipmentSlots.innerHTML = EQUIPMENT_SLOTS.map(s => {
-      const item = gear[s.key];
+      const item = s.items[tier - 1];
       return `
         <div class="equipment-slot ${item ? 'filled' : 'empty'}">
           <span class="equipment-slot-emoji">${s.emoji}</span>
@@ -1237,10 +1312,9 @@
     }).join('');
 
     if (tier < LEVELS.length) {
-      const nextGear = GEAR_BY_TIER[tier];
-      const newlyGained = EQUIPMENT_SLOTS.filter(s => nextGear[s.key] && nextGear[s.key] !== gear[s.key]);
-      const hint = newlyGained.length ? newlyGained.map(s => s.label).join('・') : 'あたらしい　そうび';
-      el.equipmentNext.textContent = `つぎの「${LEVELS[tier].name}」に　なると……${hint}が　てにはいるよ！`;
+      const nextGear = EQUIPMENT_SLOTS.filter(s => s.items[tier] && s.items[tier] !== s.items[tier - 1]);
+      const hint = nextGear.length ? nextGear.map(s => `「${s.items[tier]}」`).join('・') : 'あたらしい　そうび';
+      el.equipmentNext.textContent = `つぎの「${LEVELS[tier].name}」に　なると……${hint}に　なるよ！`;
     } else {
       el.equipmentNext.textContent = '🎉 さいきょうの　そうびが　そろったよ！';
     }
@@ -1644,6 +1718,7 @@
 
   el.grade1Btn.addEventListener('click', () => goToHomeScreen(1));
   el.grade2Btn.addEventListener('click', () => goToHomeScreen(2));
+  el.grade3Btn.addEventListener('click', () => goToHomeScreen(3));
 
   el.dailyTaskList.addEventListener('click', (e) => {
     const row = e.target.closest('.daily-task-row');
@@ -1718,6 +1793,13 @@
     selectedStatusGrade = Number(btn.dataset.grade);
     pendingStatusKey = null;
     renderStatusScreen();
+  });
+
+  el.avatarGradeTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('.avatar-grade-tab-btn');
+    if (!btn) return;
+    selectedProfileGrade = Number(btn.dataset.grade);
+    renderProfileScreen();
   });
 
   el.statusBackBtn.addEventListener('click', () => {

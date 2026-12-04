@@ -482,15 +482,36 @@ html, body {
 }
 .avatar-icon { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-/* レベル合計に応じてとっくんの見た目も豪華に */
-.avatar-icon-wrap.avatar-tier-4, .equipment-avatar-wrap.avatar-tier-4 {
+/* レベルに応じてとっくんの見た目も豪華に（絵は15枚、だんだん光りだす） */
+.avatar-icon-wrap.avatar-tier-7, .equipment-avatar-wrap.avatar-tier-7 {
+  box-shadow: 0 3px 0 rgba(0,0,0,0.1), 0 0 10px rgba(255,255,255,0.5);
+}
+.avatar-icon-wrap.avatar-tier-8, .equipment-avatar-wrap.avatar-tier-8 {
+  box-shadow: 0 3px 0 rgba(0,0,0,0.1), 0 0 12px rgba(200,210,255,0.55);
+}
+.avatar-icon-wrap.avatar-tier-9, .equipment-avatar-wrap.avatar-tier-9 {
   box-shadow: 0 3px 0 rgba(0,0,0,0.1), 0 0 14px rgba(255,193,7,0.6);
 }
-.avatar-icon-wrap.avatar-tier-5, .equipment-avatar-wrap.avatar-tier-5 {
-  box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 14px rgba(123,97,255,0.6);
+.avatar-icon-wrap.avatar-tier-10, .equipment-avatar-wrap.avatar-tier-10 {
+  box-shadow: 0 3px 0 rgba(0,0,0,0.1), 0 0 15px rgba(255,215,64,0.65);
+}
+.avatar-icon-wrap.avatar-tier-11, .equipment-avatar-wrap.avatar-tier-11 {
+  box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 15px rgba(76,175,80,0.6);
+  animation: avatarGlow5 2s ease-in-out infinite;
+}
+.avatar-icon-wrap.avatar-tier-12, .equipment-avatar-wrap.avatar-tier-12 {
+  box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 16px rgba(79,195,247,0.65);
   animation: avatarGlow5 1.8s ease-in-out infinite;
 }
-.avatar-icon-wrap.avatar-tier-6, .equipment-avatar-wrap.avatar-tier-6 {
+.avatar-icon-wrap.avatar-tier-13, .equipment-avatar-wrap.avatar-tier-13 {
+  box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 16px rgba(123,97,255,0.65);
+  animation: avatarGlow5 1.6s ease-in-out infinite;
+}
+.avatar-icon-wrap.avatar-tier-14, .equipment-avatar-wrap.avatar-tier-14 {
+  box-shadow: 0 3px 0 rgba(0,0,0,0.14), 0 0 18px rgba(255,255,255,0.75);
+  animation: avatarGlow5 1.4s ease-in-out infinite;
+}
+.avatar-icon-wrap.avatar-tier-15, .equipment-avatar-wrap.avatar-tier-15 {
   box-shadow: 0 3px 0 rgba(0,0,0,0.15), 0 0 18px rgba(255,255,255,0.7);
   animation: avatarRainbowGlow 2.4s ease-in-out infinite, avatarFloat 2.2s ease-in-out infinite;
 }
@@ -528,13 +549,19 @@ html, body {
 .status-icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.12); }
 .zukan-icon-btn { background: linear-gradient(160deg, #a1887f, #6d4c41); }
 .avatar-name { font-size: 0.85rem; font-weight: bold; color: #0277bd; }
-.avatar-grade {
-  font-size: 0.7rem;
-  color: #fff;
-  background: #ff8a65;
-  padding: 2px 10px;
+.avatar-grade-tabs { display: flex; gap: 6px; }
+.avatar-grade-tab-btn {
+  border: none;
   border-radius: 8px;
+  padding: 2px 10px;
+  font-size: 0.7rem;
+  font-weight: bold;
+  color: #fff;
+  background: #ffab91;
+  cursor: pointer;
+  touch-action: manipulation;
 }
+.avatar-grade-tab-btn.active { background: #ff8a65; }
 
 .money-row {
   width: 100%;
@@ -830,42 +857,75 @@ html, body {
 .status-level-1 { background: var(--card-bg); color: var(--text); }
 .status-level-1 .status-level-name { color: #999; }
 
-/* Lv.2 しょきゅう */
+/* Lv.2 かけだし */
 .status-level-2 { background: linear-gradient(160deg, #dcedc8, #c5e1a5); color: #33691e; }
 .status-level-2 .status-level-name { color: #558b2f; }
 
-/* Lv.3 ちゅうきゅう */
-.status-level-3 { background: linear-gradient(160deg, #b3e5fc, #81d4fa); color: #01579b; }
-.status-level-3 .status-level-name { color: #0277bd; }
+/* Lv.3 しょきゅう */
+.status-level-3 { background: linear-gradient(160deg, #b2dfdb, #80cbc4); color: #004d40; }
+.status-level-3 .status-level-name { color: #00695c; }
 
-/* Lv.4 じょうきゅう：ゴールドの光 */
-.status-level-4 {
+/* Lv.4 ちゅうきゅう */
+.status-level-4 { background: linear-gradient(160deg, #b3e5fc, #81d4fa); color: #01579b; }
+.status-level-4 .status-level-name { color: #0277bd; }
+
+/* Lv.5 じょうきゅう：ゴールドの光 */
+.status-level-5 {
   background: linear-gradient(160deg, #ffe082, #ffca28);
   color: #5d4037;
   box-shadow: 0 3px 0 rgba(0,0,0,0.1), 0 0 14px rgba(255,193,7,0.5);
 }
-.status-level-4 .status-level-name { color: #e65100; font-weight: bold; }
+.status-level-5 .status-level-name { color: #e65100; font-weight: bold; }
 
-/* Lv.5 たつじん：きらめき＋パルス */
-.status-level-5 {
+/* Lv.6 せんもんか：オレンジの光 */
+.status-level-6 {
+  background: linear-gradient(160deg, #ffab91, #ff7043);
+  color: #fff;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.1), 0 0 15px rgba(255,112,67,0.55);
+}
+.status-level-6 .status-level-name { color: #fff3e0; font-weight: bold; }
+
+/* Lv.7 たつじん：きらめき＋パルス */
+.status-level-7 {
   background: linear-gradient(160deg, #e1bee7, #ba68c8);
   color: #fff;
   box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 16px rgba(186,104,200,0.6);
   animation: statusGlow5 1.8s ease-in-out infinite;
 }
-.status-level-5 .status-badge { animation: statusSparkle 1.6s ease-in-out infinite; }
-.status-level-5 .status-level-name { color: #fff3e0; font-weight: bold; }
+.status-level-7 .status-badge { animation: statusSparkle 1.6s ease-in-out infinite; }
+.status-level-7 .status-level-name { color: #fff3e0; font-weight: bold; }
 
-/* Lv.6 マスター：にじいろ＋きらめき */
-.status-level-6 {
+/* Lv.8 ちょうたつじん：ピンクのきらめき */
+.status-level-8 {
+  background: linear-gradient(160deg, #f8bbd0, #f06292);
+  color: #fff;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 17px rgba(240,98,146,0.6);
+  animation: statusGlow5 1.6s ease-in-out infinite;
+}
+.status-level-8 .status-badge { animation: statusSparkle 1.4s ease-in-out infinite; }
+.status-level-8 .status-level-name { color: #fff; font-weight: bold; }
+
+/* Lv.9 えいゆう：シルバーのきらめき */
+.status-level-9 {
+  background: linear-gradient(120deg, #eceff1, #b0bec5, #eceff1);
+  background-size: 300% 300%;
+  animation: statusRainbow 3s linear infinite;
+  color: #37474f;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 18px rgba(176,190,197,0.7);
+}
+.status-level-9 .status-badge { animation: statusSparkle 1.2s ease-in-out infinite; }
+.status-level-9 .status-level-name { color: #263238; font-weight: bold; }
+
+/* Lv.10 マスター：にじいろ＋きらめき */
+.status-level-10 {
   background: linear-gradient(120deg, #ff8a65, #ffd54f, #aed581, #4fc3f7, #ba68c8, #ff8a65);
   background-size: 300% 300%;
   animation: statusRainbow 4s linear infinite;
   color: #fff;
   box-shadow: 0 3px 0 rgba(0,0,0,0.15), 0 0 20px rgba(255,255,255,0.6);
 }
-.status-level-6 .status-badge { animation: statusSparkle 1.3s ease-in-out infinite; }
-.status-level-6 .status-level-name { color: #fff; font-weight: bold; text-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+.status-level-10 .status-badge { animation: statusSparkle 1.3s ease-in-out infinite; }
+.status-level-10 .status-level-name { color: #fff; font-weight: bold; text-shadow: 0 1px 3px rgba(0,0,0,0.3); }
 
 @keyframes statusGlow5 {
   0%, 100% { box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 10px rgba(186,104,200,0.5); }
@@ -942,6 +1002,19 @@ html, body {
 }
 .equipment-avatar-icon { width: 100%; height: 100%; object-fit: cover; display: block; }
 .equipment-rank { font-weight: bold; color: #8e24aa; font-size: 1rem; }
+.equipment-bar {
+  width: 200px;
+  height: 10px;
+  border-radius: 6px;
+  background: rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+.equipment-bar-fill {
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #ffb74d, #ff8f00);
+  transition: width 0.3s ease;
+}
 
 .equipment-slots {
   display: grid;

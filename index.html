@@ -102,6 +102,14 @@
         </span>
         <span class="mode-score" data-mode-key="kanji2">ベスト: -</span>
       </button>
+      <button class="mode-btn" data-key="kanji3" style="--c1:#8D6E63;--c2:#5D4037">
+        <span class="mode-emoji">📙</span>
+        <span class="mode-text">
+          <span class="mode-title">かんじ３</span>
+          <span class="mode-sub">３ねんせいの　かんじ</span>
+        </span>
+        <span class="mode-score" data-mode-key="kanji3">ベスト: -</span>
+      </button>
     </div>
     <button id="records-link-btn" class="records-link-btn">📖 マイページ</button>
 
@@ -152,6 +160,7 @@
         <img class="equipment-avatar-icon" id="equipment-avatar-icon" src="assets/images/avatar/tier1.png" alt="とっくん">
       </div>
       <div class="equipment-rank" id="equipment-rank"></div>
+      <div class="equipment-bar" id="equipment-bar"></div>
     </div>
     <div id="equipment-slots" class="equipment-slots"></div>
     <p id="equipment-next" class="equipment-next"></p>
@@ -232,7 +241,7 @@
       </div>
       <div class="avatar-name">とっくん</div>
       <div class="avatar-rank" id="avatar-rank"></div>
-      <div class="avatar-grade" id="avatar-grade">1ねんせい</div>
+      <div class="avatar-grade-tabs" id="avatar-grade-tabs"></div>
       <div class="money-row">
         <span class="money-label">💰 もちがね</span>
         <span class="money-value" id="profile-money">¥0</span>
@@ -243,6 +252,7 @@
     <div class="grade-buttons">
       <button id="grade1-btn" class="grade-btn">1ねんせい</button>
       <button id="grade2-btn" class="grade-btn">2ねんせい</button>
+      <button id="grade3-btn" class="grade-btn">3ねんせい</button>
     </div>
 
     <h3 class="section-heading">📅 きょうのもくひょう</h3>
@@ -270,6 +280,7 @@
 </div>
 <script src="js/kanji-data.js"></script>
 <script src="js/kanji-data-g2.js"></script>
+<script src="js/kanji-data-g3.js"></script>
 <script src="js/script.js"></script>
 </body>
 </html>
