@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#4FC3F7">
 <title>とっくん算数</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -78,11 +78,34 @@
         </span>
         <span class="mode-score" data-mode-key="clock2">ベスト: -</span>
       </button>
+      <button class="mode-btn" data-key="kanji1" style="--c1:#A1887F;--c2:#795548">
+        <span class="mode-emoji">📘</span>
+        <span class="mode-text">
+          <span class="mode-title">かんじ</span>
+          <span class="mode-sub">１ねんせいの　かんじ</span>
+        </span>
+        <span class="mode-score" data-mode-key="kanji1">ベスト: -</span>
+      </button>
+      <button class="mode-btn" data-key="coin1" style="--c1:#FFD54F;--c2:#FFC107">
+        <span class="mode-emoji">🪙</span>
+        <span class="mode-text">
+          <span class="mode-title">おかね</span>
+          <span class="mode-sub">こうかで　きんがくを　つくろう</span>
+        </span>
+        <span class="mode-score" data-mode-key="coin1">ベスト: -</span>
+      </button>
+      <button class="mode-btn" data-key="kanji2" style="--c1:#A1887F;--c2:#6D4C41">
+        <span class="mode-emoji">📗</span>
+        <span class="mode-text">
+          <span class="mode-title">かんじ２</span>
+          <span class="mode-sub">２ねんせいの　かんじ</span>
+        </span>
+        <span class="mode-score" data-mode-key="kanji2">ベスト: -</span>
+      </button>
     </div>
     <button id="records-link-btn" class="records-link-btn">📖 マイページ</button>
 
     <h3 class="section-heading">📊 きろく</h3>
-    <div id="records-chart" class="records-chart"></div>
     <button id="history-link-btn" class="records-link-btn">📜 りれきをみる</button>
   </section>
 
@@ -93,6 +116,45 @@
       <h2>📜 りれき</h2>
     </div>
     <div id="records-list" class="records-list"></div>
+  </section>
+
+  <!-- ステータス画面 -->
+  <section id="status-screen" class="screen">
+    <div class="records-header">
+      <button id="status-back-btn" class="icon-btn" aria-label="もどる">←</button>
+      <h2>🎖 ステータス</h2>
+    </div>
+    <p class="status-intro">まんてん＆はやさで　レベルアップ！　タップすると　つぎのレベルの　じょうけんが　みれるよ。</p>
+    <div id="status-grade-tabs" class="grade-tab-bar"></div>
+    <div id="status-list" class="status-list"></div>
+  </section>
+
+  <!-- かんじずかん -->
+  <section id="zukan-screen" class="screen">
+    <div class="records-header">
+      <button id="zukan-back-btn" class="icon-btn" aria-label="もどる">←</button>
+      <h2>📖 かんじずかん</h2>
+    </div>
+    <div id="zukan-grade-tabs" class="grade-tab-bar"></div>
+    <p class="zukan-progress" id="zukan-progress">0／80　おぼえた！</p>
+    <div id="zukan-detail" class="zukan-detail hidden"></div>
+    <div id="zukan-grid" class="zukan-grid"></div>
+  </section>
+
+  <!-- そうび -->
+  <section id="equipment-screen" class="screen">
+    <div class="records-header">
+      <button id="equipment-back-btn" class="icon-btn" aria-label="もどる">←</button>
+      <h2>⚔️ そうび</h2>
+    </div>
+    <div class="equipment-card">
+      <div class="equipment-avatar-wrap" id="equipment-avatar-wrap">
+        <img class="equipment-avatar-icon" id="equipment-avatar-icon" src="assets/images/avatar/tier1.png" alt="とっくん">
+      </div>
+      <div class="equipment-rank" id="equipment-rank"></div>
+    </div>
+    <div id="equipment-slots" class="equipment-slots"></div>
+    <p id="equipment-next" class="equipment-next"></p>
   </section>
 
   <!-- ゲーム画面 -->
@@ -112,6 +174,19 @@
 
     <div id="clock-face" class="clock-face-wrap hidden"></div>
 
+    <div id="coin-area" class="coin-area hidden">
+      <div class="coin-wallet">
+        <div class="coin-wallet-label">🪙 てもとのおかね</div>
+        <div class="coin-wallet-amount" id="coin-running-total">¥0</div>
+        <div id="coin-collected" class="coin-collected"></div>
+      </div>
+      <div id="coin-grid" class="coin-grid"></div>
+      <div class="coin-actions">
+        <button id="coin-reset-btn" class="coin-reset-btn">🔄 やりなおす</button>
+        <button id="coin-confirm-btn" class="coin-confirm-btn choice-btn">✅ けってい！</button>
+      </div>
+    </div>
+
     <div id="choices" class="choices-grid hidden"></div>
     <div id="feedback" aria-live="polite"></div>
   </section>
@@ -122,6 +197,18 @@
     <h2 id="result-title"></h2>
     <p id="result-detail"></p>
     <p id="result-time"></p>
+
+    <div id="result-money-section" class="result-money-section hidden">
+      <div class="result-earned-row">
+        <span id="result-coin" class="result-coin">🪙</span>
+        <span class="result-earned-text">+¥<span id="result-earned-value">0</span> かくとく！</span>
+      </div>
+      <div id="result-balance-row" class="money-row result-balance-row">
+        <span class="money-label">💰 もちがね</span>
+        <span class="money-value" id="result-balance-value">¥0</span>
+      </div>
+    </div>
+
     <div id="result-mistakes" class="result-mistakes"></div>
     <div class="result-buttons">
       <button id="retry-btn" class="big-btn">もう一回！</button>
@@ -136,8 +223,15 @@
     </div>
 
     <div class="profile-card">
-      <div class="avatar-emoji">🧙‍♂️</div>
+      <div class="avatar-top-row">
+        <div class="avatar-icon-wrap avatar-tier-1" id="avatar-icon-wrap" role="button" tabindex="0" aria-label="そうびをみる">
+          <img class="avatar-icon" id="avatar-icon" src="assets/images/avatar/tier1.png" alt="とっくん">
+        </div>
+        <button id="status-link-btn" class="status-icon-btn" aria-label="ステータスをみる">🎖</button>
+        <button id="zukan-link-btn" class="status-icon-btn zukan-icon-btn" aria-label="かんじずかんをみる">📖</button>
+      </div>
       <div class="avatar-name">とっくん</div>
+      <div class="avatar-rank" id="avatar-rank"></div>
       <div class="avatar-grade" id="avatar-grade">1ねんせい</div>
       <div class="money-row">
         <span class="money-label">💰 もちがね</span>
@@ -148,12 +242,12 @@
 
     <div class="grade-buttons">
       <button id="grade1-btn" class="grade-btn">1ねんせい</button>
-      <button id="grade2-btn" class="grade-btn disabled" disabled>2ねんせい（じゅんびちゅう）</button>
+      <button id="grade2-btn" class="grade-btn">2ねんせい</button>
     </div>
 
-    <h3 class="section-heading">📅 きょうの日課</h3>
+    <h3 class="section-heading">📅 きょうのもくひょう</h3>
     <div id="daily-task-list" class="daily-task-list"></div>
-    <p id="daily-done-msg" class="daily-done-msg hidden">👏 よくがんばったね！えらい！</p>
+    <p id="daily-done-msg" class="daily-done-msg hidden">👏 よくがんばったね！えらい！<br>ボーナス＋30円！</p>
   </section>
 
   <!-- ショップ -->
@@ -174,6 +268,8 @@
   </section>
 
 </div>
-<script src="script.js"></script>
+<script src="js/kanji-data.js"></script>
+<script src="js/kanji-data-g2.js"></script>
+<script src="js/script.js"></script>
 </body>
 </html>

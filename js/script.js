@@ -3,6 +3,8 @@
   const HISTORY_KEY = 'tokkun_history';
   const GRADE_ANCHOR_KEY = 'tokkun_grade_anchor';
   const SPENT_KEY = 'tokkun_spent';
+  const DAILY_BONUS_KEY = 'tokkun_daily_bonus_dates';
+  const DAILY_BONUS_AMOUNT = 30;
 
   // ショップのこうかんアイテム（cost: null は「いまのもちがね ぜんぶ」）
   const SHOP_ITEMS = [
@@ -33,6 +35,9 @@
     word20: 'ぶんしょうもんだい２',
     clock1: 'とけい１',
     clock2: 'とけい２',
+    kanji1: 'かんじ',
+    coin1: 'おかね',
+    kanji2: 'かんじ２',
   };
   const MODE_COLORS = {
     add10: '#4FC3F7',
@@ -43,16 +48,84 @@
     word20: '#7E57C2',
     clock1: '#26A69A',
     clock2: '#00897B',
+    kanji1: '#795548',
+    coin1: '#FFC107',
+    kanji2: '#6D4C41',
   };
-  // モードの種類：number=計算式, sentence=文章題, clock=いまなんじ, clockAdd=なんぷんご
+  // モードの種類：number=計算式, sentence=文章題, clock=いまなんじ, clockAdd=なんぷんご, kanji=かんじ穴あき, coin=こうかできんがくをつくる
   const MODE_KIND = {
     add10: 'number', add20: 'number', sub10: 'number', sub20: 'number',
     word10: 'sentence', word20: 'sentence',
     clock1: 'clock', clock2: 'clockAdd',
+    kanji1: 'kanji',
+    coin1: 'coin',
+    kanji2: 'kanji',
   };
-  // 日課（毎日の3つ）に出すモード。時計・文章題はいつでも自由に遊べる追加モード扱いなので対象外
+  // 1問正解あたりのもらえるお金（円）
+  const MONEY_PER_CORRECT = {
+    add10: 1, add20: 1, sub10: 1, sub20: 1,
+    word10: 3, word20: 3,
+    clock1: 2, clock2: 2,
+    kanji1: 1,
+    coin1: 2,
+    kanji2: 1,
+  };
+  // ステータス（見習い〜マスター）の対象モード。新しいモードを追加するときはここにも必ず追加する。
+  // かんじだけは「おぼえた字の数」でレベルが決まる（STATUS_LEVEL_STRATEGYのmastery）。それ以外はタイム（はやさ）で決まる。
+  const STATUS_MODE_KEYS = ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'coin1', 'kanji1', 'kanji2'];
+  const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery' };
+  // かんじのレベルアップ条件（おぼえた字の数）
+  const KANJI_LEVEL_THRESHOLDS = [10, 25, 45, 65, 80];
+  const KANJI_LEVEL_THRESHOLDS_G2 = [20, 50, 90, 130, 160];
+  // ステータス画面の学年タブ。学年ごとに出すモードを分ける（合計レベル・とっくんの見た目はSTATUS_MODE_KEYS全体で計算）。
+  const GRADE_STATUS_KEYS = {
+    1: ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'coin1', 'kanji1'],
+    2: ['kanji2'],
+  };
+  const GRADE_STATUS_LABELS = { 1: '1ねんせい', 2: '2ねんせい' };
+  // たしざん・ひきざん（スピード系モード）で自己ベスト（いちばん速いタイム）を更新したときのボーナス（円）
+  const SPEED_BONUS_AMOUNT = 10;
+
+  // ---------- ステータス（見習い〜マスターの6段階） ----------
+  // レベルが上がるほど表示が豪華になる（status-level-1〜6はCSS側で装飾）
+  const LEVELS = [
+    { name: 'みならい', emoji: '🌱' },
+    { name: 'しょきゅう', emoji: '🔧' },
+    { name: 'ちゅうきゅう', emoji: '🥈' },
+    { name: 'じょうきゅう', emoji: '🥇' },
+    { name: 'たつじん', emoji: '🏅' },
+    { name: 'マスター', emoji: '👑' },
+  ];
+  // とっくんのティアごとの装備（アバター画像に合わせた見た目の説明）
+  const GEAR_BY_TIER = [
+    { head: null, armor: 'みどりの　シャツ', weapon: null, shield: null },
+    { head: null, armor: 'みどりの　シャツ', weapon: 'きの　けん', shield: null },
+    { head: null, armor: 'かわの　よろい', weapon: 'きの　けん', shield: 'きの　たて' },
+    { head: null, armor: 'ぎんの　よろい', weapon: 'ぎんの　けん', shield: 'ぎんの　たて' },
+    { head: null, armor: 'すいしょうの　よろい', weapon: 'ひかる　けん', shield: 'ひかる　たて' },
+    { head: 'でんせつの　かんむり', armor: 'にじいろの　よろい', weapon: 'にじいろの　けん', shield: 'にじいろの　たて' },
+  ];
+  const EQUIPMENT_SLOTS = [
+    { key: 'head', label: 'あたま', emoji: '👑' },
+    { key: 'armor', label: 'からだ', emoji: '🎽' },
+    { key: 'weapon', label: 'ぶき', emoji: '🗡️' },
+    { key: 'shield', label: 'たて', emoji: '🛡️' },
+  ];
+  // レベルアップ条件：満点をとった回のうち、いちばん速かった時間（秒）がこの値以下だったらレベルアップ
+  // たしざん・ひきざんはユーザー指定（180/150/120/90/60秒）。文章題・とけいは問題数とないようにあわせたゆるめの目安値。
+  const NUMBER_LEVEL_SECONDS = [180, 150, 120, 90, 60];
+  const WORD_LEVEL_SECONDS = [170, 130, 95, 65, 40];
+  const CLOCK_LEVEL_SECONDS = [100, 80, 65, 50, 38];
+  const LEVEL_SECONDS_BY_KEY = {
+    add10: NUMBER_LEVEL_SECONDS, add20: NUMBER_LEVEL_SECONDS,
+    sub10: NUMBER_LEVEL_SECONDS, sub20: NUMBER_LEVEL_SECONDS,
+    word10: WORD_LEVEL_SECONDS, word20: WORD_LEVEL_SECONDS,
+    clock1: CLOCK_LEVEL_SECONDS, clock2: CLOCK_LEVEL_SECONDS,
+    coin1: WORD_LEVEL_SECONDS,
+  };
+  // きょうのもくひょう（毎日の5つ）に出すモード。とけい・文章題はいつでも自由に遊べる追加モード扱いなので対象外
   const GRADE_MODES = {
-    1: ['add10', 'add20', 'sub10', 'sub20'],
+    1: ['add10', 'add20', 'sub10', 'sub20', 'kanji1'],
   };
 
   // 文章題モード：どの計算モードの数字を混ぜて使うか（疲れるので1ラウンドは短めに）
@@ -60,7 +133,7 @@
     word10: ['add10', 'sub10'],
     word20: ['add20', 'sub20'],
   };
-  const WORD_ROUND_LENGTH = 10;
+  const WORD_ROUND_LENGTH = 5;
   const WORD_NAMES = ['たかし', 'さくら', 'けんた', 'みさき', 'ゆうと', 'はなこ'];
   const WORD_ITEMS = ['りんご', 'あめ', 'えんぴつ', 'クッキー', 'おりがみ', 'シール'];
   const WORD_TEMPLATES = {
@@ -170,6 +243,131 @@
     `;
   }
 
+  // ---------- かんじ（1年生でならう80字の穴あき問題） ----------
+  const KANJI_ROUND_LENGTH = 15;
+  const KANJI_MASTER_THRESHOLD = 1; // 正解1回で「おぼえた」判定
+  const KANJI_STATS_KEY = 'tokkun_kanji_stats';
+  const KANJI_DONT_KNOW = '__dontknow__'; // 「わからない」ボタンの値。どの漢字とも一致しない
+
+  // 似ている字のグループ（kanji-data.js／kanji-data-g2.js）から「この字に対する似た字リスト」を作る
+  function buildConfusableMap(groups) {
+    const map = {};
+    (groups || []).forEach(group => { group.forEach(k => { map[k] = group; }); });
+    return map;
+  }
+  const KANJI_CONFUSABLE_MAP = buildConfusableMap(KANJI_CONFUSABLE_GROUPS);
+  const KANJI_CONFUSABLE_MAP_G2 = buildConfusableMap(KANJI_CONFUSABLE_GROUPS_G2);
+  // 学年ごとのかんじデータ一式。新しい学年のかんじモードを追加するときはここに登録する。
+  // 字そのものは学年間で重複しない前提なので、tokkun_kanji_statsは共通で使える。
+  const KANJI_DATASETS = {
+    kanji1: { data: KANJI_DATA, confusableMap: KANJI_CONFUSABLE_MAP, thresholds: KANJI_LEVEL_THRESHOLDS },
+    kanji2: { data: KANJI_DATA_G2, confusableMap: KANJI_CONFUSABLE_MAP_G2, thresholds: KANJI_LEVEL_THRESHOLDS_G2 },
+  };
+  // かんじずかんの学年タブ→かんじモードキーの対応
+  const ZUKAN_GRADE_KEY = { 1: 'kanji1', 2: 'kanji2' };
+
+  function loadKanjiStats() {
+    try {
+      const raw = localStorage.getItem(KANJI_STATS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveKanjiStats(stats) {
+    localStorage.setItem(KANJI_STATS_KEY, JSON.stringify(stats));
+  }
+
+  function recordKanjiAnswer(kanji, isCorrect) {
+    const stats = loadKanjiStats();
+    const s = stats[kanji] || { seen: 0, correct: 0 };
+    s.seen++;
+    if (isCorrect) s.correct++;
+    stats[kanji] = s;
+    saveKanjiStats(stats);
+    pushKanjiStatToCloud(kanji, s);
+  }
+
+  // ---------- かんじ正答率のクラウド同期（Supabase） ----------
+  async function pushKanjiStatToCloud(kanji, stat) {
+    if (!supa) return;
+    const { error } = await supa.from('tokkun_kanji_stats').upsert({ kanji, seen: stat.seen, correct: stat.correct });
+    if (error) console.warn('かんじせいせきのクラウド保存に失敗しました', error);
+  }
+
+  // 起動時にクラウドの内容でローカルを上書き同期（別端末・ストレージ消失時の復元用）
+  async function syncKanjiStatsFromCloud() {
+    if (!supa) return false;
+    const { data, error } = await supa.from('tokkun_kanji_stats').select('*');
+    if (error || !data) {
+      console.warn('かんじせいせきのクラウド取得に失敗しました', error);
+      return false;
+    }
+    const stats = {};
+    data.forEach(r => { stats[r.kanji] = { seen: r.seen, correct: r.correct }; });
+    saveKanjiStats(stats);
+    return true;
+  }
+
+  function isKanjiMastered(kanji, stats) {
+    const s = stats[kanji];
+    return !!s && s.correct >= KANJI_MASTER_THRESHOLD;
+  }
+
+  // にがてな字（正答率がひくい字）ほど出やすいように重みをつけて、重複なしでcount字えらぶ
+  function pickWeightedKanjiSet(count, dataset) {
+    const stats = loadKanjiStats();
+    const candidates = dataset.map(d => {
+      const s = stats[d.kanji];
+      const seen = s ? s.seen : 0;
+      const correct = s ? s.correct : 0;
+      const accuracy = seen > 0 ? correct / seen : 0;
+      return { kanji: d.kanji, weight: (1 - accuracy) + 0.1 };
+    });
+    const chosen = [];
+    for (let i = 0; i < count && candidates.length > 0; i++) {
+      const total = candidates.reduce((sum, c) => sum + c.weight, 0);
+      let r = Math.random() * total;
+      let idx = candidates.length - 1;
+      for (let j = 0; j < candidates.length; j++) {
+        r -= candidates[j].weight;
+        if (r <= 0) { idx = j; break; }
+      }
+      chosen.push(candidates[idx].kanji);
+      candidates.splice(idx, 1);
+    }
+    return chosen;
+  }
+
+  // 正解の字に似た字をできるだけ選択肢にまぜつつ、4択ぶん選ぶ
+  function generateKanjiChoices(correctKanji, dataset, confusableMap) {
+    const allKanji = dataset.map(d => d.kanji);
+    const clusterMates = shuffle((confusableMap[correctKanji] || []).filter(k => k !== correctKanji));
+    const chosen = clusterMates.slice(0, 3);
+    const fallbackPool = shuffle(allKanji.filter(k => k !== correctKanji && !chosen.includes(k)));
+    let fi = 0;
+    while (chosen.length < 3 && fi < fallbackPool.length) {
+      chosen.push(fallbackPool[fi]);
+      fi++;
+    }
+    return shuffle([correctKanji, ...chosen]);
+  }
+
+  // ---------- おかね（こうかで　きんがくを　つくる） ----------
+  const COIN_ROUND_LENGTH = 5;
+  const COIN_VALUES = [500, 100, 50, 10, 5, 1];
+
+  // 1〜500円の範囲で、コインの額面そのままではない（複数まい組み合わせる練習になる）金額をつくる
+  function randomCoinTarget() {
+    let target;
+    do {
+      target = randInt(6, 500);
+    } while (COIN_VALUES.includes(target));
+    return target;
+  }
+
   // 各モードの固定問題（プリント教材より）。[a, b] で a op b を表す。重複なし。
   const PROBLEM_SETS = {
     add10: [
@@ -225,6 +423,20 @@
       return shuffle(items).slice(0, CLOCK_ROUND_LENGTH);
     }
 
+    if (kind === 'kanji') {
+      const ds = KANJI_DATASETS[key];
+      const picked = pickWeightedKanjiSet(KANJI_ROUND_LENGTH, ds.data);
+      return picked.map(k => ds.data.find(d => d.kanji === k));
+    }
+
+    if (kind === 'coin') {
+      const targets = new Set();
+      while (targets.size < COIN_ROUND_LENGTH) {
+        targets.add(randomCoinTarget());
+      }
+      return Array.from(targets).map(target => ({ target }));
+    }
+
     const op = key.startsWith('add') ? '+' : '-';
     return PROBLEM_SETS[key].map(([a, b]) => ({ a, b, op }));
   }
@@ -262,10 +474,14 @@
     resultTitle: document.getElementById('result-title'),
     resultDetail: document.getElementById('result-detail'),
     resultTime: document.getElementById('result-time'),
+    resultMoneySection: document.getElementById('result-money-section'),
+    resultCoin: document.getElementById('result-coin'),
+    resultEarnedValue: document.getElementById('result-earned-value'),
+    resultBalanceRow: document.getElementById('result-balance-row'),
+    resultBalanceValue: document.getElementById('result-balance-value'),
     resultMistakes: document.getElementById('result-mistakes'),
     recordsScreen: document.getElementById('records-screen'),
     recordsLinkBtn: document.getElementById('records-link-btn'),
-    recordsChart: document.getElementById('records-chart'),
     recordsList: document.getElementById('records-list'),
     profileMoney: document.getElementById('profile-money'),
     shopLinkBtn: document.getElementById('shop-link-btn'),
@@ -275,12 +491,41 @@
     shopMessage: document.getElementById('shop-message'),
     shopItems: document.getElementById('shop-items'),
     avatarGrade: document.getElementById('avatar-grade'),
+    avatarIconWrap: document.getElementById('avatar-icon-wrap'),
+    avatarIcon: document.getElementById('avatar-icon'),
+    avatarRank: document.getElementById('avatar-rank'),
     dailyTaskList: document.getElementById('daily-task-list'),
     dailyDoneMsg: document.getElementById('daily-done-msg'),
     grade1Btn: document.getElementById('grade1-btn'),
+    grade2Btn: document.getElementById('grade2-btn'),
     historyScreen: document.getElementById('history-screen'),
     historyLinkBtn: document.getElementById('history-link-btn'),
     historyBackBtn: document.getElementById('history-back-btn'),
+    statusScreen: document.getElementById('status-screen'),
+    statusLinkBtn: document.getElementById('status-link-btn'),
+    statusBackBtn: document.getElementById('status-back-btn'),
+    statusList: document.getElementById('status-list'),
+    statusGradeTabs: document.getElementById('status-grade-tabs'),
+    zukanLinkBtn: document.getElementById('zukan-link-btn'),
+    zukanBackBtn: document.getElementById('zukan-back-btn'),
+    zukanScreen: document.getElementById('zukan-screen'),
+    zukanGradeTabs: document.getElementById('zukan-grade-tabs'),
+    zukanProgress: document.getElementById('zukan-progress'),
+    zukanDetail: document.getElementById('zukan-detail'),
+    zukanGrid: document.getElementById('zukan-grid'),
+    equipmentScreen: document.getElementById('equipment-screen'),
+    equipmentBackBtn: document.getElementById('equipment-back-btn'),
+    equipmentAvatarWrap: document.getElementById('equipment-avatar-wrap'),
+    equipmentAvatarIcon: document.getElementById('equipment-avatar-icon'),
+    equipmentRank: document.getElementById('equipment-rank'),
+    equipmentSlots: document.getElementById('equipment-slots'),
+    equipmentNext: document.getElementById('equipment-next'),
+    coinArea: document.getElementById('coin-area'),
+    coinRunningTotal: document.getElementById('coin-running-total'),
+    coinCollected: document.getElementById('coin-collected'),
+    coinGrid: document.getElementById('coin-grid'),
+    coinResetBtn: document.getElementById('coin-reset-btn'),
+    coinConfirmBtn: document.getElementById('coin-confirm-btn'),
   };
 
   // ---------- 画面切り替え ----------
@@ -298,7 +543,7 @@
     }
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   }
-  function beep(freq, duration, type = 'sine', delay = 0) {
+  function beep(freq, duration, type = 'sine', delay = 0, volume = 0.3) {
     if (!audioCtx) return;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -308,13 +553,33 @@
     gain.connect(audioCtx.destination);
     const t0 = audioCtx.currentTime + delay;
     gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.exponentialRampToValueAtTime(0.3, t0 + 0.01);
+    gain.gain.exponentialRampToValueAtTime(volume, t0 + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
     osc.start(t0);
     osc.stop(t0 + duration + 0.02);
   }
-  function playCorrectSound() { beep(660, 0.12); beep(880, 0.15, 'sine', 0.12); }
-  function playWrongSound() { beep(160, 0.25, 'sawtooth'); }
+
+  // 正解・不正解の効果音（assets/sounds の音声ファイルを使用）
+  const soundCorrect = new Audio('assets/sounds/correct.mp3');
+  const soundWrong = new Audio('assets/sounds/wrong.mp3');
+  function playAudioClip(audio) {
+    const node = audio.cloneNode();
+    node.play().catch(() => {});
+  }
+  function playCorrectSound() { playAudioClip(soundCorrect); }
+  function playWrongSound() { playAudioClip(soundWrong); }
+
+  // けっか画面のお金カウントアップ時の「ぴろろろろ〜」音
+  function playMoneyCountSound(durationSec) {
+    if (!audioCtx) return;
+    const noteCount = Math.max(6, Math.round(durationSec * 16));
+    for (let i = 0; i < noteCount; i++) {
+      const freq = 700 + i * 55;
+      const delay = (i / noteCount) * durationSec;
+      beep(freq, 0.07, 'square', delay, 0.12);
+    }
+    beep(1568, 0.3, 'sine', durationSec + 0.03, 0.22);
+  }
 
   // ---------- 問題生成 ----------
   function randInt(min, max) {
@@ -363,6 +628,7 @@
     let choices;
 
     el.clockFace.classList.add('hidden');
+    el.coinArea.classList.add('hidden');
     el.problem.classList.toggle('sentence', kind !== 'number');
 
     if (kind === 'number' || kind === 'sentence') {
@@ -386,19 +652,116 @@
       el.clockFace.innerHTML = renderClockSVG(q.hour, q.minute);
       el.clockFace.classList.remove('hidden');
       choices = clockChoices(result.hour, result.minute);
+    } else if (kind === 'kanji') {
+      state.currentAnswer = q.kanji;
+      state.currentQuestionLabel = q.sentence.replace('＿＿', q.kanji);
+      el.problem.innerHTML = q.sentence.replace('＿＿', `<span class="kanji-blank">${q.reading}</span>`);
+      const kanjiDs = KANJI_DATASETS[state.key];
+      choices = generateKanjiChoices(q.kanji, kanjiDs.data, kanjiDs.confusableMap);
+    } else if (kind === 'coin') {
+      state.currentAnswer = q.target;
+      state.currentQuestionLabel = `${q.target}円を　つくろう`;
+      el.problem.textContent = `💰 ${q.target}円を　つくろう`;
+      renderCoinArea();
     }
 
     el.choices.innerHTML = '';
-    choices.forEach(value => {
-      const btn = document.createElement('button');
-      btn.className = 'choice-btn';
-      if (String(value).length > 2) btn.classList.add('small-text');
-      btn.textContent = value;
-      btn.dataset.value = value;
-      btn.addEventListener('click', () => handleAnswer(value, btn));
-      el.choices.appendChild(btn);
-    });
+    if (kind !== 'coin') {
+      choices.forEach(value => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        if (String(value).length > 2) btn.classList.add('small-text');
+        btn.textContent = value;
+        btn.dataset.value = value;
+        btn.addEventListener('click', () => handleAnswer(value, btn));
+        el.choices.appendChild(btn);
+      });
+
+      if (kind === 'kanji') {
+        const dontKnowBtn = document.createElement('button');
+        dontKnowBtn.className = 'choice-btn dontknow-btn';
+        dontKnowBtn.textContent = '🤔 わからない';
+        dontKnowBtn.dataset.value = KANJI_DONT_KNOW;
+        dontKnowBtn.addEventListener('click', () => handleAnswer(KANJI_DONT_KNOW, dontKnowBtn));
+        el.choices.appendChild(dontKnowBtn);
+      }
+    }
   }
+
+  // ---------- おかねコイン タップUI ----------
+  function renderCoinArea() {
+    state.coinTotal = 0;
+    state.coinPile = [];
+    el.coinArea.classList.remove('hidden');
+    el.coinRunningTotal.textContent = '¥0';
+    el.coinCollected.innerHTML = '';
+    el.coinConfirmBtn.classList.remove('correct', 'wrong');
+    el.coinConfirmBtn.disabled = false;
+    el.coinResetBtn.disabled = false;
+    el.coinGrid.innerHTML = COIN_VALUES.map(v => `
+      <button class="coin-btn" data-value="${v}">${v}円</button>
+    `).join('');
+  }
+
+  function updateCoinTotalDisplay() {
+    el.coinRunningTotal.textContent = `¥${state.coinTotal}`;
+  }
+
+  function renderCoinPile() {
+    el.coinCollected.innerHTML = state.coinPile.map(v => `
+      <span class="coin-chip" data-value="${v}">${v}</span>
+    `).join('');
+  }
+
+  el.coinGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.coin-btn');
+    if (!btn || btn.disabled) return;
+    ensureAudio();
+    state.coinTotal += Number(btn.dataset.value);
+    state.coinPile.push(Number(btn.dataset.value));
+    updateCoinTotalDisplay();
+    renderCoinPile();
+  });
+
+  el.coinResetBtn.addEventListener('click', () => {
+    ensureAudio();
+    state.coinTotal = 0;
+    state.coinPile = [];
+    updateCoinTotalDisplay();
+    renderCoinPile();
+  });
+
+  el.coinConfirmBtn.addEventListener('click', () => {
+    ensureAudio();
+    const isCorrect = state.coinTotal === state.currentAnswer;
+    el.coinConfirmBtn.disabled = true;
+    el.coinResetBtn.disabled = true;
+    document.querySelectorAll('.coin-btn').forEach(b => { b.disabled = true; });
+
+    if (isCorrect) {
+      state.correct++;
+      state.money += MONEY_PER_CORRECT[state.key] || 1;
+      el.moneyCount.textContent = `¥${state.money}`;
+      playCorrectSound();
+      el.coinConfirmBtn.classList.add('correct');
+      el.feedback.textContent = PRAISE[randInt(0, PRAISE.length - 1)];
+    } else {
+      state.mistakes.push({ question: state.currentQuestionLabel, correct: `${state.currentAnswer}円`, chosen: `${state.coinTotal}円` });
+      playWrongSound();
+      el.coinConfirmBtn.classList.add('wrong');
+      el.feedback.textContent = `せいかいは ${state.currentAnswer}円 だったよ`;
+    }
+
+    setTimeout(() => {
+      state.qIndex++;
+      el.progressFill.style.width = `${(state.qIndex / state.total) * 100}%`;
+      if (state.qIndex >= state.total) {
+        endGame();
+      } else {
+        renderProblem();
+      }
+    }, 1200);
+  });
 
   function handleAnswer(value, btnEl) {
     ensureAudio();
@@ -408,9 +771,13 @@
     const buttons = Array.from(el.choices.querySelectorAll('.choice-btn'));
     if (!isTimed) buttons.forEach(b => { b.disabled = true; });
 
+    if (MODE_KIND[state.key] === 'kanji') {
+      recordKanjiAnswer(state.currentAnswer, value === state.currentAnswer);
+    }
+
     if (value === state.currentAnswer) {
       state.correct++;
-      state.money++;
+      state.money += MONEY_PER_CORRECT[state.key] || 1;
       el.moneyCount.textContent = `¥${state.money}`;
       playCorrectSound();
       if (!isTimed) {
@@ -418,7 +785,8 @@
         el.feedback.textContent = PRAISE[randInt(0, PRAISE.length - 1)];
       }
     } else {
-      state.mistakes.push({ question: state.currentQuestionLabel, correct: state.currentAnswer, chosen: value });
+      const chosenLabel = value === KANJI_DONT_KNOW ? 'わからない' : value;
+      state.mistakes.push({ question: state.currentQuestionLabel, correct: state.currentAnswer, chosen: chosenLabel });
       playWrongSound();
       if (!isTimed) {
         btnEl.classList.add('wrong');
@@ -485,12 +853,12 @@
     return GRADE_MODES[grade] || GRADE_MODES[1];
   }
 
-  // ---------- 日課（1日3つ・できるだけ均等に出題） ----------
+  // ---------- きょうのもくひょう（1日5つ・できるだけ均等に出題） ----------
   function dateKey(date) {
     return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
   }
 
-  const DAILY_TASK_COUNT = 4;
+  const DAILY_TASK_COUNT = 5;
 
   function getDailyTaskModes() {
     const modes = modesForGrade(currentGrade());
@@ -502,6 +870,39 @@
     return modes.filter((_, i) => !restIndices.has(i));
   }
 
+  function isDailyTasksAllDone(history) {
+    const todayKey = dateKey(new Date());
+    const playedTodayByMode = new Set(
+      history.filter(h => dateKey(new Date(h.date)) === todayKey).map(h => h.key)
+    );
+    const todaysModes = getDailyTaskModes();
+    return todaysModes.length > 0 && todaysModes.every(m => playedTodayByMode.has(m));
+  }
+
+  // 日課を達成した日に＋30円ボーナス（1日1回だけ）
+  function loadDailyBonusDates() {
+    try {
+      const raw = localStorage.getItem(DAILY_BONUS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function awardDailyBonusIfNeeded() {
+    const today = dateKey(new Date());
+    const dates = loadDailyBonusDates();
+    if (dates.includes(today)) return false;
+    dates.push(today);
+    localStorage.setItem(DAILY_BONUS_KEY, JSON.stringify(dates));
+    return true;
+  }
+
+  function getDailyBonusTotal() {
+    return loadDailyBonusDates().length * DAILY_BONUS_AMOUNT;
+  }
+
   function fastestTimeForKey(history, key) {
     const times = history.filter(h => h.key === key && typeof h.seconds === 'number').map(h => h.seconds);
     return times.length ? Math.min(...times) : null;
@@ -510,6 +911,79 @@
   function bestForKey(history, key) {
     const scores = history.filter(h => h.key === key).map(h => h.correct);
     return scores.length ? Math.max(...scores) : null;
+  }
+
+  // 満点だった回の中でいちばん速かった時間（秒）。満点がまだ一度もなければnull
+  function bestPerfectTimeForKey(history, key) {
+    const perfects = history
+      .filter(h => h.key === key && h.correct === h.total && typeof h.seconds === 'number')
+      .map(h => h.seconds);
+    return perfects.length ? Math.min(...perfects) : null;
+  }
+
+  // 現在のレベルと、次のレベルに上がるための条件を返す
+  function levelInfoForKey(history, key) {
+    if (STATUS_LEVEL_STRATEGY[key] === 'mastery') {
+      return kanjiMasteryLevelInfo(history, key);
+    }
+    const thresholds = LEVEL_SECONDS_BY_KEY[key] || NUMBER_LEVEL_SECONDS;
+    const hasPlayed = history.some(h => h.key === key);
+    if (!hasPlayed) {
+      return { level: 0, best: null, nextThreshold: null };
+    }
+    const best = bestPerfectTimeForKey(history, key);
+    let level = 1;
+    if (best !== null) {
+      thresholds.forEach(t => { if (best <= t) level++; });
+    }
+    const nextThreshold = level - 1 < thresholds.length ? thresholds[level - 1] : null;
+    return { level, best, nextThreshold };
+  }
+
+  // かんじは「おぼえた字の数」でレベルが決まる（タイムではない）
+  function kanjiMasteryLevelInfo(history, key) {
+    const hasPlayed = history.some(h => h.key === key);
+    const stats = loadKanjiStats();
+    const ds = KANJI_DATASETS[key];
+    const masteredCount = ds.data.filter(d => isKanjiMastered(d.kanji, stats)).length;
+    if (!hasPlayed) {
+      return { level: 0, masteredCount, total: ds.data.length, nextThreshold: ds.thresholds[0], isMastery: true };
+    }
+    let level = 1;
+    ds.thresholds.forEach(t => { if (masteredCount >= t) level++; });
+    const nextThreshold = level - 1 < ds.thresholds.length ? ds.thresholds[level - 1] : null;
+    return { level, masteredCount, total: ds.data.length, nextThreshold, isMastery: true };
+  }
+
+  // きろくを古い順に見ていき、自己ベスト（そのときまでの最速タイム）を更新した回数を数える
+  function countSpeedBonuses(history, key) {
+    let best = null;
+    let count = 0;
+    history.forEach(h => {
+      if (h.key !== key || typeof h.seconds !== 'number') return;
+      if (best === null || h.seconds < best) {
+        best = h.seconds;
+        count++;
+      }
+    });
+    return count;
+  }
+
+  // たしざん・ひきざんの自己ベスト更新ボーナスの合計額
+  function getSpeedBonusTotal() {
+    const history = loadHistory();
+    return Object.keys(MODE_KIND)
+      .filter(key => MODE_KIND[key] === 'number')
+      .reduce((sum, key) => sum + countSpeedBonuses(history, key) * SPEED_BONUS_AMOUNT, 0);
+  }
+
+  // ステータス全モードの合計レベル（STATUS_MODE_KEYSぶん、各0〜6）と、それに対応するとっくんの見た目ティア（1〜6）
+  function totalLevelSum(history) {
+    return STATUS_MODE_KEYS.reduce((sum, key) => sum + levelInfoForKey(history, key).level, 0);
+  }
+
+  function avatarTierFor(sum) {
+    return Math.min(LEVELS.length, Math.max(1, Math.round(sum / STATUS_MODE_KEYS.length)));
   }
 
   // ---------- きろく（プレイ履歴） ----------
@@ -562,9 +1036,12 @@
   }
 
   function getMoneyBalance() {
-    const earned = loadHistory().reduce((sum, h) => sum + h.correct, 0);
+    // もらえる金額はモードごとに違う（MONEY_PER_CORRECT）ので、きろくの正解数から毎回計算する
+    const earned = loadHistory().reduce((sum, h) => sum + h.correct * (MONEY_PER_CORRECT[h.key] || 1), 0);
+    const bonus = getDailyBonusTotal();
+    const speedBonus = getSpeedBonusTotal();
     const spent = loadSpent().reduce((sum, s) => sum + s.amount, 0);
-    return earned - spent;
+    return earned + bonus + speedBonus - spent;
   }
 
   // ---------- クラウド同期（Supabase） ----------
@@ -706,19 +1183,16 @@
     `;
   }
 
-  function renderSpeedCharts(history) {
-    const allKeys = Object.keys(MODE_LABELS);
-    const timeTrackedKeys = allKeys.filter(k => MODE_KIND[k] === 'number');
-    const countOnlyKeys = allKeys.filter(k => MODE_KIND[k] !== 'number');
-    const timeHtml = timeTrackedKeys.map(key => renderOneChart(key, history.filter(h => h.key === key))).join('');
-    const countHtml = countOnlyKeys.map(key => renderCorrectChart(key, history.filter(h => h.key === key))).join('');
-    el.recordsChart.innerHTML = timeHtml + countHtml;
-  }
-
   function renderProfileScreen() {
     const history = loadHistory();
 
     el.avatarGrade.textContent = `${currentGrade()}ねんせい`;
+
+    const totalLv = totalLevelSum(history);
+    const tier = avatarTierFor(totalLv);
+    el.avatarIconWrap.className = `avatar-icon-wrap avatar-tier-${tier}`;
+    el.avatarIcon.src = `assets/images/avatar/tier${tier}.png`;
+    el.avatarRank.textContent = `${LEVELS[tier - 1].emoji} ${LEVELS[tier - 1].name}　ごうけいLv.${totalLv}`;
 
     const todayKey = dateKey(new Date());
     const playedTodayByMode = new Set(
@@ -735,10 +1209,41 @@
         </div>
       `;
     }).join('');
-    const allDone = todaysModes.length > 0 && todaysModes.every(m => playedTodayByMode.has(m));
+    const allDone = isDailyTasksAllDone(history);
     el.dailyDoneMsg.classList.toggle('hidden', !allDone);
 
     el.profileMoney.textContent = `¥${getMoneyBalance()}`;
+  }
+
+  function renderEquipmentScreen() {
+    const history = loadHistory();
+    const totalLv = totalLevelSum(history);
+    const tier = avatarTierFor(totalLv);
+    const gear = GEAR_BY_TIER[tier - 1];
+
+    el.equipmentAvatarWrap.className = `equipment-avatar-wrap avatar-tier-${tier}`;
+    el.equipmentAvatarIcon.src = `assets/images/avatar/tier${tier}.png`;
+    el.equipmentRank.textContent = `${LEVELS[tier - 1].emoji} ${LEVELS[tier - 1].name}（Lv.${tier}）`;
+
+    el.equipmentSlots.innerHTML = EQUIPMENT_SLOTS.map(s => {
+      const item = gear[s.key];
+      return `
+        <div class="equipment-slot ${item ? 'filled' : 'empty'}">
+          <span class="equipment-slot-emoji">${s.emoji}</span>
+          <span class="equipment-slot-label">${s.label}</span>
+          <span class="equipment-slot-item">${item || 'ーなしー'}</span>
+        </div>
+      `;
+    }).join('');
+
+    if (tier < LEVELS.length) {
+      const nextGear = GEAR_BY_TIER[tier];
+      const newlyGained = EQUIPMENT_SLOTS.filter(s => nextGear[s.key] && nextGear[s.key] !== gear[s.key]);
+      const hint = newlyGained.length ? newlyGained.map(s => s.label).join('・') : 'あたらしい　そうび';
+      el.equipmentNext.textContent = `つぎの「${LEVELS[tier].name}」に　なると……${hint}が　てにはいるよ！`;
+    } else {
+      el.equipmentNext.textContent = '🎉 さいきょうの　そうびが　そろったよ！';
+    }
   }
 
   let pendingShopId = null;
@@ -797,10 +1302,6 @@
     }).join('');
   }
 
-  function renderCharts() {
-    renderSpeedCharts(loadHistory());
-  }
-
   let pendingDeleteId = null;
 
   function renderHistoryList() {
@@ -842,6 +1343,148 @@
     }).join('');
   }
 
+  // ---------- ステータス画面 ----------
+  let pendingStatusKey = null;
+  let selectedStatusGrade = null;
+
+  const UNPLAYED_LEVEL = { name: 'みプレイ', emoji: '⬜' };
+
+  function renderStatusDetail(info, key, history) {
+    if (info.level === 0) {
+      return `
+        <div class="status-detail">
+          <p class="status-next">まだ　いちども　やっていないよ。れんしゅうを　はじめてみよう！</p>
+        </div>
+      `;
+    }
+    const entries = history.filter(h => h.key === key);
+    const chartHtml = MODE_KIND[key] === 'number' ? renderOneChart(key, entries) : renderCorrectChart(key, entries);
+    if (info.level >= LEVELS.length) {
+      const doneText = info.isMastery
+        ? `🎉 さいこうランク「マスター」に　たっせい済み！${info.total}字　ぜんぶ　おぼえたね！`
+        : '🎉 さいこうランク「マスター」に　たっせい済み！すごいね！';
+      return `
+        <div class="status-detail">
+          <p class="status-maxed">${doneText}</p>
+          ${chartHtml}
+        </div>
+      `;
+    }
+    const nextName = LEVELS[info.level].name;
+    if (info.isMastery) {
+      return `
+        <div class="status-detail">
+          <p class="status-next">つぎの「${nextName}」まで：かんじを　あと${info.nextThreshold - info.masteredCount}字　おぼえよう！</p>
+          <p class="status-best">いま　おぼえている　かんじ：${info.masteredCount}／${info.total}字</p>
+          ${chartHtml}
+        </div>
+      `;
+    }
+    const bestText = info.best === null ? 'まだまんてんの　きろくがないよ。まずは　まんてんを　めざそう！' : `いまの　さいこうきろく：${info.best}秒`;
+    return `
+      <div class="status-detail">
+        <p class="status-next">つぎの「${nextName}」まで：まんてん＆${info.nextThreshold}秒いないで　こたえよう！</p>
+        <p class="status-best">${bestText}</p>
+        ${chartHtml}
+      </div>
+    `;
+  }
+
+  function renderStatusGradeTabs() {
+    const grades = Object.keys(GRADE_STATUS_LABELS).map(Number);
+    el.statusGradeTabs.innerHTML = grades.map(g => {
+      const hasContent = !!GRADE_STATUS_KEYS[g];
+      const isActive = g === selectedStatusGrade;
+      return `
+        <button class="grade-tab-btn ${isActive ? 'active' : ''} ${hasContent ? '' : 'disabled'}"
+          data-grade="${g}" ${hasContent ? '' : 'disabled'}>
+          ${GRADE_STATUS_LABELS[g]}${hasContent ? '' : '（じゅんびちゅう）'}
+        </button>
+      `;
+    }).join('');
+  }
+
+  function renderStatusScreen() {
+    const history = loadHistory();
+    if (selectedStatusGrade === null) selectedStatusGrade = currentGrade();
+    renderStatusGradeTabs();
+    const keys = GRADE_STATUS_KEYS[selectedStatusGrade] || GRADE_STATUS_KEYS[1];
+    el.statusList.innerHTML = keys.map(key => {
+      const info = levelInfoForKey(history, key);
+      const levelData = info.level === 0 ? UNPLAYED_LEVEL : LEVELS[info.level - 1];
+      const isOpen = pendingStatusKey === key;
+      return `
+        <div class="status-card status-level-${info.level}" data-key="${key}">
+          <div class="status-card-main">
+            <span class="status-badge">${levelData.emoji}</span>
+            <div class="status-info">
+              <div class="status-mode-name">${modeLabel(key)}</div>
+              <div class="status-level-name">${levelData.name}（Lv.${info.level}）</div>
+            </div>
+            <span class="status-toggle-arrow">${isOpen ? '▲' : '▼'}</span>
+          </div>
+          ${isOpen ? renderStatusDetail(info, key, history) : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ---------- かんじずかん ----------
+  let selectedZukanKanji = null;
+  let selectedZukanGrade = null;
+
+  function renderZukanGradeTabs() {
+    const grades = Object.keys(ZUKAN_GRADE_KEY).map(Number);
+    el.zukanGradeTabs.innerHTML = grades.map(g => {
+      const isActive = g === selectedZukanGrade;
+      return `
+        <button class="grade-tab-btn ${isActive ? 'active' : ''}" data-grade="${g}">
+          ${GRADE_STATUS_LABELS[g]}
+        </button>
+      `;
+    }).join('');
+  }
+
+  function renderZukanDetail(entry, stats) {
+    if (!entry) {
+      el.zukanDetail.classList.add('hidden');
+      el.zukanDetail.innerHTML = '';
+      return;
+    }
+    el.zukanDetail.classList.remove('hidden');
+    if (!isKanjiMastered(entry.kanji, stats)) {
+      el.zukanDetail.innerHTML = `<p class="zukan-detail-locked">？　まだ　わかっていないよ。れんしゅうして　みつけよう！</p>`;
+      return;
+    }
+    const s = stats[entry.kanji] || { seen: 0, correct: 0 };
+    el.zukanDetail.innerHTML = `
+      <div class="zukan-detail-kanji">${entry.kanji}</div>
+      <p class="zukan-detail-reading">よみかた：${entry.reading}〜</p>
+      <p class="zukan-detail-sentence">${entry.sentence.replace('＿＿', entry.kanji)}</p>
+      <p class="zukan-detail-stats">せいかい ${s.correct}かい／ぜんぶ ${s.seen}かい</p>
+    `;
+  }
+
+  function renderZukanScreen() {
+    if (selectedZukanGrade === null) selectedZukanGrade = 1;
+    renderZukanGradeTabs();
+    const dataset = KANJI_DATASETS[ZUKAN_GRADE_KEY[selectedZukanGrade] || 'kanji1'].data;
+    const stats = loadKanjiStats();
+    const masteredCount = dataset.filter(d => isKanjiMastered(d.kanji, stats)).length;
+    el.zukanProgress.textContent = `${masteredCount}／${dataset.length}　おぼえた！`;
+
+    el.zukanGrid.innerHTML = dataset.map(d => {
+      const mastered = isKanjiMastered(d.kanji, stats);
+      const selected = selectedZukanKanji === d.kanji;
+      return `
+        <div class="zukan-cell ${mastered ? 'learned' : 'locked'}${selected ? ' selected' : ''}" data-kanji="${d.kanji}">${mastered ? d.kanji : '？'}</div>
+      `;
+    }).join('');
+
+    const selectedEntry = selectedZukanKanji ? dataset.find(d => d.kanji === selectedZukanKanji) : null;
+    renderZukanDetail(selectedEntry, stats);
+  }
+
   function refreshHomeBestLabels() {
     const history = loadHistory();
     document.querySelectorAll('.mode-fastest').forEach(elm => {
@@ -875,6 +1518,38 @@
     `;
   }
 
+  // お金の数字をfromからtoまでカウントアップ表示する
+  function animateMoneyCountUp(fromValue, toValue, durationMs, targetEl) {
+    const diff = toValue - fromValue;
+    if (diff <= 0) { targetEl.textContent = `¥${toValue}`; return; }
+    const startTime = performance.now();
+    function step(now) {
+      const progress = Math.min(1, (now - startTime) / durationMs);
+      targetEl.textContent = `¥${Math.round(fromValue + diff * progress)}`;
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // けっか画面：かくとくしたお金が「もちがね」に入っていくアニメーション＋カウントアップ音
+  function animateMoneyGain(earned, fromBalance, toBalance) {
+    el.resultMoneySection.classList.remove('hidden');
+    el.resultEarnedValue.textContent = earned;
+    el.resultBalanceValue.textContent = `¥${fromBalance}`;
+    el.resultCoin.classList.remove('fly');
+
+    if (earned <= 0) return;
+
+    requestAnimationFrame(() => el.resultCoin.classList.add('fly'));
+    setTimeout(() => {
+      ensureAudio();
+      playMoneyCountSound(0.8);
+      animateMoneyCountUp(fromBalance, toBalance, 800, el.resultBalanceValue);
+      el.resultBalanceRow.classList.add('pulse');
+      setTimeout(() => el.resultBalanceRow.classList.remove('pulse'), 800);
+    }, 450);
+  }
+
   function endGame() {
     const seconds = Math.round((Date.now() - state.startTime) / 100) / 10;
     const { emoji, title, detail } = getResultMessage(state.correct, state.total);
@@ -882,11 +1557,20 @@
     el.resultTitle.textContent = title;
     const prevBest = bestForKey(loadHistory(), state.key);
     const improved = prevBest === null || state.correct > prevBest;
+    const isNumberMode = MODE_KIND[state.key] === 'number';
+    const prevFastest = isNumberMode ? fastestTimeForKey(loadHistory(), state.key) : null;
+    const isNewSpeedBest = isNumberMode && (prevFastest === null || seconds < prevFastest);
+    const balanceBefore = getMoneyBalance();
     saveHistoryEntry({ id: makeId(), date: new Date().toISOString(), key: state.key, correct: state.correct, total: state.total, seconds });
+    if (isDailyTasksAllDone(loadHistory())) awardDailyBonusIfNeeded();
+    const balanceAfter = getMoneyBalance();
     el.resultDetail.textContent = improved ? `${detail} （ベストきろく更新！）` : detail;
-    el.resultTime.textContent = MODE_KIND[state.key] !== 'number' ? '' : `かかった時間: ${seconds}秒`;
+    el.resultTime.textContent = isNumberMode
+      ? `かかった時間: ${seconds}秒${isNewSpeedBest ? '　⚡自己ベスト更新！+10円' : ''}`
+      : '';
     renderMistakes();
     showScreen(el.resultScreen);
+    animateMoneyGain(balanceAfter - balanceBefore, balanceBefore, balanceAfter);
   }
 
   // ---------- ゲーム開始 ----------
@@ -905,6 +1589,7 @@
     el.problem.classList.add('hidden');
     el.clockFace.classList.add('hidden');
     el.choices.classList.add('hidden');
+    el.coinArea.classList.add('hidden');
     showScreen(el.gameScreen);
   }
 
@@ -924,13 +1609,24 @@
     });
   });
 
-  function goToHomeScreen() {
+  // ホーム画面に出すモードボタンを「いまえらんでいる学年」ぶんだけにする
+  let selectedHomeGrade = 1;
+
+  function applyHomeGradeFilter() {
+    const allowed = GRADE_STATUS_KEYS[selectedHomeGrade] || GRADE_STATUS_KEYS[1];
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.style.display = allowed.includes(btn.dataset.key) ? '' : 'none';
+    });
+  }
+
+  function goToHomeScreen(grade) {
+    if (grade) selectedHomeGrade = grade;
+    applyHomeGradeFilter();
     refreshHomeBestLabels();
-    renderCharts();
     showScreen(el.homeScreen);
   }
 
-  el.backBtn.addEventListener('click', goToHomeScreen);
+  el.backBtn.addEventListener('click', () => goToHomeScreen());
 
   el.gameStartBtn.addEventListener('click', () => {
     ensureAudio();
@@ -939,14 +1635,15 @@
 
   el.retryBtn.addEventListener('click', () => startGame(state.key));
 
-  el.homeBtn.addEventListener('click', goToHomeScreen);
+  el.homeBtn.addEventListener('click', () => goToHomeScreen());
 
   el.recordsLinkBtn.addEventListener('click', () => {
     renderProfileScreen();
     showScreen(el.recordsScreen);
   });
 
-  el.grade1Btn.addEventListener('click', goToHomeScreen);
+  el.grade1Btn.addEventListener('click', () => goToHomeScreen(1));
+  el.grade2Btn.addEventListener('click', () => goToHomeScreen(2));
 
   el.dailyTaskList.addEventListener('click', (e) => {
     const row = e.target.closest('.daily-task-row');
@@ -1006,10 +1703,79 @@
     showScreen(el.historyScreen);
   });
 
-  el.historyBackBtn.addEventListener('click', () => {
-    refreshHomeBestLabels();
-    renderCharts();
-    showScreen(el.homeScreen);
+  el.historyBackBtn.addEventListener('click', () => goToHomeScreen());
+
+  el.statusLinkBtn.addEventListener('click', () => {
+    pendingStatusKey = null;
+    selectedStatusGrade = null;
+    renderStatusScreen();
+    showScreen(el.statusScreen);
+  });
+
+  el.statusGradeTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('.grade-tab-btn');
+    if (!btn || btn.disabled) return;
+    selectedStatusGrade = Number(btn.dataset.grade);
+    pendingStatusKey = null;
+    renderStatusScreen();
+  });
+
+  el.statusBackBtn.addEventListener('click', () => {
+    renderProfileScreen();
+    showScreen(el.recordsScreen);
+  });
+
+  el.statusList.addEventListener('click', (e) => {
+    const card = e.target.closest('.status-card');
+    if (!card) return;
+    const key = card.dataset.key;
+    pendingStatusKey = pendingStatusKey === key ? null : key;
+    renderStatusScreen();
+  });
+
+  el.zukanLinkBtn.addEventListener('click', () => {
+    selectedZukanKanji = null;
+    selectedZukanGrade = null;
+    renderZukanScreen();
+    showScreen(el.zukanScreen);
+  });
+
+  el.zukanBackBtn.addEventListener('click', () => {
+    renderProfileScreen();
+    showScreen(el.recordsScreen);
+  });
+
+  el.zukanGradeTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('.grade-tab-btn');
+    if (!btn) return;
+    selectedZukanGrade = Number(btn.dataset.grade);
+    selectedZukanKanji = null;
+    renderZukanScreen();
+  });
+
+  el.zukanGrid.addEventListener('click', (e) => {
+    const cell = e.target.closest('.zukan-cell');
+    if (!cell) return;
+    const kanji = cell.dataset.kanji;
+    selectedZukanKanji = selectedZukanKanji === kanji ? null : kanji;
+    renderZukanScreen();
+  });
+
+  el.avatarIconWrap.addEventListener('click', () => {
+    renderEquipmentScreen();
+    showScreen(el.equipmentScreen);
+  });
+  el.avatarIconWrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      renderEquipmentScreen();
+      showScreen(el.equipmentScreen);
+    }
+  });
+
+  el.equipmentBackBtn.addEventListener('click', () => {
+    renderProfileScreen();
+    showScreen(el.recordsScreen);
   });
 
   el.recordsList.addEventListener('click', (e) => {
@@ -1042,4 +1808,6 @@
     refreshHomeBestLabels();
     renderProfileScreen();
   });
+
+  syncKanjiStatsFromCloud();
 })();
