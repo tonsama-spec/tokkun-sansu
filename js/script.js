@@ -130,11 +130,11 @@
     { key: 'shield', label: 'たて', emoji: '🛡️', items: SHIELD_BY_TIER },
   ];
   // レベルアップ条件：満点をとった回のうち、いちばん速かった時間（秒）がこの値以下だったらレベルアップ
-  // レベルが10段階になったぶん、しきい値も9個ずつ（Lv.2〜Lv.10）。さいごの目標はこれまでと同じくらいのまま、
-  // きざみを増やして「すこしずつ上がる」感じを出している。
-  const NUMBER_LEVEL_SECONDS = [220, 200, 180, 160, 140, 120, 100, 80, 60];
+  // レベルが10段階になったぶん、しきい値も9個ずつ（Lv.2〜Lv.10）。さいごの目標（マスター／Lv.10）はこれまでと同じ時間のまま、
+  // 一番下のレベル（Lv.1→Lv.2）だけ、さらにゆるめた（最初の一歩をもっと軽くするため、1段目だけ差を大きくしてある）。
+  const NUMBER_LEVEL_SECONDS = [260, 200, 180, 160, 140, 120, 100, 80, 60];
   // 20までのたしざん・ひきざんは繰り上がり・繰り下がりがあって難しいので、ふつうより30秒ずつゆるめにする
-  const NUMBER_LEVEL_SECONDS_20 = [250, 230, 210, 190, 170, 150, 130, 110, 90];
+  const NUMBER_LEVEL_SECONDS_20 = [290, 230, 210, 190, 170, 150, 130, 110, 90];
   // 文章題は読む時間もかかるので、ぜんたいてきに　もうすこしゆるめにした
   const WORD_LEVEL_SECONDS = [230, 200, 170, 145, 120, 100, 85, 70, 55];
   const CLOCK_LEVEL_SECONDS = [115, 100, 90, 80, 70, 60, 52, 45, 38];
@@ -145,11 +145,6 @@
     clock1: CLOCK_LEVEL_SECONDS, clock2: CLOCK_LEVEL_SECONDS,
     coin1: WORD_LEVEL_SECONDS,
   };
-  // きょうのもくひょう（毎日の5つ）に出すモード。とけい・文章題はいつでも自由に遊べる追加モード扱いなので対象外
-  const GRADE_MODES = {
-    1: ['add10', 'add20', 'sub10', 'sub20', 'kanji1'],
-  };
-
   // 文章題モード：どの計算モードの数字を混ぜて使うか（疲れるので1ラウンドは短めに）
   const WORD_TEXT_SOURCES = {
     word10: ['add10', 'sub10'],
@@ -268,6 +263,52 @@
     `;
   }
 
+  // たしざん・ひきざん中に出す「いま何秒か」のストップウォッチ時計。数字の位置は「とけい」の分と同じ考え方
+  // （1なら5秒、2なら10秒…）にして、秒針の動きと数字の読み方がとけいの勉強にもつながるようにしている。
+  function renderStopwatchClockSVG(seconds) {
+    const cx = 60, cy = 60, r = 55;
+    const secAngle = (seconds % 60) * 6;
+    const secRad = (secAngle - 90) * Math.PI / 180;
+    const sx = cx + 46 * Math.cos(secRad);
+    const sy = cy + 46 * Math.sin(secRad);
+    let ticks = '';
+    for (let i = 1; i <= 12; i++) {
+      const angle = (i * 30 - 90) * Math.PI / 180;
+      const tx = cx + (r - 14) * Math.cos(angle);
+      const ty = cy + (r - 14) * Math.sin(angle);
+      ticks += `<text x="${tx.toFixed(1)}" y="${(ty + 4).toFixed(1)}" font-size="11" text-anchor="middle" fill="#aaa">${i}</text>`;
+    }
+    return `
+      <svg viewBox="0 0 120 120">
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#ddd" stroke-width="3" />
+        ${ticks}
+        <line x1="${cx}" y1="${cy}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="#ef5350" stroke-width="2" stroke-linecap="round" />
+        <circle cx="${cx}" cy="${cy}" r="3" fill="#ef5350" />
+      </svg>
+    `;
+  }
+
+  let timerClockInterval = null;
+
+  function stopTimerClock() {
+    if (timerClockInterval) {
+      clearInterval(timerClockInterval);
+      timerClockInterval = null;
+    }
+  }
+
+  function updateTimerClock() {
+    const elapsedSeconds = Math.max(0, (Date.now() - state.startTime) / 1000);
+    el.timerClockFace.innerHTML = renderStopwatchClockSVG(elapsedSeconds);
+    el.timerSecondsLabel.textContent = `${Math.floor(elapsedSeconds)}秒`;
+  }
+
+  function startTimerClock() {
+    stopTimerClock();
+    updateTimerClock();
+    timerClockInterval = setInterval(updateTimerClock, 100);
+  }
+
   // ---------- かんじ（1年生でならう80字の穴あき問題） ----------
   const KANJI_ROUND_LENGTH = 15;
   const KANJI_MASTER_THRESHOLD = 1; // 正解1回で「おぼえた」判定
@@ -343,7 +384,8 @@
     return !!s && s.correct >= KANJI_MASTER_THRESHOLD;
   }
 
-  // にがてな字（正答率がひくい字）ほど出やすいように重みをつけて、重複なしでcount字えらぶ
+  // まだ1回も正解していない「未修得」の字を優先して出す。おぼえた字も復習用に低い重みでときどきまぜる
+  // （おぼえた字どうしでは、正答率がひくいほど少し出やすくする）
   function pickWeightedKanjiSet(count, dataset) {
     const stats = loadKanjiStats();
     const candidates = dataset.map(d => {
@@ -351,7 +393,8 @@
       const seen = s ? s.seen : 0;
       const correct = s ? s.correct : 0;
       const accuracy = seen > 0 ? correct / seen : 0;
-      return { kanji: d.kanji, weight: (1 - accuracy) + 0.1 };
+      const weight = isKanjiMastered(d.kanji, stats) ? (1 - accuracy) * 0.3 + 0.1 : 1;
+      return { kanji: d.kanji, weight };
     });
     const chosen = [];
     for (let i = 0; i < count && candidates.length > 0; i++) {
@@ -494,6 +537,9 @@
     clockFace: document.getElementById('clock-face'),
     choices: document.getElementById('choices'),
     feedback: document.getElementById('feedback'),
+    timerClock: document.getElementById('timer-clock'),
+    timerClockFace: document.getElementById('timer-clock-face'),
+    timerSecondsLabel: document.getElementById('timer-seconds-label'),
     backBtn: document.getElementById('back-btn'),
     retryBtn: document.getElementById('retry-btn'),
     homeBtn: document.getElementById('home-btn'),
@@ -878,25 +924,39 @@
     return anchor.grade + Math.max(0, yearsPassed);
   }
 
-  function modesForGrade(grade) {
-    return GRADE_MODES[grade] || GRADE_MODES[1];
-  }
-
-  // ---------- きょうのもくひょう（1日5つ・できるだけ均等に出題） ----------
+  // ---------- きょうのもくひょう（1日5つ・いまレベルが低い＝苦手なモードを優先して出す） ----------
   function dateKey(date) {
     return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
   }
 
   const DAILY_TASK_COUNT = 5;
+  // 日課の候補モード。1年生ぶんの全モードから、そのときレベルが低い（苦手な）ものを毎日5つ選ぶ
+  // （例：たしざん1がLv.5でもとけいがLv.1なら、とけいが日課に出る）。
+  const DAILY_TASK_CANDIDATE_KEYS = GRADE_STATUS_KEYS[1];
 
-  function getDailyTaskModes() {
-    const modes = modesForGrade(currentGrade());
-    if (modes.length <= DAILY_TASK_COUNT) return modes;
-    const restCount = modes.length - DAILY_TASK_COUNT;
-    const startRest = new Date().getDate() % modes.length;
-    const restIndices = new Set();
-    for (let i = 0; i < restCount; i++) restIndices.add((startRest + i) % modes.length);
-    return modes.filter((_, i) => !restIndices.has(i));
+  // 文字列を適当な数値に変換するだけの簡易ハッシュ（同じ日・同じキーなら常に同じ値になる＝
+  // レベルが同点のときの並び順を「今日は何となくこの順」で安定させるために使う）
+  function simpleHash(str) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return h;
+  }
+
+  function getDailyTaskModes(history) {
+    const candidates = DAILY_TASK_CANDIDATE_KEYS;
+    if (candidates.length <= DAILY_TASK_COUNT) return candidates;
+    const todayKey = dateKey(new Date());
+    const pickedKeys = candidates
+      .map(key => ({
+        key,
+        level: levelInfoForKey(history, key).level,
+        tieBreak: simpleHash(todayKey + key),
+      }))
+      .sort((a, b) => a.level - b.level || a.tieBreak - b.tieBreak)
+      .slice(0, DAILY_TASK_COUNT)
+      .map(r => r.key);
+    // 表示はレベル順ではなく、いつものモード並び順にそろえる（毎回順番がバラバラだと見づらいため）
+    return candidates.filter(key => pickedKeys.includes(key));
   }
 
   function isDailyTasksAllDone(history) {
@@ -904,7 +964,7 @@
     const playedTodayByMode = new Set(
       history.filter(h => dateKey(new Date(h.date)) === todayKey).map(h => h.key)
     );
-    const todaysModes = getDailyTaskModes();
+    const todaysModes = getDailyTaskModes(history);
     return todaysModes.length > 0 && todaysModes.every(m => playedTodayByMode.has(m));
   }
 
@@ -1269,7 +1329,7 @@
     const playedTodayByMode = new Set(
       history.filter(h => dateKey(new Date(h.date)) === todayKey).map(h => h.key)
     );
-    const todaysModes = getDailyTaskModes();
+    const todaysModes = getDailyTaskModes(history);
 
     el.dailyTaskList.innerHTML = todaysModes.map(m => {
       const done = playedTodayByMode.has(m);
@@ -1625,6 +1685,7 @@
   }
 
   function endGame() {
+    stopTimerClock();
     const seconds = Math.round((Date.now() - state.startTime) / 100) / 10;
     const { emoji, title, detail } = getResultMessage(state.correct, state.total);
     el.resultEmoji.textContent = emoji;
@@ -1649,6 +1710,7 @@
 
   // ---------- ゲーム開始 ----------
   function startGame(key) {
+    stopTimerClock();
     state.key = key;
     state.queue = shuffle(buildQueueItems(key));
     state.total = state.queue.length;
@@ -1664,6 +1726,7 @@
     el.clockFace.classList.add('hidden');
     el.choices.classList.add('hidden');
     el.coinArea.classList.add('hidden');
+    el.timerClock.classList.add('hidden');
     showScreen(el.gameScreen);
   }
 
@@ -1672,6 +1735,14 @@
     el.gameStart.classList.add('hidden');
     el.problem.classList.remove('hidden');
     el.choices.classList.remove('hidden');
+    // たしざん・ひきざんのときだけ、画面下にいま何秒かわかるストップウォッチ時計を出す
+    if (MODE_KIND[state.key] === 'number') {
+      el.timerClock.classList.remove('hidden');
+      startTimerClock();
+    } else {
+      el.timerClock.classList.add('hidden');
+      stopTimerClock();
+    }
     renderProblem();
   }
 
@@ -1694,6 +1765,7 @@
   }
 
   function goToHomeScreen(grade) {
+    stopTimerClock();
     if (grade) selectedHomeGrade = grade;
     applyHomeGradeFilter();
     refreshHomeBestLabels();
