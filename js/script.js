@@ -3,6 +3,7 @@
   const HISTORY_KEY = 'tokkun_history';
   const GRADE_ANCHOR_KEY = 'tokkun_grade_anchor';
   const SPENT_KEY = 'tokkun_spent';
+  const EARNED_TOTAL_KEY = 'tokkun_earned_total';
   const DAILY_BONUS_KEY = 'tokkun_daily_bonus_dates';
   const DAILY_BONUS_AMOUNT = 30;
 
@@ -563,6 +564,7 @@
     shopMoney: document.getElementById('shop-money'),
     shopMessage: document.getElementById('shop-message'),
     shopItems: document.getElementById('shop-items'),
+    shopExchangeList: document.getElementById('shop-exchange-list'),
     avatarGradeTabs: document.getElementById('avatar-grade-tabs'),
     avatarIconWrap: document.getElementById('avatar-icon-wrap'),
     avatarIcon: document.getElementById('avatar-icon'),
@@ -1152,13 +1154,34 @@
     localStorage.setItem(SPENT_KEY, JSON.stringify(spent));
   }
 
-  function getMoneyBalance() {
-    // もらえる金額はモードごとに違う（MONEY_PER_CORRECT）ので、きろくの正解数から毎回計算する
+  // きろく（さいだい50件でふるいものから消える）から毎回計算しなおすと、
+  // 古いきろくが消えたしゅんかんに合計額がずれてしまう（ときに獲得額がマイナスになる）ので、
+  // 「これまでにもらったお金のごうけい」は きろくとは別に、もらうたびに加算して保存する。
+  function legacyEarnedTotalFromHistory() {
     const earned = loadHistory().reduce((sum, h) => sum + h.correct * (MONEY_PER_CORRECT[h.key] || 1), 0);
-    const bonus = getDailyBonusTotal();
-    const speedBonus = getSpeedBonusTotal();
+    return earned + getDailyBonusTotal() + getSpeedBonusTotal();
+  }
+
+  function loadEarnedTotal() {
+    const raw = localStorage.getItem(EARNED_TOTAL_KEY);
+    const n = raw === null ? NaN : Number(raw);
+    if (!Number.isNaN(n)) return n;
+    // はじめて起動したとき（このしくみを入れる前のきろくがある場合）は、
+    // 今まで通りの計算方法でいまの合計を求めて、そのままひきつぐ。
+    const bootstrap = legacyEarnedTotalFromHistory();
+    localStorage.setItem(EARNED_TOTAL_KEY, String(bootstrap));
+    return bootstrap;
+  }
+
+  function addEarnedTotal(amount) {
+    const total = loadEarnedTotal() + amount;
+    localStorage.setItem(EARNED_TOTAL_KEY, String(total));
+    return total;
+  }
+
+  function getMoneyBalance() {
     const spent = loadSpent().reduce((sum, s) => sum + s.amount, 0);
-    return earned + bonus + speedBonus - spent;
+    return loadEarnedTotal() - spent;
   }
 
   // ---------- クラウド同期（Supabase） ----------
@@ -1434,6 +1457,30 @@
         </div>
       `;
     }).join('');
+
+    renderExchangeLog();
+  }
+
+  // ショップでこうかん（換金）した履歴を、新しい順にひょうじする
+  function renderExchangeLog() {
+    const spent = loadSpent();
+    if (spent.length === 0) {
+      el.shopExchangeList.innerHTML = '<p class="shop-exchange-empty">まだかんきんしたことはないよ</p>';
+      return;
+    }
+    el.shopExchangeList.innerHTML = spent.slice().reverse().map(s => {
+      const d = new Date(s.date);
+      const dateLabel = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      return `
+        <div class="shop-exchange-row">
+          <div class="shop-exchange-info">
+            <div class="shop-exchange-item">${s.item}</div>
+            <div class="shop-exchange-date">${dateLabel}</div>
+          </div>
+          <div class="shop-exchange-amount">-¥${s.amount}</div>
+        </div>
+      `;
+    }).join('');
   }
 
   let pendingDeleteId = null;
@@ -1697,7 +1744,12 @@
     const isNewSpeedBest = isNumberMode && (prevFastest === null || seconds < prevFastest);
     const balanceBefore = getMoneyBalance();
     saveHistoryEntry({ id: makeId(), date: new Date().toISOString(), key: state.key, correct: state.correct, total: state.total, seconds });
-    if (isDailyTasksAllDone(loadHistory())) awardDailyBonusIfNeeded();
+    const dailyBonusAwarded = isDailyTasksAllDone(loadHistory()) && awardDailyBonusIfNeeded();
+    // 今回もらえるお金は、きろくから計算しなおすのではなく、わかっている額（せいかい分＋ボーナス）をそのまま加算する。
+    const earnedThisRound = state.money
+      + (isNewSpeedBest ? SPEED_BONUS_AMOUNT : 0)
+      + (dailyBonusAwarded ? DAILY_BONUS_AMOUNT : 0);
+    addEarnedTotal(earnedThisRound);
     const balanceAfter = getMoneyBalance();
     el.resultDetail.textContent = improved ? `${detail} （ベストきろく更新！）` : detail;
     el.resultTime.textContent = isNumberMode
@@ -1705,7 +1757,7 @@
       : '';
     renderMistakes();
     showScreen(el.resultScreen);
-    animateMoneyGain(balanceAfter - balanceBefore, balanceBefore, balanceAfter);
+    animateMoneyGain(earnedThisRound, balanceBefore, balanceAfter);
   }
 
   // ---------- ゲーム開始 ----------

@@ -834,6 +834,24 @@ html, body {
 .shop-confirm-yes { background: #ef5350; color: #fff; }
 .shop-confirm-no { background: #e0e0e0; color: #555; }
 
+.shop-exchange-log { margin-top: 24px; }
+.shop-exchange-log-title { font-size: 0.9rem; color: #777; margin: 0 0 10px; }
+.shop-exchange-list { display: flex; flex-direction: column; gap: 8px; }
+.shop-exchange-empty { text-align: center; color: #999; font-size: 0.85rem; margin: 10px 0; }
+.shop-exchange-row {
+  background: var(--card-bg);
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 2px 0 rgba(0,0,0,0.06);
+}
+.shop-exchange-item { font-weight: bold; font-size: 0.85rem; }
+.shop-exchange-date { font-size: 0.7rem; color: #999; margin-top: 2px; }
+.shop-exchange-amount { font-weight: bold; font-size: 0.95rem; color: #e53935; flex-shrink: 0; }
+
 /* ---------- ステータス ---------- */
 .status-intro { font-size: 0.85rem; color: #777; margin: 0 0 14px; }
 .status-list { display: flex; flex-direction: column; gap: 12px; }
