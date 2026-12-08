@@ -6,6 +6,7 @@
   const EARNED_TOTAL_KEY = 'tokkun_earned_total';
   const DAILY_BONUS_KEY = 'tokkun_daily_bonus_dates';
   const DAILY_BONUS_AMOUNT = 30;
+  const DAILY_TASK_MODES_KEY = 'tokkun_daily_task_modes';
 
   // ショップのこうかんアイテム（cost: null は「いまのもちがね ぜんぶ」）
   const SHOP_ITEMS = [
@@ -931,6 +932,29 @@
     return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
   }
 
+  // 日課の「1日」は正午(12:00)で切り替える。朝～正午前にやった分は前日ぶんのまま扱うことで、
+  // 日課をやっている途中でレベルが変わっても正午までは今日出した内容が変わらないようにする。
+  function dailyEffectiveDateKey(date) {
+    const d = new Date(date);
+    if (d.getHours() < 12) d.setDate(d.getDate() - 1);
+    return dateKey(d);
+  }
+
+  function loadDailyTaskState() {
+    try {
+      const raw = localStorage.getItem(DAILY_TASK_MODES_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveDailyTaskState(state) {
+    try {
+      localStorage.setItem(DAILY_TASK_MODES_KEY, JSON.stringify(state));
+    } catch (e) { /* 保存できなくても動作は継続 */ }
+  }
+
   const DAILY_TASK_COUNT = 5;
   // 日課の候補モード。1年生ぶんの全モードから、そのときレベルが低い（苦手な）ものを毎日5つ選ぶ
   // （例：たしざん1がLv.5でもとけいがLv.1なら、とけいが日課に出る）。
@@ -947,7 +971,16 @@
   function getDailyTaskModes(history) {
     const candidates = DAILY_TASK_CANDIDATE_KEYS;
     if (candidates.length <= DAILY_TASK_COUNT) return candidates;
-    const todayKey = dateKey(new Date());
+
+    const todayKey = dailyEffectiveDateKey(new Date());
+    // すでに今日（正午切り替え）ぶんを選んであれば、それをそのまま使う。
+    // これで、日課をやっている途中に他のモードを遊んでレベルが変わっても、
+    // 正午の更新タイミングまで「朝出した日課」が入れ替わらない。
+    const saved = loadDailyTaskState();
+    if (saved && saved.dateKey === todayKey && Array.isArray(saved.modes) && saved.modes.length > 0) {
+      return saved.modes;
+    }
+
     const pickedKeys = candidates
       .map(key => ({
         key,
@@ -958,13 +991,15 @@
       .slice(0, DAILY_TASK_COUNT)
       .map(r => r.key);
     // 表示はレベル順ではなく、いつものモード並び順にそろえる（毎回順番がバラバラだと見づらいため）
-    return candidates.filter(key => pickedKeys.includes(key));
+    const modes = candidates.filter(key => pickedKeys.includes(key));
+    saveDailyTaskState({ dateKey: todayKey, modes });
+    return modes;
   }
 
   function isDailyTasksAllDone(history) {
-    const todayKey = dateKey(new Date());
+    const todayKey = dailyEffectiveDateKey(new Date());
     const playedTodayByMode = new Set(
-      history.filter(h => dateKey(new Date(h.date)) === todayKey).map(h => h.key)
+      history.filter(h => dailyEffectiveDateKey(new Date(h.date)) === todayKey).map(h => h.key)
     );
     const todaysModes = getDailyTaskModes(history);
     return todaysModes.length > 0 && todaysModes.every(m => playedTodayByMode.has(m));
@@ -982,7 +1017,7 @@
   }
 
   function awardDailyBonusIfNeeded() {
-    const today = dateKey(new Date());
+    const today = dailyEffectiveDateKey(new Date());
     const dates = loadDailyBonusDates();
     if (dates.includes(today)) return false;
     dates.push(today);
@@ -1348,9 +1383,9 @@
     el.avatarIcon.src = avatarImagePath(selectedProfileGrade, imageTier);
     el.avatarRank.textContent = `${LEVELS[tier - 1].emoji} ${LEVELS[tier - 1].name}　ごうけいLv.${totalLv}`;
 
-    const todayKey = dateKey(new Date());
+    const todayKey = dailyEffectiveDateKey(new Date());
     const playedTodayByMode = new Set(
-      history.filter(h => dateKey(new Date(h.date)) === todayKey).map(h => h.key)
+      history.filter(h => dailyEffectiveDateKey(new Date(h.date)) === todayKey).map(h => h.key)
     );
     const todaysModes = getDailyTaskModes(history);
 
