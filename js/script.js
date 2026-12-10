@@ -932,12 +932,9 @@
     return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
   }
 
-  // 日課の「1日」は正午(12:00)で切り替える。朝～正午前にやった分は前日ぶんのまま扱うことで、
-  // 日課をやっている途中でレベルが変わっても正午までは今日出した内容が変わらないようにする。
+  // 日課の「1日」は0:00で切り替える。
   function dailyEffectiveDateKey(date) {
-    const d = new Date(date);
-    if (d.getHours() < 12) d.setDate(d.getDate() - 1);
-    return dateKey(d);
+    return dateKey(date);
   }
 
   function loadDailyTaskState() {
