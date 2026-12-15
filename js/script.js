@@ -367,7 +367,10 @@
     if (error) console.warn('かんじせいせきのクラウド保存に失敗しました', error);
   }
 
-  // 起動時にクラウドの内容でローカルを上書き同期（別端末・ストレージ消失時の復元用）
+  // 起動時にクラウドの内容とローカルをマージ（別端末・ストレージ消失時の復元用）。
+  // 以前は「クラウドで上書き」していたが、クラウドへの保存（pushKanjiStatToCloud）が
+  // 失敗してクラウド側が空・古いままだと、ローカルの「おぼえた字」の記録が消えてしまう
+  // 事故があったため、「seenが多いほう（より練習がすすんでいるほう）を残す」マージに変更した。
   async function syncKanjiStatsFromCloud() {
     if (!supa) return false;
     const { data, error } = await supa.from('tokkun_kanji_stats').select('*');
@@ -375,9 +378,19 @@
       console.warn('かんじせいせきのクラウド取得に失敗しました', error);
       return false;
     }
-    const stats = {};
-    data.forEach(r => { stats[r.kanji] = { seen: r.seen, correct: r.correct }; });
+    const stats = loadKanjiStats();
+    const toRepush = [];
+    data.forEach(r => {
+      const local = stats[r.kanji];
+      if (!local || r.seen >= local.seen) {
+        stats[r.kanji] = { seen: r.seen, correct: r.correct };
+      } else {
+        toRepush.push([r.kanji, local]);
+      }
+    });
     saveKanjiStats(stats);
+    // ローカルのほうが進んでいた字は、クラウド側の保存もれを自己修復するため再送する
+    toRepush.forEach(([kanji, stat]) => pushKanjiStatToCloud(kanji, stat));
     return true;
   }
 
@@ -1236,7 +1249,10 @@
     if (error) console.warn('きろくのクラウド削除に失敗しました', error);
   }
 
-  // 起動時にクラウドの内容でローカルを上書き同期（別端末・ストレージ消失時の復元用）
+  // 起動時にクラウドの内容とローカルをマージ（別端末・ストレージ消失時の復元用）。
+  // 以前は「クラウドで上書き」していたが、クラウドへの保存（pushEntryToCloud）が失敗して
+  // クラウド側が空・古いままだと、ローカルにしかない最新のきろくが消えてしまう事故があった
+  // ため、両方のきろくを合わせて残すマージに変更した。
   async function syncHistoryFromCloud() {
     if (!supa) return false;
     const { data, error } = await supa.from('tokkun_history').select('*').order('played_at');
@@ -1244,8 +1260,17 @@
       console.warn('きろくのクラウド取得に失敗しました', error);
       return false;
     }
-    const history = data.map(rowToEntry);
+    const cloudHistory = data.map(rowToEntry);
+    const localHistory = loadHistory();
+    const merged = new Map();
+    localHistory.forEach(h => merged.set(h.id, h));
+    cloudHistory.forEach(h => merged.set(h.id, h));
+    const history = Array.from(merged.values()).sort((a, b) => new Date(a.date) - new Date(b.date));
+    while (history.length > MAX_HISTORY) history.shift();
     localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    // クラウドにまだ無いローカルのきろくは、保存もれを自己修復するため再送する
+    const cloudIds = new Set(cloudHistory.map(h => h.id));
+    localHistory.filter(h => !cloudIds.has(h.id)).forEach(h => pushEntryToCloud(h));
     return true;
   }
 
