@@ -37,6 +37,7 @@
     word20: 'ぶんしょうもんだい２',
     clock1: 'とけい１',
     clock2: 'とけい２',
+    clock3: 'とけい３',
     kanji1: 'かんじ',
     coin1: 'おかね',
     kanji2: 'かんじ２',
@@ -51,16 +52,17 @@
     word20: '#7E57C2',
     clock1: '#26A69A',
     clock2: '#00897B',
+    clock3: '#00695C',
     kanji1: '#795548',
     coin1: '#FFC107',
     kanji2: '#6D4C41',
     kanji3: '#5D4037',
   };
-  // モードの種類：number=計算式, sentence=文章題, clock=いまなんじ, clockAdd=なんぷんご, kanji=かんじ穴あき, coin=こうかできんがくをつくる
+  // モードの種類：number=計算式, sentence=文章題, clock=いまなんじ, clockAdd=なんぷんご, clockSet=とけいをあわせる, kanji=かんじ穴あき, coin=こうかできんがくをつくる
   const MODE_KIND = {
     add10: 'number', add20: 'number', sub10: 'number', sub20: 'number',
     word10: 'sentence', word20: 'sentence',
-    clock1: 'clock', clock2: 'clockAdd',
+    clock1: 'clock', clock2: 'clockAdd', clock3: 'clockSet',
     kanji1: 'kanji',
     coin1: 'coin',
     kanji2: 'kanji',
@@ -70,7 +72,7 @@
   const MONEY_PER_CORRECT = {
     add10: 1, add20: 1, sub10: 1, sub20: 1,
     word10: 3, word20: 3,
-    clock1: 2, clock2: 2,
+    clock1: 2, clock2: 2, clock3: 2,
     kanji1: 1,
     coin1: 2,
     kanji2: 1,
@@ -78,7 +80,7 @@
   };
   // ステータス（見習い〜マスター）の対象モード。新しいモードを追加するときはここにも必ず追加する。
   // かんじだけは「おぼえた字の数」でレベルが決まる（STATUS_LEVEL_STRATEGYのmastery）。それ以外はタイム（はやさ）で決まる。
-  const STATUS_MODE_KEYS = ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'coin1', 'kanji1', 'kanji2', 'kanji3'];
+  const STATUS_MODE_KEYS = ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kanji2', 'kanji3'];
   const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery', kanji3: 'mastery' };
   // かんじのレベルアップ条件（おぼえた字の数）。レベルが10段階になったので9個ずつ（Lv.2〜Lv.10）。
   const KANJI_LEVEL_THRESHOLDS = [9, 18, 27, 36, 44, 53, 62, 71, 80];
@@ -86,7 +88,7 @@
   const KANJI_LEVEL_THRESHOLDS_G3 = [22, 44, 67, 89, 111, 133, 156, 178, 200];
   // ステータス画面の学年タブ。学年ごとに出すモードを分ける（合計レベル・とっくんの見た目はSTATUS_MODE_KEYS全体で計算）。
   const GRADE_STATUS_KEYS = {
-    1: ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'coin1', 'kanji1'],
+    1: ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1'],
     2: ['kanji2'],
     3: ['kanji3'],
   };
@@ -146,6 +148,7 @@
     word10: WORD_LEVEL_SECONDS, word20: WORD_LEVEL_SECONDS,
     clock1: CLOCK_LEVEL_SECONDS, clock2: CLOCK_LEVEL_SECONDS,
     coin1: WORD_LEVEL_SECONDS,
+    clock3: WORD_LEVEL_SECONDS,
   };
   // 文章題モード：どの計算モードの数字を混ぜて使うか（疲れるので1ラウンドは短めに）
   const WORD_TEXT_SOURCES = {
@@ -189,6 +192,13 @@
 
   function timeLabel(hour, minute) {
     return minute === 0 ? `${hour}じ` : `${hour}じはん`;
+  }
+
+  // とけい３（なん時なん分に　あわせる）用。5分きざみの任意の分を「〜じ〜ふん」で言えるようにする
+  function timeLabelFull(hour, minute) {
+    if (minute === 0) return `${hour}じ`;
+    if (minute === 30) return `${hour}じはん`;
+    return `${hour}じ${minute}ふん`;
   }
 
   function addMinutesLabel(addMin) {
@@ -263,6 +273,110 @@
         <circle cx="${cx}" cy="${cy}" r="4" fill="#333" />
       </svg>
     `;
+  }
+
+  // ---------- とけい３（ボタンで　じこくを　あわせる） ----------
+  const CLOCK_SET_ROUND_LENGTH = 5;
+  const CLOCK_SET_DELTAS = [30, 60]; // 分。1年生むけに「30ふん」「1じかん」だけにしぼる
+  const CLOCK_SET_DEFAULT_TOTAL_MINUTES = 360; // 初期表示は6時ちょうど（12時=0分を基準に、6時間ぶん=360分）
+
+  function clockSetDeltaLabel(delta) {
+    if (delta === 30) return '30ふん（はん）';
+    if (delta === 60) return '1じかん';
+    return `${delta}ふん`;
+  }
+
+  // ラウンド分の「なん時なん分に　あわせてね」というお題をつくる（ボタンに合わせて30分きざみ。デフォの6時ちょうどと同じものは出さない）
+  function buildClockSetItems() {
+    const items = [];
+    const seen = new Set();
+    let guard = 0;
+    while (items.length < CLOCK_SET_ROUND_LENGTH && guard < 500) {
+      guard++;
+      const hour = randInt(1, 12);
+      const minute = Math.random() < 0.5 ? 0 : 30;
+      if (hour === 6 && minute === 0) continue;
+      const key = `${hour}:${minute}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({ hour, minute });
+    }
+    return items;
+  }
+
+  // 針を1本の縦線（12時/0分の位置を基準=0度）として描く。初期表示は6時なので、
+  // 長針は12時のまま（0度）、短針だけ半周させた180度にしておく。あとはJSでtransform属性を書きかえて動かす
+  function renderClockSetSVG() {
+    const cx = 60, cy = 60, r = 55;
+    let ticks = '';
+    for (let i = 1; i <= 12; i++) {
+      const angle = (i * 30 - 90) * Math.PI / 180;
+      const tx = cx + (r - 14) * Math.cos(angle);
+      const ty = cy + (r - 14) * Math.sin(angle);
+      ticks += `<text x="${tx.toFixed(1)}" y="${(ty + 4).toFixed(1)}" font-size="11" text-anchor="middle" fill="#333">${i}</text>`;
+    }
+    const hourDeg = CLOCK_SET_DEFAULT_TOTAL_MINUTES * 0.5;
+    const minuteDeg = CLOCK_SET_DEFAULT_TOTAL_MINUTES * 6;
+    return `
+      <svg viewBox="0 0 120 120">
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#333" stroke-width="3" />
+        ${ticks}
+        <line class="clockset-hour-hand" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - 28}" stroke="#333" stroke-width="5" stroke-linecap="round" transform="rotate(${hourDeg} ${cx} ${cy})" />
+        <line class="clockset-minute-hand" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - 44}" stroke="#333" stroke-width="3" stroke-linecap="round" transform="rotate(${minuteDeg} ${cx} ${cy})" />
+        <circle cx="${cx}" cy="${cy}" r="4" fill="#333" />
+      </svg>
+    `;
+  }
+
+  let clockSetAnimFrame = null;
+
+  // 針をfromTotalからtoTotalまで、毎フレームJSで角度を計算しながら自前でなめらかに動かす。
+  // CSSのtransitionに任せると、180度やそれ以上の回転は「どっちまわりか」をブラウザが
+  // 勝手に（行列ぶんかいで）決めてしまい、ぐるっと回らず針が不自然にワープして見える
+  // （＋30ふんや＋1じかんでそれが目立った）ため、角度じたいをこちらで補間する。
+  // 1時間（60分）ぶん動くのに1000msかけるペースで、動かす量が多いほど時間も長くする。
+  function animateClockSetHands(fromTotal, toTotal) {
+    if (clockSetAnimFrame) cancelAnimationFrame(clockSetAnimFrame);
+    const hourHand = el.clockFace.querySelector('.clockset-hour-hand');
+    const minuteHand = el.clockFace.querySelector('.clockset-minute-hand');
+    if (!hourHand || !minuteHand) return;
+    const duration = Math.abs(toTotal - fromTotal) * (1000 / 60);
+    const start = performance.now();
+    function tick(now) {
+      const t = duration > 0 ? Math.min(1, (now - start) / duration) : 1;
+      const current = fromTotal + (toTotal - fromTotal) * t;
+      hourHand.setAttribute('transform', `rotate(${current * 0.5} 60 60)`);
+      minuteHand.setAttribute('transform', `rotate(${current * 6} 60 60)`);
+      clockSetAnimFrame = t < 1 ? requestAnimationFrame(tick) : null;
+    }
+    clockSetAnimFrame = requestAnimationFrame(tick);
+  }
+
+  // 針の角度（たまった分数）から、いまの時計が指している「なん時なん分」を求める
+  function wrappedClockSetTime() {
+    const cycle = 720;
+    const wrapped = ((state.clockSetTotalMinutes % cycle) + cycle) % cycle;
+    let hour = Math.floor(wrapped / 60);
+    const minute = wrapped % 60;
+    if (hour === 0) hour = 12;
+    return { hour, minute };
+  }
+
+  function renderClockSetArea() {
+    if (clockSetAnimFrame) { cancelAnimationFrame(clockSetAnimFrame); clockSetAnimFrame = null; }
+    state.clockSetTotalMinutes = CLOCK_SET_DEFAULT_TOTAL_MINUTES;
+    el.clockFace.innerHTML = renderClockSetSVG();
+    el.clockFace.classList.remove('hidden');
+    el.clocksetArea.classList.remove('hidden');
+    el.clocksetConfirmBtn.classList.remove('correct', 'wrong');
+    el.clocksetConfirmBtn.disabled = false;
+    el.clocksetResetBtn.disabled = false;
+    el.clocksetPlusGrid.innerHTML = CLOCK_SET_DELTAS.map(d => `
+      <button class="clockset-btn clockset-btn-plus" data-delta="${d}">+${clockSetDeltaLabel(d)}</button>
+    `).join('');
+    el.clocksetMinusGrid.innerHTML = CLOCK_SET_DELTAS.map(d => `
+      <button class="clockset-btn clockset-btn-minus" data-delta="${-d}">-${clockSetDeltaLabel(d)}</button>
+    `).join('');
   }
 
   // たしざん・ひきざん中に出す「いま何秒か」のストップウォッチ時計。数字の位置は「とけい」の分と同じ考え方
@@ -607,6 +721,10 @@
       return picked.map(k => pool.find(d => d.kanji === k));
     }
 
+    if (kind === 'clockSet') {
+      return buildClockSetItems();
+    }
+
     if (kind === 'coin') {
       const targets = new Set();
       while (targets.size < COIN_ROUND_LENGTH) {
@@ -703,6 +821,16 @@
     kanjiLearnProgress: document.getElementById('kanji-learn-progress'),
     kanjiLearnWarning: document.getElementById('kanji-learn-warning'),
     kanjiLearnGrid: document.getElementById('kanji-learn-grid'),
+    manabuKukuLinkBtn: document.getElementById('manabu-kuku-link-btn'),
+    manabuKukuBackBtn: document.getElementById('manabu-kuku-back-btn'),
+    manabuKukuScreen: document.getElementById('manabu-kuku-screen'),
+    manabuDanGrid: document.getElementById('manabu-dan-grid'),
+    manabuDanHeading: document.getElementById('manabu-dan-heading'),
+    manabuGroups: document.getElementById('manabu-groups'),
+    manabuEquation: document.getElementById('manabu-equation'),
+    manabuPrevBtn: document.getElementById('manabu-prev-btn'),
+    manabuNextBtn: document.getElementById('manabu-next-btn'),
+    manabuStepLabel: document.getElementById('manabu-step-label'),
     equipmentScreen: document.getElementById('equipment-screen'),
     equipmentBackBtn: document.getElementById('equipment-back-btn'),
     equipmentAvatarWrap: document.getElementById('equipment-avatar-wrap'),
@@ -717,6 +845,11 @@
     coinGrid: document.getElementById('coin-grid'),
     coinResetBtn: document.getElementById('coin-reset-btn'),
     coinConfirmBtn: document.getElementById('coin-confirm-btn'),
+    clocksetArea: document.getElementById('clockset-area'),
+    clocksetPlusGrid: document.getElementById('clockset-plus-grid'),
+    clocksetMinusGrid: document.getElementById('clockset-minus-grid'),
+    clocksetResetBtn: document.getElementById('clockset-reset-btn'),
+    clocksetConfirmBtn: document.getElementById('clockset-confirm-btn'),
   };
 
   // ---------- 画面切り替え ----------
@@ -820,6 +953,7 @@
 
     el.clockFace.classList.add('hidden');
     el.coinArea.classList.add('hidden');
+    el.clocksetArea.classList.add('hidden');
     el.problem.classList.toggle('sentence', kind !== 'number');
 
     if (kind === 'number' || kind === 'sentence') {
@@ -855,10 +989,15 @@
       state.currentQuestionLabel = `${q.target}円を　つくろう`;
       el.problem.textContent = `💰 ${q.target}円を　つくろう`;
       renderCoinArea();
+    } else if (kind === 'clockSet') {
+      state.currentAnswer = { hour: q.hour, minute: q.minute };
+      state.currentQuestionLabel = `${timeLabelFull(q.hour, q.minute)}に　あわせる`;
+      el.problem.textContent = `⏰ ${timeLabelFull(q.hour, q.minute)}に　してください`;
+      renderClockSetArea();
     }
 
     el.choices.innerHTML = '';
-    if (kind !== 'coin') {
+    if (kind !== 'coin' && kind !== 'clockSet') {
       choices.forEach(value => {
         const btn = document.createElement('button');
         btn.className = 'choice-btn';
@@ -942,6 +1081,61 @@
       playWrongSound();
       el.coinConfirmBtn.classList.add('wrong');
       el.feedback.textContent = `せいかいは ${state.currentAnswer}円 だったよ`;
+    }
+
+    setTimeout(() => {
+      state.qIndex++;
+      el.progressFill.style.width = `${(state.qIndex / state.total) * 100}%`;
+      if (state.qIndex >= state.total) {
+        endGame();
+      } else {
+        renderProblem();
+      }
+    }, 1200);
+  });
+
+  function handleClockSetDeltaClick(e) {
+    const btn = e.target.closest('.clockset-btn');
+    if (!btn || btn.disabled) return;
+    ensureAudio();
+    const from = state.clockSetTotalMinutes;
+    state.clockSetTotalMinutes += Number(btn.dataset.delta);
+    animateClockSetHands(from, state.clockSetTotalMinutes);
+  }
+  el.clocksetPlusGrid.addEventListener('click', handleClockSetDeltaClick);
+  el.clocksetMinusGrid.addEventListener('click', handleClockSetDeltaClick);
+
+  el.clocksetResetBtn.addEventListener('click', () => {
+    ensureAudio();
+    const from = state.clockSetTotalMinutes;
+    state.clockSetTotalMinutes = CLOCK_SET_DEFAULT_TOTAL_MINUTES;
+    animateClockSetHands(from, CLOCK_SET_DEFAULT_TOTAL_MINUTES);
+  });
+
+  el.clocksetConfirmBtn.addEventListener('click', () => {
+    ensureAudio();
+    const current = wrappedClockSetTime();
+    const isCorrect = current.hour === state.currentAnswer.hour && current.minute === state.currentAnswer.minute;
+    el.clocksetConfirmBtn.disabled = true;
+    el.clocksetResetBtn.disabled = true;
+    document.querySelectorAll('.clockset-btn').forEach(b => { b.disabled = true; });
+
+    if (isCorrect) {
+      state.correct++;
+      state.money += MONEY_PER_CORRECT[state.key] || 1;
+      el.moneyCount.textContent = `¥${state.money}`;
+      playCorrectSound();
+      el.clocksetConfirmBtn.classList.add('correct');
+      el.feedback.textContent = PRAISE[randInt(0, PRAISE.length - 1)];
+    } else {
+      state.mistakes.push({
+        question: state.currentQuestionLabel,
+        correct: timeLabelFull(state.currentAnswer.hour, state.currentAnswer.minute),
+        chosen: timeLabelFull(current.hour, current.minute),
+      });
+      playWrongSound();
+      el.clocksetConfirmBtn.classList.add('wrong');
+      el.feedback.textContent = `せいかいは ${timeLabelFull(state.currentAnswer.hour, state.currentAnswer.minute)} だったよ`;
     }
 
     setTimeout(() => {
@@ -1864,6 +2058,60 @@
     showScreen(el.kanjiLearnScreen);
   }
 
+  // ---------- 九九をまなぼう（かけ算のしくみをアニメーションで見せる） ----------
+  let manabuKukuDan = 2; // だん（かける数）
+  let manabuKukuStep = 1; // いくつぶんか（1〜9）
+
+  function renderManabuDanGrid() {
+    el.manabuDanGrid.innerHTML = Array.from({ length: 9 }, (_, i) => i + 1).map(dan => `
+      <button class="manabu-dan-btn ${dan === manabuKukuDan ? 'active' : ''}" data-dan="${dan}">${dan}</button>
+    `).join('');
+  }
+
+  // 九九の答えぶんの数字がパッと出るのではなく、少しずつ増えて見えるようにするアニメーション
+  function animateManabuTotal(elm, from, to) {
+    const duration = 300;
+    const start = performance.now();
+    function tick(now) {
+      const t = Math.min(1, (now - start) / duration);
+      elm.textContent = Math.round(from + (to - from) * t);
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function renderManabuKukuStage() {
+    const dan = manabuKukuDan;
+    const step = manabuKukuStep;
+    const total = dan * step;
+    const prevTotal = Math.max(0, dan * (step - 1));
+
+    el.manabuDanHeading.textContent = `${dan}のだん`;
+    el.manabuStepLabel.textContent = `${dan} × ${step}`;
+    el.manabuPrevBtn.disabled = step <= 1;
+    el.manabuNextBtn.disabled = step >= 9;
+
+    el.manabuGroups.innerHTML = Array.from({ length: step }, (_, i) => {
+      const isNew = i === step - 1;
+      const dots = Array.from({ length: dan }, () => '<span class="manabu-dot"></span>').join('');
+      return `<div class="manabu-group${isNew ? ' manabu-group-new' : ''}">${dots}</div>`;
+    }).join('');
+
+    const sumParts = Array.from({ length: step }, () => dan).join(' ＋ ');
+    el.manabuEquation.innerHTML = `
+      <div class="manabu-sum">${sumParts} ＝ <span class="manabu-total-sum">${total}</span></div>
+      <div class="manabu-formula">${dan} × ${step} = <span class="manabu-total">${prevTotal}</span></div>
+    `;
+    animateManabuTotal(el.manabuEquation.querySelector('.manabu-total'), prevTotal, total);
+  }
+
+  function openManabuKukuScreen() {
+    manabuKukuStep = 1;
+    renderManabuDanGrid();
+    renderManabuKukuStage();
+    showScreen(el.manabuKukuScreen);
+  }
+
   function refreshHomeBestLabels() {
     const history = loadHistory();
     document.querySelectorAll('.mode-fastest').forEach(elm => {
@@ -1980,6 +2228,7 @@
     el.clockFace.classList.add('hidden');
     el.choices.classList.add('hidden');
     el.coinArea.classList.add('hidden');
+    el.clocksetArea.classList.add('hidden');
     el.timerClock.classList.add('hidden');
     showScreen(el.gameScreen);
   }
@@ -2193,6 +2442,36 @@
     const kanji = cell.dataset.kanji;
     setKanjiLearned(kanji, !isKanjiLearned(kanji, loadKanjiLearned()));
     renderKanjiLearnScreen();
+  });
+
+  el.manabuKukuLinkBtn.addEventListener('click', () => {
+    openManabuKukuScreen();
+  });
+
+  el.manabuKukuBackBtn.addEventListener('click', () => {
+    renderProfileScreen();
+    showScreen(el.recordsScreen);
+  });
+
+  el.manabuDanGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.manabu-dan-btn');
+    if (!btn) return;
+    manabuKukuDan = Number(btn.dataset.dan);
+    manabuKukuStep = 1;
+    renderManabuDanGrid();
+    renderManabuKukuStage();
+  });
+
+  el.manabuPrevBtn.addEventListener('click', () => {
+    if (manabuKukuStep <= 1) return;
+    manabuKukuStep--;
+    renderManabuKukuStage();
+  });
+
+  el.manabuNextBtn.addEventListener('click', () => {
+    if (manabuKukuStep >= 9) return;
+    manabuKukuStep++;
+    renderManabuKukuStage();
   });
 
   el.avatarIconWrap.addEventListener('click', () => {

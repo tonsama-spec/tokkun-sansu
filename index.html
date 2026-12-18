@@ -78,6 +78,14 @@
         </span>
         <span class="mode-score" data-mode-key="clock2">ベスト: -</span>
       </button>
+      <button class="mode-btn" data-key="clock3" style="--c1:#00695C;--c2:#004D40">
+        <span class="mode-emoji">🕐</span>
+        <span class="mode-text">
+          <span class="mode-title">とけい３</span>
+          <span class="mode-sub">なんじなんぷんに　あわせよう</span>
+        </span>
+        <span class="mode-score" data-mode-key="clock3">ベスト: -</span>
+      </button>
       <button class="mode-btn" data-key="kanji1" style="--c1:#A1887F;--c2:#795548">
         <span class="mode-emoji">📘</span>
         <span class="mode-text">
@@ -164,6 +172,25 @@
     <div id="kanji-learn-grid" class="kanji-learn-grid"></div>
   </section>
 
+  <!-- 九九をまなぼう -->
+  <section id="manabu-kuku-screen" class="screen">
+    <div class="records-header">
+      <button id="manabu-kuku-back-btn" class="icon-btn" aria-label="もどる">←</button>
+      <h2>🔢 九九を　まなぼう</h2>
+    </div>
+    <div id="manabu-dan-grid" class="manabu-dan-grid"></div>
+    <div class="manabu-nav">
+      <button id="manabu-prev-btn" class="manabu-nav-btn" aria-label="まえ">◀ まえ</button>
+      <div id="manabu-step-label" class="manabu-step-label">2 × 1</div>
+      <button id="manabu-next-btn" class="manabu-nav-btn" aria-label="つぎ">つぎ ▶</button>
+    </div>
+    <div class="manabu-stage">
+      <div class="manabu-dan-heading" id="manabu-dan-heading">２のだん</div>
+      <div id="manabu-groups" class="manabu-groups"></div>
+      <div id="manabu-equation" class="manabu-equation"></div>
+    </div>
+  </section>
+
   <!-- そうび -->
   <section id="equipment-screen" class="screen">
     <div class="records-header">
@@ -208,6 +235,15 @@
       <div class="coin-actions">
         <button id="coin-reset-btn" class="coin-reset-btn">🔄 やりなおす</button>
         <button id="coin-confirm-btn" class="coin-confirm-btn choice-btn">✅ けってい！</button>
+      </div>
+    </div>
+
+    <div id="clockset-area" class="clockset-area hidden">
+      <div id="clockset-plus-grid" class="clockset-btn-grid"></div>
+      <div id="clockset-minus-grid" class="clockset-btn-grid"></div>
+      <div class="coin-actions">
+        <button id="clockset-reset-btn" class="coin-reset-btn">🔄 やりなおす</button>
+        <button id="clockset-confirm-btn" class="coin-confirm-btn choice-btn">✅ けってい！</button>
       </div>
     </div>
 
@@ -275,6 +311,9 @@
       <button id="grade2-btn" class="grade-btn">2ねんせい</button>
       <button id="grade3-btn" class="grade-btn">3ねんせい</button>
     </div>
+
+    <h3 class="section-heading">📚 がくしゅう</h3>
+    <button id="manabu-kuku-link-btn" class="records-link-btn">🔢 九九を　まなぼう</button>
 
     <h3 class="section-heading">📅 きょうのもくひょう</h3>
     <div id="daily-task-list" class="daily-task-list"></div>

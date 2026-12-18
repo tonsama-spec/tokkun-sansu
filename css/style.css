@@ -345,6 +345,36 @@ html, body {
 }
 .coin-reset-btn:disabled, .coin-confirm-btn:disabled { opacity: 0.6; cursor: default; }
 
+/* ---------- とけい３（じこくをあわせる） ---------- */
+/* 針のアニメーションはJS側でtransform属性を毎フレーム書きかえて行うため、
+   CSSのtransitionはつけない（180度以上の回転をブラウザにまかせると
+   どっちまわりか不定になり、ワープして見えるため）。 */
+
+.clockset-area.hidden { display: none; }
+
+.clockset-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.clockset-btn {
+  border: none;
+  border-radius: 14px;
+  padding: 14px 2px;
+  font-size: clamp(0.9rem, 4vw, 1.1rem);
+  font-weight: bold;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.12);
+  transition: transform 0.08s ease;
+}
+.clockset-btn:active { transform: translateY(3px); }
+.clockset-btn:disabled { cursor: default; opacity: 0.6; }
+.clockset-btn-plus { background: linear-gradient(160deg, #81c784, #4caf50); color: #fff; }
+.clockset-btn-minus { background: linear-gradient(160deg, #ef9a9a, #e57373); color: #fff; }
+
 #feedback {
   text-align: center;
   min-height: 32px;
@@ -1066,6 +1096,122 @@ html, body {
   right: 3px;
   font-size: 0.6em;
 }
+
+/* ---------- 九九をまなぼう ---------- */
+.manabu-dan-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.manabu-dan-btn {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: bold;
+  color: #5c6bc0;
+  background: #e8eaf6;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s ease;
+}
+.manabu-dan-btn:active { transform: scale(0.9); }
+.manabu-dan-btn.active {
+  background: linear-gradient(160deg, #7986cb, #5c6bc0);
+  color: #fff;
+  box-shadow: 0 2px 0 rgba(0,0,0,0.12);
+}
+
+.manabu-stage {
+  background: var(--card-bg);
+  border-radius: 18px;
+  padding: 18px 14px;
+  margin-bottom: 14px;
+  text-align: center;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.08);
+  min-height: 180px;
+}
+.manabu-dan-heading { font-size: 1.1rem; font-weight: bold; color: #5c6bc0; margin-bottom: 10px; }
+
+.manabu-groups {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+.manabu-group {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.manabu-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #64b5f6, #1e88e5);
+  box-shadow: 0 2px 0 rgba(0,0,0,0.1);
+  flex-shrink: 0;
+}
+.manabu-group-new .manabu-dot {
+  animation: manabu-pop-in 0.4s ease backwards;
+}
+.manabu-group-new .manabu-dot:nth-child(2) { animation-delay: 0.04s; }
+.manabu-group-new .manabu-dot:nth-child(3) { animation-delay: 0.08s; }
+.manabu-group-new .manabu-dot:nth-child(4) { animation-delay: 0.12s; }
+.manabu-group-new .manabu-dot:nth-child(5) { animation-delay: 0.16s; }
+.manabu-group-new .manabu-dot:nth-child(6) { animation-delay: 0.2s; }
+.manabu-group-new .manabu-dot:nth-child(7) { animation-delay: 0.24s; }
+.manabu-group-new .manabu-dot:nth-child(8) { animation-delay: 0.28s; }
+.manabu-group-new .manabu-dot:nth-child(9) { animation-delay: 0.32s; }
+@keyframes manabu-pop-in {
+  0% { transform: scale(0); opacity: 0; }
+  70% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+.manabu-equation { font-size: 0.95rem; color: #666; }
+.manabu-sum { margin-bottom: 6px; }
+.manabu-formula { font-size: 1.5rem; font-weight: bold; color: #5c6bc0; }
+.manabu-formula .manabu-total {
+  display: inline-block;
+  transition: transform 0.15s ease;
+}
+.manabu-formula.bump .manabu-total { transform: scale(1.4); }
+
+.manabu-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.manabu-nav-btn {
+  flex: 1;
+  border: none;
+  border-radius: 14px;
+  padding: 14px 10px;
+  font-size: 1rem;
+  font-weight: bold;
+  color: #fff;
+  background: linear-gradient(160deg, #7986cb, #5c6bc0);
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.12);
+}
+.manabu-nav-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.12); }
+.manabu-nav-btn:disabled {
+  background: #cfd8dc;
+  color: #90a4ae;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.manabu-step-label { font-size: 1.1rem; font-weight: bold; color: #555; white-space: nowrap; }
 
 /* ---------- そうび ---------- */
 .equipment-card {
