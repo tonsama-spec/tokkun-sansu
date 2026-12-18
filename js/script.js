@@ -316,6 +316,9 @@
   const KANJI_MASTER_THRESHOLD = 1; // 正解1回で「おぼえた」判定
   const KANJI_STATS_KEY = 'tokkun_kanji_stats';
   const KANJI_DONT_KNOW = '__dontknow__'; // 「わからない」ボタンの値。どの漢字とも一致しない
+  const KANJI_LEARNED_KEY = 'tokkun_kanji_learned'; // 学校でならった（ので問題に出していい）かんじの登録
+  const KANJI_LEARN_MIN_REQUIRED = 10; // とうろくがこの数以下だと「まずかんじをおぼえよう！」でれんしゅうできない
+  const KANJI_KEY_TO_GRADE = { kanji1: 1, kanji2: 2, kanji3: 3 };
 
   // 似ている字のグループ（kanji-data.js／kanji-data-g2.js）から「この字に対する似た字リスト」を作る
   function buildConfusableMap(groups) {
@@ -399,6 +402,96 @@
     return !!s && s.correct >= KANJI_MASTER_THRESHOLD;
   }
 
+  // ---------- ならったかんじ（学校でまだならっていない字を問題に出さないための登録） ----------
+  function loadKanjiLearned() {
+    try {
+      const raw = localStorage.getItem(KANJI_LEARNED_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveKanjiLearned(learned) {
+    localStorage.setItem(KANJI_LEARNED_KEY, JSON.stringify(learned));
+  }
+
+  // learned[kanji]は { learned: true/false, updatedAt: ISO日時 } の形。
+  // （古いバージョンではtrue/falseの値だけを入れていたので、その形も読めるようにしておく）
+  function isKanjiLearned(kanji, learned) {
+    const r = learned[kanji];
+    if (!r) return false;
+    return typeof r === 'boolean' ? r : !!r.learned;
+  }
+
+  function kanjiLearnedUpdatedAt(record) {
+    return record && typeof record === 'object' && record.updatedAt ? record.updatedAt : null;
+  }
+
+  // タップでON/OFFするたびに、ローカル保存＋クラウド保存の両方をする
+  function setKanjiLearned(kanji, isLearned) {
+    const learned = loadKanjiLearned();
+    const record = { learned: isLearned, updatedAt: new Date().toISOString() };
+    learned[kanji] = record;
+    saveKanjiLearned(learned);
+    pushKanjiLearnedToCloud(kanji, record);
+  }
+
+  // ---------- ならったかんじのクラウド同期（Supabase） ----------
+  async function pushKanjiLearnedToCloud(kanji, record) {
+    if (!supa) return;
+    const { error } = await supa.from('tokkun_kanji_learned').upsert({ kanji, learned: record.learned, updated_at: record.updatedAt });
+    if (error) console.warn('ならったかんじのクラウド保存に失敗しました', error);
+  }
+
+  // 起動時にクラウドとローカルをマージ（別端末でとうろくした分を取りこむため）。
+  // タップした時刻（updated_at）を比べて、あとからさわった方を残す。
+  async function syncKanjiLearnedFromCloud() {
+    if (!supa) return false;
+    const { data, error } = await supa.from('tokkun_kanji_learned').select('*');
+    if (error || !data) {
+      console.warn('ならったかんじのクラウド取得に失敗しました', error);
+      return false;
+    }
+    const learned = loadKanjiLearned();
+    const toRepush = [];
+    data.forEach(r => {
+      const local = learned[r.kanji];
+      const localTime = kanjiLearnedUpdatedAt(local);
+      if (!localTime || new Date(r.updated_at) > new Date(localTime)) {
+        learned[r.kanji] = { learned: r.learned, updatedAt: r.updated_at };
+      } else if (new Date(localTime) > new Date(r.updated_at)) {
+        toRepush.push([r.kanji, local]);
+      }
+    });
+    // クラウドにまだ無い（＝保存もれの）ローカルぶんも再送する
+    const cloudKanji = new Set(data.map(r => r.kanji));
+    Object.keys(learned).forEach(kanji => {
+      if (cloudKanji.has(kanji)) return;
+      const local = learned[kanji];
+      const record = typeof local === 'boolean' ? { learned: local, updatedAt: new Date().toISOString() } : local;
+      learned[kanji] = record;
+      toRepush.push([kanji, record]);
+    });
+    saveKanjiLearned(learned);
+    toRepush.forEach(([kanji, record]) => pushKanjiLearnedToCloud(kanji, record));
+    return true;
+  }
+
+  // モードキー（kanji1/kanji2/kanji3）に対応する学年の字のうち、ならった、と登録された字だけを返す
+  function learnedDatasetFor(key) {
+    const ds = KANJI_DATASETS[key];
+    const learned = loadKanjiLearned();
+    return ds.data.filter(d => isKanjiLearned(d.kanji, learned));
+  }
+
+  // かんじモードは、ならった字が一定数より多くないと問題がつくれない（＆出すぎてやる気をなくさないため）
+  function hasEnoughLearnedKanji(key) {
+    if (MODE_KIND[key] !== 'kanji') return true;
+    return learnedDatasetFor(key).length > KANJI_LEARN_MIN_REQUIRED;
+  }
+
   // まだ1回も正解していない「未修得」の字を優先して出す。おぼえた字も復習用に低い重みでときどきまぜる
   // （おぼえた字どうしでは、正答率がひくいほど少し出やすくする）
   function pickWeightedKanjiSet(count, dataset) {
@@ -429,7 +522,7 @@
   // 正解の字に似た字をできるだけ選択肢にまぜつつ、4択ぶん選ぶ
   function generateKanjiChoices(correctKanji, dataset, confusableMap) {
     const allKanji = dataset.map(d => d.kanji);
-    const clusterMates = shuffle((confusableMap[correctKanji] || []).filter(k => k !== correctKanji));
+    const clusterMates = shuffle((confusableMap[correctKanji] || []).filter(k => k !== correctKanji && allKanji.includes(k)));
     const chosen = clusterMates.slice(0, 3);
     const fallbackPool = shuffle(allKanji.filter(k => k !== correctKanji && !chosen.includes(k)));
     let fi = 0;
@@ -509,9 +602,9 @@
     }
 
     if (kind === 'kanji') {
-      const ds = KANJI_DATASETS[key];
-      const picked = pickWeightedKanjiSet(KANJI_ROUND_LENGTH, ds.data);
-      return picked.map(k => ds.data.find(d => d.kanji === k));
+      const pool = learnedDatasetFor(key);
+      const picked = pickWeightedKanjiSet(KANJI_ROUND_LENGTH, pool);
+      return picked.map(k => pool.find(d => d.kanji === k));
     }
 
     if (kind === 'coin') {
@@ -603,6 +696,13 @@
     zukanProgress: document.getElementById('zukan-progress'),
     zukanDetail: document.getElementById('zukan-detail'),
     zukanGrid: document.getElementById('zukan-grid'),
+    kanjiLearnLinkBtn: document.getElementById('kanji-learn-link-btn'),
+    kanjiLearnBackBtn: document.getElementById('kanji-learn-back-btn'),
+    kanjiLearnScreen: document.getElementById('kanji-learn-screen'),
+    kanjiLearnGradeTabs: document.getElementById('kanji-learn-grade-tabs'),
+    kanjiLearnProgress: document.getElementById('kanji-learn-progress'),
+    kanjiLearnWarning: document.getElementById('kanji-learn-warning'),
+    kanjiLearnGrid: document.getElementById('kanji-learn-grid'),
     equipmentScreen: document.getElementById('equipment-screen'),
     equipmentBackBtn: document.getElementById('equipment-back-btn'),
     equipmentAvatarWrap: document.getElementById('equipment-avatar-wrap'),
@@ -748,7 +848,8 @@
       state.currentQuestionLabel = q.sentence.replace('＿＿', q.kanji);
       el.problem.innerHTML = q.sentence.replace('＿＿', `<span class="kanji-blank">${q.reading}</span>`);
       const kanjiDs = KANJI_DATASETS[state.key];
-      choices = generateKanjiChoices(q.kanji, kanjiDs.data, kanjiDs.confusableMap);
+      const learnedPool = learnedDatasetFor(state.key);
+      choices = generateKanjiChoices(q.kanji, learnedPool, kanjiDs.confusableMap);
     } else if (kind === 'coin') {
       state.currentAnswer = q.target;
       state.currentQuestionLabel = `${q.target}円を　つくろう`;
@@ -1723,6 +1824,46 @@
     renderZukanDetail(selectedEntry, stats);
   }
 
+  // ---------- ならったかんじ とうろく ----------
+  let selectedKanjiLearnGrade = null;
+
+  function renderKanjiLearnGradeTabs() {
+    const grades = Object.keys(ZUKAN_GRADE_KEY).map(Number);
+    el.kanjiLearnGradeTabs.innerHTML = grades.map(g => {
+      const isActive = g === selectedKanjiLearnGrade;
+      return `
+        <button class="grade-tab-btn ${isActive ? 'active' : ''}" data-grade="${g}">
+          ${GRADE_STATUS_LABELS[g]}
+        </button>
+      `;
+    }).join('');
+  }
+
+  function renderKanjiLearnScreen() {
+    if (selectedKanjiLearnGrade === null) selectedKanjiLearnGrade = 1;
+    renderKanjiLearnGradeTabs();
+    const key = ZUKAN_GRADE_KEY[selectedKanjiLearnGrade] || 'kanji1';
+    const dataset = KANJI_DATASETS[key].data;
+    const learned = loadKanjiLearned();
+    const learnedCount = dataset.filter(d => isKanjiLearned(d.kanji, learned)).length;
+    el.kanjiLearnProgress.textContent = `${learnedCount}／${dataset.length}　とうろくした`;
+    el.kanjiLearnWarning.classList.toggle('hidden', learnedCount > KANJI_LEARN_MIN_REQUIRED);
+
+    el.kanjiLearnGrid.innerHTML = dataset.map(d => {
+      const on = isKanjiLearned(d.kanji, learned);
+      return `
+        <div class="kanji-learn-cell ${on ? 'on' : ''}" data-kanji="${d.kanji}">${d.kanji}</div>
+      `;
+    }).join('');
+  }
+
+  // かんじモードがとうろく不足でブロックされたとき、その学年のとうろく画面を開く
+  function openKanjiLearnScreenForMode(key) {
+    selectedKanjiLearnGrade = KANJI_KEY_TO_GRADE[key] || 1;
+    renderKanjiLearnScreen();
+    showScreen(el.kanjiLearnScreen);
+  }
+
   function refreshHomeBestLabels() {
     const history = loadHistory();
     document.querySelectorAll('.mode-fastest').forEach(elm => {
@@ -1819,6 +1960,10 @@
 
   // ---------- ゲーム開始 ----------
   function startGame(key) {
+    if (!hasEnoughLearnedKanji(key)) {
+      openKanjiLearnScreenForMode(key);
+      return;
+    }
     stopTimerClock();
     state.key = key;
     state.queue = shuffle(buildQueueItems(key));
@@ -2024,6 +2169,32 @@
     renderZukanScreen();
   });
 
+  el.kanjiLearnLinkBtn.addEventListener('click', () => {
+    selectedKanjiLearnGrade = null;
+    renderKanjiLearnScreen();
+    showScreen(el.kanjiLearnScreen);
+  });
+
+  el.kanjiLearnBackBtn.addEventListener('click', () => {
+    renderProfileScreen();
+    showScreen(el.recordsScreen);
+  });
+
+  el.kanjiLearnGradeTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('.grade-tab-btn');
+    if (!btn) return;
+    selectedKanjiLearnGrade = Number(btn.dataset.grade);
+    renderKanjiLearnScreen();
+  });
+
+  el.kanjiLearnGrid.addEventListener('click', (e) => {
+    const cell = e.target.closest('.kanji-learn-cell');
+    if (!cell) return;
+    const kanji = cell.dataset.kanji;
+    setKanjiLearned(kanji, !isKanjiLearned(kanji, loadKanjiLearned()));
+    renderKanjiLearnScreen();
+  });
+
   el.avatarIconWrap.addEventListener('click', () => {
     renderEquipmentScreen();
     showScreen(el.equipmentScreen);
@@ -2073,4 +2244,10 @@
   });
 
   syncKanjiStatsFromCloud();
+
+  syncKanjiLearnedFromCloud().then(ok => {
+    if (!ok) return;
+    refreshHomeBestLabels();
+    if (el.kanjiLearnScreen.classList.contains('active')) renderKanjiLearnScreen();
+  });
 })();

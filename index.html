@@ -149,6 +149,21 @@
     <div id="zukan-grid" class="zukan-grid"></div>
   </section>
 
+  <!-- ならったかんじ とうろく -->
+  <section id="kanji-learn-screen" class="screen">
+    <div class="records-header">
+      <button id="kanji-learn-back-btn" class="icon-btn" aria-label="もどる">←</button>
+      <h2>📝 ならった かんじ</h2>
+    </div>
+    <p class="kanji-learn-intro">学校で　ならった　かんじを　タップして　とうろくしよう。もんだいは　とうろくした　かんじだけから　でるよ。</p>
+    <div id="kanji-learn-grade-tabs" class="grade-tab-bar"></div>
+    <p class="kanji-learn-progress" id="kanji-learn-progress">0／80　とうろくした</p>
+    <p id="kanji-learn-warning" class="kanji-learn-warning hidden">
+      まずかんじをおぼえよう！<br><span class="kanji-learn-warning-sub">（11こいじょう　とうろくすると　れんしゅうできるよ）</span>
+    </p>
+    <div id="kanji-learn-grid" class="kanji-learn-grid"></div>
+  </section>
+
   <!-- そうび -->
   <section id="equipment-screen" class="screen">
     <div class="records-header">
@@ -243,6 +258,7 @@
         </div>
         <button id="status-link-btn" class="status-icon-btn" aria-label="ステータスをみる">🎖</button>
         <button id="zukan-link-btn" class="status-icon-btn zukan-icon-btn" aria-label="かんじずかんをみる">📖</button>
+        <button id="kanji-learn-link-btn" class="status-icon-btn kanji-learn-icon-btn" aria-label="ならったかんじをとうろくする">📝</button>
       </div>
       <div class="avatar-name">とっくん</div>
       <div class="avatar-rank" id="avatar-rank"></div>
