@@ -760,6 +760,7 @@
     gameStart: document.getElementById('game-start'),
     gameStartLabel: document.getElementById('game-start-label'),
     gameStartBtn: document.getElementById('game-start-btn'),
+    battleStartBtn: document.getElementById('battle-start-btn'),
     clockFace: document.getElementById('clock-face'),
     choices: document.getElementById('choices'),
     feedback: document.getElementById('feedback'),
@@ -850,6 +851,22 @@
     clocksetMinusGrid: document.getElementById('clockset-minus-grid'),
     clocksetResetBtn: document.getElementById('clockset-reset-btn'),
     clocksetConfirmBtn: document.getElementById('clockset-confirm-btn'),
+    battleScreen: document.getElementById('battle-screen'),
+    battleBackBtn: document.getElementById('battle-back-btn'),
+    battleProgressFillTop: document.getElementById('battle-progress-fill-top'),
+    battleProgressFillBottom: document.getElementById('battle-progress-fill-bottom'),
+    battleScoreTop: document.getElementById('battle-score-top'),
+    battleScoreBottom: document.getElementById('battle-score-bottom'),
+    battleProblemTop: document.getElementById('battle-problem-top'),
+    battleProblemBottom: document.getElementById('battle-problem-bottom'),
+    battleChoicesTop: document.getElementById('battle-choices-top'),
+    battleChoicesBottom: document.getElementById('battle-choices-bottom'),
+    battleResult: document.getElementById('battle-result'),
+    battleResultEmoji: document.getElementById('battle-result-emoji'),
+    battleResultTitle: document.getElementById('battle-result-title'),
+    battleResultDetail: document.getElementById('battle-result-detail'),
+    battleRetryBtn: document.getElementById('battle-retry-btn'),
+    battleHomeBtn: document.getElementById('battle-home-btn'),
   };
 
   // ---------- 画面切り替え ----------
@@ -2223,6 +2240,7 @@
     el.moneyCount.textContent = '¥0';
     el.progressFill.style.width = '0%';
     el.gameStartLabel.textContent = `${modeLabel(key)}　ぜんぶで${state.total}もん`;
+    el.battleStartBtn.classList.toggle('hidden', MODE_KIND[key] !== 'number');
     el.gameStart.classList.remove('hidden');
     el.problem.classList.add('hidden');
     el.clockFace.classList.add('hidden');
@@ -2231,6 +2249,140 @@
     el.clocksetArea.classList.add('hidden');
     el.timerClock.classList.add('hidden');
     showScreen(el.gameScreen);
+  }
+
+  // ---------- たいけつモード（画面を半分にして2人でタップ対決、きろくは残さない） ----------
+  // 2人は同じ順番の問題を解くが、はやおし（連動）ではなくそれぞれ自分のペースで進む
+  // （どちらかが正解しても、もう片方の問題は変わらない）。
+  // 「ぜんぶでN問」はせいかいの目標数（＝さきにN問せいかいした方のかち）。
+  // 進捗バーはせいかい数／目標数で進み、誤答しても戻ったり止まったりしない（誤答は-1点して次の問題へ）。
+  // 目標数ぶん問題がなくなっても、同じ並び順の問題をくり返して出し続ける。
+  const battleState = {
+    key: 'add10',
+    queue: [],
+    total: 0,
+    active: false,
+    top: { attemptIndex: 0, correctCount: 0, score: 0, locked: false, correctAnswer: null },
+    bottom: { attemptIndex: 0, correctCount: 0, score: 0, locked: false, correctAnswer: null },
+  };
+
+  function battleSideEls(side) {
+    return side === 'top'
+      ? { problem: el.battleProblemTop, choices: el.battleChoicesTop, progressFill: el.battleProgressFillTop, score: el.battleScoreTop }
+      : { problem: el.battleProblemBottom, choices: el.battleChoicesBottom, progressFill: el.battleProgressFillBottom, score: el.battleScoreBottom };
+  }
+
+  function renderBattleChoicesFor(side, answer) {
+    const { choices: grid } = battleSideEls(side);
+    const choices = generateChoices(answer);
+    grid.innerHTML = '';
+    choices.forEach(value => {
+      const btn = document.createElement('button');
+      btn.className = 'battle-choice-btn';
+      if (String(value).length > 2) btn.classList.add('small-text');
+      btn.textContent = value;
+      btn.dataset.value = value;
+      btn.addEventListener('click', () => handleBattleAnswer(side, value, btn));
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderBattleSideRound(side) {
+    if (!battleState.active) return;
+    const s = battleState[side];
+    const sideEls = battleSideEls(side);
+    sideEls.progressFill.style.width = `${Math.min(100, (s.correctCount / battleState.total) * 100)}%`;
+
+    if (s.correctCount >= battleState.total) {
+      sideEls.problem.textContent = '🎉 ゴール！';
+      sideEls.choices.innerHTML = '';
+      endBattle(side);
+      return;
+    }
+
+    const q = battleState.queue[s.attemptIndex % battleState.queue.length];
+    const answer = q.op === '+' ? q.a + q.b : q.a - q.b;
+    s.correctAnswer = answer;
+    s.locked = false;
+    sideEls.problem.textContent = `${q.a} ${q.op} ${q.b} = ?`;
+    renderBattleChoicesFor(side, answer);
+  }
+
+  function handleBattleAnswer(side, value, btnEl) {
+    const s = battleState[side];
+    if (!battleState.active || s.locked) return;
+    ensureAudio();
+    s.locked = true;
+    const sideEls = battleSideEls(side);
+    const buttons = Array.from(sideEls.choices.querySelectorAll('.battle-choice-btn'));
+    buttons.forEach(b => { b.disabled = true; });
+
+    if (value === s.correctAnswer) {
+      // せいかい時はスピード対決のテンポをくずさないよう、待たずにすぐ次の問題を出す
+      s.score++;
+      s.correctCount++;
+      playCorrectSound();
+      sideEls.score.textContent = s.score;
+      s.attemptIndex++;
+      renderBattleSideRound(side);
+    } else {
+      // ごかい時だけ、せいかいを見せてから次の問題へ（はやおしの勢いは落ちないよう短めに）
+      s.score--;
+      btnEl.classList.add('wrong');
+      const correctBtn = buttons.find(b => Number(b.dataset.value) === s.correctAnswer);
+      if (correctBtn) correctBtn.classList.add('correct');
+      playWrongSound();
+      sideEls.score.textContent = s.score;
+
+      setTimeout(() => {
+        if (!battleState.active) return;
+        s.attemptIndex++;
+        renderBattleSideRound(side);
+      }, 700);
+    }
+  }
+
+  function startBattle(key) {
+    stopTimerClock();
+    battleState.key = key;
+    battleState.queue = shuffle(buildQueueItems(key));
+    battleState.total = battleState.queue.length;
+    battleState.active = true;
+    battleState.top = { attemptIndex: 0, correctCount: 0, score: 0, locked: false, correctAnswer: null };
+    battleState.bottom = { attemptIndex: 0, correctCount: 0, score: 0, locked: false, correctAnswer: null };
+    el.battleScoreTop.textContent = '0';
+    el.battleScoreBottom.textContent = '0';
+    el.battleResult.classList.add('hidden');
+    showScreen(el.battleScreen);
+    renderBattleSideRound('top');
+    renderBattleSideRound('bottom');
+  }
+
+  // 先に目標数（36問など）せいかいした方のかち（はやおし対決）
+  function endBattle(winnerSide) {
+    battleState.active = false;
+    const scoreTop = battleState.top.score;
+    const scoreBottom = battleState.bottom.score;
+    let emoji, title;
+    if (winnerSide === 'top') {
+      emoji = '🔴';
+      title = '🔴 あかの　かち！';
+    } else if (winnerSide === 'bottom') {
+      emoji = '🔵';
+      title = '🔵 あおの　かち！';
+    } else {
+      emoji = '🤝';
+      title = 'ひきわけ！';
+    }
+    el.battleResultEmoji.textContent = emoji;
+    el.battleResultTitle.textContent = title;
+    el.battleResultDetail.textContent = `🔴 あか ${scoreTop}てん － ${scoreBottom}てん あお 🔵`;
+    el.battleResult.classList.remove('hidden');
+  }
+
+  function leaveBattle() {
+    battleState.active = false;
+    goToHomeScreen();
   }
 
   function beginRound() {
@@ -2285,6 +2437,15 @@
   el.retryBtn.addEventListener('click', () => startGame(state.key));
 
   el.homeBtn.addEventListener('click', () => goToHomeScreen());
+
+  el.battleStartBtn.addEventListener('click', () => {
+    ensureAudio();
+    startBattle(state.key);
+  });
+
+  el.battleBackBtn.addEventListener('click', () => leaveBattle());
+  el.battleHomeBtn.addEventListener('click', () => leaveBattle());
+  el.battleRetryBtn.addEventListener('click', () => startBattle(battleState.key));
 
   el.recordsLinkBtn.addEventListener('click', () => {
     renderProfileScreen();

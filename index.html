@@ -219,6 +219,7 @@
     <div id="game-start" class="game-start">
       <p id="game-start-label" class="game-start-label"></p>
       <button id="game-start-btn" class="big-btn">▶ スタート</button>
+      <button id="battle-start-btn" class="big-btn battle-btn hidden">⚔️ たいけつ！</button>
     </div>
 
     <div id="problem" class="hidden"></div>
@@ -253,6 +254,45 @@
     <div id="timer-clock" class="timer-clock-wrap hidden">
       <div id="timer-clock-face"></div>
       <div id="timer-seconds-label">0秒</div>
+    </div>
+  </section>
+
+  <!-- たいけつモード（画面を半分にして2人でタップ対決） -->
+  <section id="battle-screen" class="screen">
+    <div class="battle-half battle-half-top" id="battle-half-top">
+      <div class="battle-score-row">
+        <span class="battle-team-label">🔴 あか</span>
+        <span class="battle-score" id="battle-score-top">0</span>
+      </div>
+      <div class="battle-progress-bar"><div class="battle-progress-fill" id="battle-progress-fill-top"></div></div>
+      <div class="battle-problem" id="battle-problem-top"></div>
+      <div class="battle-choices" id="battle-choices-top"></div>
+    </div>
+
+    <div class="battle-mid-bar">
+      <button id="battle-back-btn" class="icon-btn" aria-label="ホームへ">←</button>
+    </div>
+
+    <div class="battle-half battle-half-bottom" id="battle-half-bottom">
+      <div class="battle-problem" id="battle-problem-bottom"></div>
+      <div class="battle-choices" id="battle-choices-bottom"></div>
+      <div class="battle-progress-bar"><div class="battle-progress-fill" id="battle-progress-fill-bottom"></div></div>
+      <div class="battle-score-row">
+        <span class="battle-team-label">🔵 あお</span>
+        <span class="battle-score" id="battle-score-bottom">0</span>
+      </div>
+    </div>
+
+    <div id="battle-result" class="battle-result hidden">
+      <div class="battle-result-card">
+        <div class="battle-result-emoji" id="battle-result-emoji">🎉</div>
+        <h2 id="battle-result-title"></h2>
+        <p id="battle-result-detail"></p>
+        <div class="battle-result-buttons">
+          <button id="battle-retry-btn" class="big-btn">⚔️ もう一回たいけつ！</button>
+          <button id="battle-home-btn" class="big-btn secondary">ホームへ</button>
+        </div>
+      </div>
     </div>
   </section>
 
