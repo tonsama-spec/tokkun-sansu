@@ -859,6 +859,7 @@
     gameScreen: document.getElementById('game-screen'),
     resultScreen: document.getElementById('result-screen'),
     progressFill: document.getElementById('progress-fill'),
+    progressCount: document.getElementById('progress-count'),
     problem: document.getElementById('problem'),
     gameStart: document.getElementById('game-start'),
     gameStartLabel: document.getElementById('game-start-label'),
@@ -1012,6 +1013,7 @@
       if (AC) audioCtx = new AC();
     }
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    loadSoundBuffers();
   }
   function beep(freq, duration, type = 'sine', delay = 0, volume = 0.3) {
     if (!audioCtx) return;
@@ -1030,14 +1032,42 @@
   }
 
   // 正解・不正解の効果音（assets/sounds の音声ファイルを使用）
+  // 毎回 cloneNode().play() で鳴らすと、再生のたびにブラウザがmp3を
+  // デコードし直すため、まれに再生開始が1秒前後遅れることがある。
+  // そのため AudioContext で一度だけデコードしたバッファを使い回し、
+  // AudioBufferSourceNode で鳴らすことでデコード待ちをなくす
+  // （バッファ読み込み完了前だけ従来方式にフォールバック）。
   const soundCorrect = new Audio('assets/sounds/correct.mp3');
   const soundWrong = new Audio('assets/sounds/wrong.mp3');
-  function playAudioClip(audio) {
+  const soundBuffers = { correct: null, wrong: null };
+  let soundBuffersLoading = false;
+  function loadSoundBuffers() {
+    if (soundBuffersLoading || !audioCtx) return;
+    soundBuffersLoading = true;
+    const load = (url, key) => {
+      fetch(url)
+        .then(res => res.arrayBuffer())
+        .then(data => audioCtx.decodeAudioData(data))
+        .then(buffer => { soundBuffers[key] = buffer; })
+        .catch(() => {});
+    };
+    load('assets/sounds/correct.mp3', 'correct');
+    load('assets/sounds/wrong.mp3', 'wrong');
+  }
+  function playAudioClip(audio, bufferKey) {
+    const buffer = soundBuffers[bufferKey];
+    if (audioCtx && buffer) {
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(audioCtx.destination);
+      src.start(0);
+      return;
+    }
     const node = audio.cloneNode();
     node.play().catch(() => {});
   }
-  function playCorrectSound() { playAudioClip(soundCorrect); }
-  function playWrongSound() { playAudioClip(soundWrong); }
+  function playCorrectSound() { playAudioClip(soundCorrect, 'correct'); }
+  function playWrongSound() { playAudioClip(soundWrong, 'wrong'); }
 
   // けっか画面のお金カウントアップ時の「ぴろろろろ〜」音
   function playMoneyCountSound(durationSec) {
@@ -1093,6 +1123,7 @@
 
   function renderProblem() {
     el.feedback.textContent = '';
+    el.progressCount.textContent = `${state.qIndex + 1} / ${state.total}もん`;
     const q = state.queue[state.qIndex];
     const kind = MODE_KIND[state.key];
     let choices;
@@ -2611,6 +2642,7 @@
     state.paramPoints = 0;
     state.mistakes = [];
     el.progressFill.style.width = '0%';
+    el.progressCount.textContent = '';
     el.gameStartLabel.textContent = `${modeLabel(key)}　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.toggle('hidden', MODE_KIND[key] !== 'number');
     el.gameStart.classList.remove('hidden');
@@ -2634,6 +2666,7 @@
     queue: [],
     total: 0,
     active: false,
+    startTime: 0,
     top: { attemptIndex: 0, correctCount: 0, score: 0, locked: false, correctAnswer: null },
     bottom: { attemptIndex: 0, correctCount: 0, score: 0, locked: false, correctAnswer: null },
   };
@@ -2720,6 +2753,7 @@
     battleState.queue = shuffle(buildQueueItems(key));
     battleState.total = battleState.queue.length;
     battleState.active = true;
+    battleState.startTime = Date.now();
     battleState.top = { attemptIndex: 0, correctCount: 0, score: 0, locked: false, correctAnswer: null };
     battleState.bottom = { attemptIndex: 0, correctCount: 0, score: 0, locked: false, correctAnswer: null };
     el.battleScoreTop.textContent = '0';
@@ -2735,6 +2769,7 @@
     battleState.active = false;
     const scoreTop = battleState.top.score;
     const scoreBottom = battleState.bottom.score;
+    const seconds = Math.round((Date.now() - battleState.startTime) / 100) / 10;
     let emoji, title;
     if (winnerSide === 'top') {
       emoji = '🔴';
@@ -2748,7 +2783,7 @@
     }
     el.battleResultEmoji.textContent = emoji;
     el.battleResultTitle.textContent = title;
-    el.battleResultDetail.textContent = `🔴 あか ${scoreTop}てん － ${scoreBottom}てん あお 🔵`;
+    el.battleResultDetail.innerHTML = `🔴 あか ${scoreTop}てん － ${scoreBottom}てん あお 🔵<br>⏱ タイム: ${seconds}秒`;
     el.battleResult.classList.remove('hidden');
   }
 
@@ -2774,9 +2809,13 @@
   }
 
   // ---------- イベント ----------
+  // マイページの「きょうのもくひょう」から直接はじめたときだけ、ときおわったらマイページにもどる
+  let gameFromDailyGoal = false;
+
   document.querySelectorAll('.mode-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       ensureAudio();
+      gameFromDailyGoal = false;
       startGame(btn.dataset.key);
     });
   });
@@ -2812,7 +2851,10 @@
     showScreen(el.homeScreen);
   }
 
-  el.backBtn.addEventListener('click', () => goToHomeScreen());
+  el.backBtn.addEventListener('click', () => {
+    gameFromDailyGoal = false;
+    goToHomeScreen();
+  });
 
   el.gameStartBtn.addEventListener('click', () => {
     ensureAudio();
@@ -2821,7 +2863,15 @@
 
   el.retryBtn.addEventListener('click', () => startGame(state.key));
 
-  el.homeBtn.addEventListener('click', () => goToHomeScreen());
+  el.homeBtn.addEventListener('click', () => {
+    if (gameFromDailyGoal) {
+      gameFromDailyGoal = false;
+      renderProfileScreen();
+      showScreen(el.recordsScreen);
+    } else {
+      goToHomeScreen();
+    }
+  });
 
   el.battleStartBtn.addEventListener('click', () => {
     ensureAudio();
@@ -2845,6 +2895,7 @@
     const row = e.target.closest('.daily-task-row');
     if (!row) return;
     ensureAudio();
+    gameFromDailyGoal = true;
     startGame(row.dataset.key);
   });
 

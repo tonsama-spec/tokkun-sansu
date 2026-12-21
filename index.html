@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#4FC3F7">
 <title>とっくん算数</title>
-<link rel="stylesheet" href="css/style.css?v=202612211724">
+<link rel="stylesheet" href="css/style.css?v=202612212126">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -25,6 +25,8 @@
 
   <!-- ホーム画面（1ねんせいメニュー） -->
   <section id="home-screen" class="screen">
+    <button id="records-link-btn" class="records-link-btn home-top-link-btn">📖 マイページ</button>
+
     <div class="mode-grid">
       <button class="mode-btn" data-key="add10" style="--c1:#4FC3F7;--c2:#29B6F6">
         <span class="mode-emoji">➕</span>
@@ -145,8 +147,6 @@
       <button id="manabu-kuku-link-btn" class="records-link-btn" data-learn-key="kuku">🔢 九九を　まなぼう</button>
     </div>
 
-    <button id="records-link-btn" class="records-link-btn">📖 マイページ</button>
-
     <h3 class="section-heading">📊 きろく</h3>
     <button id="history-link-btn" class="records-link-btn">📜 りれきをみる</button>
   </section>
@@ -239,6 +239,7 @@
     <div class="game-header">
       <button id="back-btn" class="icon-btn" aria-label="ホームへ">←</button>
       <div class="progress-bar"><div id="progress-fill"></div></div>
+      <div class="progress-count" id="progress-count"></div>
     </div>
 
     <div id="game-start" class="game-start">
@@ -419,10 +420,10 @@
 </div>
 <!-- ↓ ?v= の数字は「公開する.bat」が公開のたびに自動で書きかえる（手でさわらなくてよい）。
      古いキャッシュと新しいファイルが混ざって壊れるのをふせぐためのもの。 -->
-<script src="js/kanji-data.js?v=202612211724"></script>
-<script src="js/kanji-data-g2.js?v=202612211724"></script>
-<script src="js/kanji-data-g3.js?v=202612211724"></script>
-<script src="js/kotoba-data.js?v=202612211724"></script>
-<script src="js/script.js?v=202612211724"></script>
+<script src="js/kanji-data.js?v=202612212126"></script>
+<script src="js/kanji-data-g2.js?v=202612212126"></script>
+<script src="js/kanji-data-g3.js?v=202612212126"></script>
+<script src="js/kotoba-data.js?v=202612212126"></script>
+<script src="js/script.js?v=202612212126"></script>
 </body>
 </html>

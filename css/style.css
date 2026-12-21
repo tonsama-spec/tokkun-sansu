@@ -130,6 +130,13 @@ html, body {
   min-width: 56px;
   text-align: right;
 }
+.progress-count {
+  font-weight: bold;
+  font-size: 0.95rem;
+  color: #666;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 
 .game-start {
   flex: 1;
@@ -484,6 +491,7 @@ html, body {
   touch-action: manipulation;
 }
 .records-link-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.12); }
+.home-top-link-btn { margin-top: 0; margin-bottom: 16px; }
 
 .shop-link-btn {
   width: 100%;
@@ -978,7 +986,7 @@ html, body {
 .status-level-9 {
   background: linear-gradient(120deg, #eceff1, #b0bec5, #eceff1);
   background-size: 300% 300%;
-  animation: statusRainbow 3s linear infinite;
+  animation: statusRainbow 3s ease-in-out infinite alternate;
   color: #37474f;
   box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 18px rgba(176,190,197,0.7);
 }
@@ -989,7 +997,7 @@ html, body {
 .status-level-10 {
   background: linear-gradient(120deg, #ff8a65, #ffd54f, #aed581, #4fc3f7, #ba68c8, #ff8a65);
   background-size: 300% 300%;
-  animation: statusRainbow 4s linear infinite;
+  animation: statusRainbow 4s ease-in-out infinite alternate;
   color: #fff;
   box-shadow: 0 3px 0 rgba(0,0,0,0.15), 0 0 20px rgba(255,255,255,0.6);
 }
