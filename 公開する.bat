@@ -17,6 +17,17 @@ if %errorlevel%==0 (
     exit /b 0
 )
 
+echo キャッシュよけの番号を更新しています...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$v = Get-Date -Format 'yyyyMMddHHmm'; $p = Join-Path '%~dp0' 'index.html'; $enc = [Text.UTF8Encoding]::new($false); $t = [IO.File]::ReadAllText($p, $enc); $n = [Text.RegularExpressions.Regex]::Replace($t, '\?v=[0-9A-Za-z]+', ('?v=' + $v)); if ($n -ne $t) { [IO.File]::WriteAllText($p, $n, $enc) }; Write-Host ('  -> ?v=' + $v)"
+if errorlevel 1 (
+    echo.
+    echo 番号の更新に失敗しました。
+    pause
+    exit /b 1
+)
+rem 書きかえた index.html も commit にふくめる
+git add -A
+
 echo 変更をコミットしています...
 git commit -m "Update %date% %time%"
 if errorlevel 1 (
