@@ -1,12 +1,21 @@
 (() => {
   const MAX_HISTORY = 50;
-  const HISTORY_KEY = 'tokkun_history';
-  const GRADE_ANCHOR_KEY = 'tokkun_grade_anchor';
-  const SPENT_KEY = 'tokkun_spent';
-  const EARNED_TOTAL_KEY = 'tokkun_earned_total';
-  const DAILY_BONUS_KEY = 'tokkun_daily_bonus_dates';
   const DAILY_BONUS_AMOUNT = 30;
-  const DAILY_TASK_MODES_KEY = 'tokkun_daily_task_modes';
+  // データはすべてクラウド（Supabase）で管理する。どの端末で開いても同じ内容になるようにするため、
+  // ブラウザのローカル保存（localStorage）は「むかしのデータを1回だけクラウドへ引っこす」ときしか使わない。
+  // ここはその引っこし元のキー。くわしくは migrateLegacyLocalDataOnce() を見ること。
+  const LEGACY_KEYS = {
+    history: 'tokkun_history',
+    gradeAnchor: 'tokkun_grade_anchor',
+    spent: 'tokkun_spent',
+    earnedTotal: 'tokkun_earned_total',
+    dailyBonus: 'tokkun_daily_bonus_dates',
+    dailyTask: 'tokkun_daily_task_modes',
+    kanjiStats: 'tokkun_kanji_stats',
+    kanjiLearned: 'tokkun_kanji_learned',
+  };
+  // 引っこしが終わった端末につける目印（これがあれば二度とローカルを読まない）
+  const MIGRATED_FLAG = 'tokkun_migrated_to_cloud_v1';
 
   // ショップのこうかんアイテム（cost: null は「いまのもちがね ぜんぶ」）
   const SHOP_ITEMS = [
@@ -28,6 +37,94 @@
   const SUPABASE_URL = 'https://mcgbvijgfajoidpvivps.supabase.co';
   const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jZ2J2aWpnZmFqb2lkcHZpdnBzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1NDM3OTAsImV4cCI6MjA5MzExOTc5MH0.5zkum-as0wpyBxW8Bh7SPQPvwxAbJWc6N8wu2V3DCdc';
   const supa = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON) : null;
+
+  // ---------- データのいれもの（クラウドの内容をそのまま持つ） ----------
+  // 画面の描画はどこからでもすぐ呼べたほうが書きやすいので、起動時に1回だけクラウドから
+  // まとめて読みこんで、このcacheを「いまのデータ」として見る。
+  // 変更するときは cache を書きかえてから、すぐクラウドへ送る（送信に失敗したら画面に帯を出す）。
+  // ＝ 画面に出ているものは、かならずクラウドにあるものと同じ。
+  const cache = {
+    history: [],       // tokkun_history（プレイ履歴・古い順）
+    kanjiStats: {},    // tokkun_kanji_stats（かんじ せいせき）
+    kanjiLearned: {},  // tokkun_kanji_learned（ならった かんじ）
+    ledger: [],        // tokkun_money_ledger（おかねの増減・古い順）
+    state: {},         // tokkun_state（学年・きょうのもくひょう・日課ボーナス受取日）
+  };
+
+  function reportSaveError(what, error) {
+    console.warn(`${what}のクラウド保存に失敗しました`, error);
+    const banner = document.getElementById('save-error-banner');
+    if (banner) banner.classList.remove('hidden');
+  }
+
+  // 保存は「成功したかどうか」を返す（引っこしのときに、成功した場合だけ目印をつけたいため）
+  async function cloudUpsert(table, row, what) {
+    if (!supa) { reportSaveError(what, 'つうしんの じゅんびが できていません'); return false; }
+    const { error } = await supa.from(table).upsert(row);
+    if (error) { reportSaveError(what, error); return false; }
+    return true;
+  }
+
+  async function cloudDeleteById(table, id, what) {
+    if (!supa) { reportSaveError(what, 'つうしんの じゅんびが できていません'); return false; }
+    const { error } = await supa.from(table).delete().eq('id', id);
+    if (error) { reportSaveError(what, error); return false; }
+    return true;
+  }
+
+  // ---------- 小さな設定（tokkun_state） ----------
+  function getState(key, fallback) {
+    const v = cache.state[key];
+    return v === undefined || v === null ? fallback : v;
+  }
+
+  function setState(key, value) {
+    cache.state[key] = value;
+    cloudUpsert('tokkun_state', { key, value, updated_at: new Date().toISOString() }, 'せってい');
+  }
+
+  // ---------- おかねの台帳（tokkun_money_ledger） ----------
+  // もちがね ＝ もらった合計 － つかった合計。
+  // 「合計額」を1つの数字で持つと、2台の端末で遊んだときに かた方の加算が消えてしまうので、
+  // 1回ぶんずつの行としてためる。
+  function addMoneyEntry(kind, amount, reason) {
+    if (!(amount > 0)) return;
+    const row = { id: makeId(), kind, amount, reason: reason || null, created_at: new Date().toISOString() };
+    cache.ledger.push(row);
+    cloudUpsert('tokkun_money_ledger', row, 'おかねのきろく');
+  }
+
+  function ledgerSum(kind) {
+    return cache.ledger.filter(r => r.kind === kind).reduce((sum, r) => sum + r.amount, 0);
+  }
+
+  // ---------- 起動時のよみこみ ----------
+  // 1つでも失敗したら false を返す（空っぽのまま遊ばせて、クラウドを上書きして壊すのをふせぐ）
+  async function loadAllFromCloud() {
+    if (!supa) return false;
+    const [history, stats, learned, ledger, stateRows] = await Promise.all([
+      supa.from('tokkun_history').select('*').order('played_at', { ascending: false }).limit(MAX_HISTORY),
+      supa.from('tokkun_kanji_stats').select('*'),
+      supa.from('tokkun_kanji_learned').select('*'),
+      supa.from('tokkun_money_ledger').select('*').order('created_at'),
+      supa.from('tokkun_state').select('*'),
+    ]);
+    const failed = [history, stats, learned, ledger, stateRows].find(r => r.error || !r.data);
+    if (failed) {
+      console.warn('クラウドからのよみこみに失敗しました', failed.error);
+      return false;
+    }
+    cache.history = history.data.map(rowToEntry).reverse(); // 新しい順でとってきたので古い順にもどす
+    cache.kanjiStats = {};
+    stats.data.forEach(r => { cache.kanjiStats[r.kanji] = { seen: r.seen, correct: r.correct }; });
+    cache.kanjiLearned = {};
+    learned.data.forEach(r => { cache.kanjiLearned[r.kanji] = { learned: r.learned, updatedAt: r.updated_at }; });
+    cache.ledger = ledger.data.map(r => ({ id: r.id, kind: r.kind, amount: r.amount, reason: r.reason, created_at: r.created_at }));
+    cache.state = {};
+    stateRows.data.forEach(r => { cache.state[r.key] = r.value; });
+    return true;
+  }
+
   const MODE_LABELS = {
     add10: 'たしざん１',
     add20: 'たしざん２',
@@ -93,6 +190,11 @@
     3: ['kanji3'],
   };
   const GRADE_STATUS_LABELS = { 1: '1ねんせい', 2: '2ねんせい', 3: '3ねんせい' };
+  // 学年ごとの「がくしゅう」メニュー（ホーム画面＝その学年のメニューの中に出す）。
+  // index.html の data-learn-key とそろえること。
+  const GRADE_LEARN_KEYS = {
+    2: ['kuku'],
+  };
   // たしざん・ひきざん（スピード系モード）で自己ベスト（いちばん速いタイム）を更新したときのボーナス（円）
   const SPEED_BONUS_AMOUNT = 10;
 
@@ -428,9 +530,8 @@
   // ---------- かんじ（1年生でならう80字の穴あき問題） ----------
   const KANJI_ROUND_LENGTH = 15;
   const KANJI_MASTER_THRESHOLD = 1; // 正解1回で「おぼえた」判定
-  const KANJI_STATS_KEY = 'tokkun_kanji_stats';
   const KANJI_DONT_KNOW = '__dontknow__'; // 「わからない」ボタンの値。どの漢字とも一致しない
-  const KANJI_LEARNED_KEY = 'tokkun_kanji_learned'; // 学校でならった（ので問題に出していい）かんじの登録
+  // 学校でならった（ので問題に出していい）かんじの登録は tokkun_kanji_learned テーブルで持つ
   const KANJI_LEARN_MIN_REQUIRED = 10; // とうろくがこの数以下だと「まずかんじをおぼえよう！」でれんしゅうできない
   const KANJI_KEY_TO_GRADE = { kanji1: 1, kanji2: 2, kanji3: 3 };
 
@@ -454,17 +555,11 @@
   const ZUKAN_GRADE_KEY = { 1: 'kanji1', 2: 'kanji2', 3: 'kanji3' };
 
   function loadKanjiStats() {
-    try {
-      const raw = localStorage.getItem(KANJI_STATS_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
-      return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch (e) {
-      return {};
-    }
+    return cache.kanjiStats;
   }
 
   function saveKanjiStats(stats) {
-    localStorage.setItem(KANJI_STATS_KEY, JSON.stringify(stats));
+    cache.kanjiStats = stats;
   }
 
   function recordKanjiAnswer(kanji, isCorrect) {
@@ -477,38 +572,11 @@
     pushKanjiStatToCloud(kanji, s);
   }
 
-  // ---------- かんじ正答率のクラウド同期（Supabase） ----------
-  async function pushKanjiStatToCloud(kanji, stat) {
-    if (!supa) return;
-    const { error } = await supa.from('tokkun_kanji_stats').upsert({ kanji, seen: stat.seen, correct: stat.correct });
-    if (error) console.warn('かんじせいせきのクラウド保存に失敗しました', error);
-  }
-
-  // 起動時にクラウドの内容とローカルをマージ（別端末・ストレージ消失時の復元用）。
-  // 以前は「クラウドで上書き」していたが、クラウドへの保存（pushKanjiStatToCloud）が
-  // 失敗してクラウド側が空・古いままだと、ローカルの「おぼえた字」の記録が消えてしまう
-  // 事故があったため、「seenが多いほう（より練習がすすんでいるほう）を残す」マージに変更した。
-  async function syncKanjiStatsFromCloud() {
-    if (!supa) return false;
-    const { data, error } = await supa.from('tokkun_kanji_stats').select('*');
-    if (error || !data) {
-      console.warn('かんじせいせきのクラウド取得に失敗しました', error);
-      return false;
-    }
-    const stats = loadKanjiStats();
-    const toRepush = [];
-    data.forEach(r => {
-      const local = stats[r.kanji];
-      if (!local || r.seen >= local.seen) {
-        stats[r.kanji] = { seen: r.seen, correct: r.correct };
-      } else {
-        toRepush.push([r.kanji, local]);
-      }
-    });
-    saveKanjiStats(stats);
-    // ローカルのほうが進んでいた字は、クラウド側の保存もれを自己修復するため再送する
-    toRepush.forEach(([kanji, stat]) => pushKanjiStatToCloud(kanji, stat));
-    return true;
+  // ---------- かんじ正答率のクラウド保存（Supabase） ----------
+  function pushKanjiStatToCloud(kanji, stat) {
+    cloudUpsert('tokkun_kanji_stats',
+      { kanji, seen: stat.seen, correct: stat.correct, updated_at: new Date().toISOString() },
+      'かんじせいせき');
   }
 
   function isKanjiMastered(kanji, stats) {
@@ -518,17 +586,11 @@
 
   // ---------- ならったかんじ（学校でまだならっていない字を問題に出さないための登録） ----------
   function loadKanjiLearned() {
-    try {
-      const raw = localStorage.getItem(KANJI_LEARNED_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
-      return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch (e) {
-      return {};
-    }
+    return cache.kanjiLearned;
   }
 
   function saveKanjiLearned(learned) {
-    localStorage.setItem(KANJI_LEARNED_KEY, JSON.stringify(learned));
+    cache.kanjiLearned = learned;
   }
 
   // learned[kanji]は { learned: true/false, updatedAt: ISO日時 } の形。
@@ -539,11 +601,7 @@
     return typeof r === 'boolean' ? r : !!r.learned;
   }
 
-  function kanjiLearnedUpdatedAt(record) {
-    return record && typeof record === 'object' && record.updatedAt ? record.updatedAt : null;
-  }
-
-  // タップでON/OFFするたびに、ローカル保存＋クラウド保存の両方をする
+  // タップでON/OFFするたびに、そのままクラウドへ保存する
   function setKanjiLearned(kanji, isLearned) {
     const learned = loadKanjiLearned();
     const record = { learned: isLearned, updatedAt: new Date().toISOString() };
@@ -552,45 +610,11 @@
     pushKanjiLearnedToCloud(kanji, record);
   }
 
-  // ---------- ならったかんじのクラウド同期（Supabase） ----------
-  async function pushKanjiLearnedToCloud(kanji, record) {
-    if (!supa) return;
-    const { error } = await supa.from('tokkun_kanji_learned').upsert({ kanji, learned: record.learned, updated_at: record.updatedAt });
-    if (error) console.warn('ならったかんじのクラウド保存に失敗しました', error);
-  }
-
-  // 起動時にクラウドとローカルをマージ（別端末でとうろくした分を取りこむため）。
-  // タップした時刻（updated_at）を比べて、あとからさわった方を残す。
-  async function syncKanjiLearnedFromCloud() {
-    if (!supa) return false;
-    const { data, error } = await supa.from('tokkun_kanji_learned').select('*');
-    if (error || !data) {
-      console.warn('ならったかんじのクラウド取得に失敗しました', error);
-      return false;
-    }
-    const learned = loadKanjiLearned();
-    const toRepush = [];
-    data.forEach(r => {
-      const local = learned[r.kanji];
-      const localTime = kanjiLearnedUpdatedAt(local);
-      if (!localTime || new Date(r.updated_at) > new Date(localTime)) {
-        learned[r.kanji] = { learned: r.learned, updatedAt: r.updated_at };
-      } else if (new Date(localTime) > new Date(r.updated_at)) {
-        toRepush.push([r.kanji, local]);
-      }
-    });
-    // クラウドにまだ無い（＝保存もれの）ローカルぶんも再送する
-    const cloudKanji = new Set(data.map(r => r.kanji));
-    Object.keys(learned).forEach(kanji => {
-      if (cloudKanji.has(kanji)) return;
-      const local = learned[kanji];
-      const record = typeof local === 'boolean' ? { learned: local, updatedAt: new Date().toISOString() } : local;
-      learned[kanji] = record;
-      toRepush.push([kanji, record]);
-    });
-    saveKanjiLearned(learned);
-    toRepush.forEach(([kanji, record]) => pushKanjiLearnedToCloud(kanji, record));
-    return true;
+  // ---------- ならったかんじのクラウド保存（Supabase） ----------
+  function pushKanjiLearnedToCloud(kanji, record) {
+    cloudUpsert('tokkun_kanji_learned',
+      { kanji, learned: record.learned, updated_at: record.updatedAt },
+      'ならったかんじ');
   }
 
   // モードキー（kanji1/kanji2/kanji3）に対応する学年の字のうち、ならった、と登録された字だけを返す
@@ -751,7 +775,11 @@
   };
 
   const el = {
+    loadingScreen: document.getElementById('loading-screen'),
+    loadingMessage: document.getElementById('loading-message'),
+    loadingRetryBtn: document.getElementById('loading-retry-btn'),
     homeScreen: document.getElementById('home-screen'),
+    homeLearnSection: document.getElementById('home-learn-section'),
     gameScreen: document.getElementById('game-screen'),
     resultScreen: document.getElementById('result-screen'),
     progressFill: document.getElementById('progress-fill'),
@@ -1237,13 +1265,11 @@
   }
 
   function loadGradeAnchor() {
-    try {
-      const raw = localStorage.getItem(GRADE_ANCHOR_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (e) { /* fallthrough */ }
-    const anchor = { grade: 1, schoolYear: schoolYearOf(new Date()) };
-    localStorage.setItem(GRADE_ANCHOR_KEY, JSON.stringify(anchor));
-    return anchor;
+    const anchor = getState('grade_anchor', null);
+    if (anchor && typeof anchor === 'object' && typeof anchor.grade === 'number') return anchor;
+    const fresh = { grade: 1, schoolYear: schoolYearOf(new Date()) };
+    setState('grade_anchor', fresh);
+    return fresh;
   }
 
   function currentGrade() {
@@ -1263,18 +1289,11 @@
   }
 
   function loadDailyTaskState() {
-    try {
-      const raw = localStorage.getItem(DAILY_TASK_MODES_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (e) {
-      return null;
-    }
+    return getState('daily_task_modes', null);
   }
 
   function saveDailyTaskState(state) {
-    try {
-      localStorage.setItem(DAILY_TASK_MODES_KEY, JSON.stringify(state));
-    } catch (e) { /* 保存できなくても動作は継続 */ }
+    setState('daily_task_modes', state);
   }
 
   const DAILY_TASK_COUNT = 5;
@@ -1329,26 +1348,16 @@
 
   // 日課を達成した日に＋30円ボーナス（1日1回だけ）
   function loadDailyBonusDates() {
-    try {
-      const raw = localStorage.getItem(DAILY_BONUS_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      return [];
-    }
+    const dates = getState('daily_bonus_dates', []);
+    return Array.isArray(dates) ? dates : [];
   }
 
   function awardDailyBonusIfNeeded() {
     const today = dailyEffectiveDateKey(new Date());
     const dates = loadDailyBonusDates();
     if (dates.includes(today)) return false;
-    dates.push(today);
-    localStorage.setItem(DAILY_BONUS_KEY, JSON.stringify(dates));
+    setState('daily_bonus_dates', dates.concat(today));
     return true;
-  }
-
-  function getDailyBonusTotal() {
-    return loadDailyBonusDates().length * DAILY_BONUS_AMOUNT;
   }
 
   function fastestTimeForKey(history, key) {
@@ -1417,14 +1426,6 @@
     return count;
   }
 
-  // たしざん・ひきざんの自己ベスト更新ボーナスの合計額
-  function getSpeedBonusTotal() {
-    const history = loadHistory();
-    return Object.keys(MODE_KIND)
-      .filter(key => MODE_KIND[key] === 'number')
-      .reduce((sum, key) => sum + countSpeedBonuses(history, key) * SPEED_BONUS_AMOUNT, 0);
-  }
-
   // 指定したモードぶんの合計レベル（プロフィール画面のかざり表示用）。keysを省略すると全モード。
   function totalLevelSum(history, keys) {
     return (keys || STATUS_MODE_KEYS).reduce((sum, key) => sum + levelInfoForKey(history, key).level, 0);
@@ -1464,126 +1465,43 @@
 
   // ---------- きろく（プレイ履歴） ----------
   function loadHistory() {
-    try {
-      const raw = localStorage.getItem(HISTORY_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(parsed)) return [];
-      let changed = false;
-      const history = parsed.map(h => {
-        if (!h.id) { changed = true; return { ...h, id: makeId() }; }
-        return h;
-      });
-      if (changed) localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-      return history;
-    } catch (e) {
-      return [];
-    }
+    return cache.history;
   }
 
   function saveHistoryEntry(entry) {
-    const history = loadHistory();
-    history.push(entry);
-    while (history.length > MAX_HISTORY) history.shift();
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-    pushEntryToCloud(entry);
+    cache.history.push(entry);
+    // 画面でつかうのは新しいほうのMAX_HISTORY件だけ（クラウドには全部のこる）
+    while (cache.history.length > MAX_HISTORY) cache.history.shift();
+    cloudUpsert('tokkun_history', entryToRow(entry), 'きろく');
   }
 
   function deleteHistoryEntry(id) {
-    const history = loadHistory().filter(h => h.id !== id);
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-    deleteEntryFromCloud(id);
+    cache.history = cache.history.filter(h => h.id !== id);
+    cloudDeleteById('tokkun_history', id, 'きろくのさくじょ');
   }
 
   // ---------- ショップ（もちがねの利用） ----------
+  // つかったきろくは、おかねの台帳（tokkun_money_ledger）の spend の行そのもの。
   function loadSpent() {
-    try {
-      const raw = localStorage.getItem(SPENT_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      return [];
-    }
+    return cache.ledger
+      .filter(r => r.kind === 'spend')
+      .map(r => ({ date: r.created_at, amount: r.amount, item: r.reason }));
   }
 
   function recordSpend(amount, itemLabel) {
-    const spent = loadSpent();
-    spent.push({ date: new Date().toISOString(), amount, item: itemLabel });
-    localStorage.setItem(SPENT_KEY, JSON.stringify(spent));
-  }
-
-  // きろく（さいだい50件でふるいものから消える）から毎回計算しなおすと、
-  // 古いきろくが消えたしゅんかんに合計額がずれてしまう（ときに獲得額がマイナスになる）ので、
-  // 「これまでにもらったお金のごうけい」は きろくとは別に、もらうたびに加算して保存する。
-  function legacyEarnedTotalFromHistory() {
-    const earned = loadHistory().reduce((sum, h) => sum + h.correct * (MONEY_PER_CORRECT[h.key] || 1), 0);
-    return earned + getDailyBonusTotal() + getSpeedBonusTotal();
-  }
-
-  function loadEarnedTotal() {
-    const raw = localStorage.getItem(EARNED_TOTAL_KEY);
-    const n = raw === null ? NaN : Number(raw);
-    if (!Number.isNaN(n)) return n;
-    // はじめて起動したとき（このしくみを入れる前のきろくがある場合）は、
-    // 今まで通りの計算方法でいまの合計を求めて、そのままひきつぐ。
-    const bootstrap = legacyEarnedTotalFromHistory();
-    localStorage.setItem(EARNED_TOTAL_KEY, String(bootstrap));
-    return bootstrap;
-  }
-
-  function addEarnedTotal(amount) {
-    const total = loadEarnedTotal() + amount;
-    localStorage.setItem(EARNED_TOTAL_KEY, String(total));
-    return total;
+    addMoneyEntry('spend', amount, itemLabel);
   }
 
   function getMoneyBalance() {
-    const spent = loadSpent().reduce((sum, s) => sum + s.amount, 0);
-    return loadEarnedTotal() - spent;
+    return ledgerSum('earn') - ledgerSum('spend');
   }
 
-  // ---------- クラウド同期（Supabase） ----------
+  // ---------- きろくの行の変換（クラウド⇔アプリ） ----------
   function entryToRow(h) {
     return { id: h.id, mode_key: h.key, correct: h.correct, total: h.total, seconds: h.seconds, played_at: h.date };
   }
   function rowToEntry(r) {
     return { id: r.id, key: r.mode_key, correct: r.correct, total: r.total, seconds: r.seconds, date: r.played_at };
-  }
-
-  async function pushEntryToCloud(entry) {
-    if (!supa) return;
-    const { error } = await supa.from('tokkun_history').insert(entryToRow(entry));
-    if (error) console.warn('きろくのクラウド保存に失敗しました', error);
-  }
-
-  async function deleteEntryFromCloud(id) {
-    if (!supa) return;
-    const { error } = await supa.from('tokkun_history').delete().eq('id', id);
-    if (error) console.warn('きろくのクラウド削除に失敗しました', error);
-  }
-
-  // 起動時にクラウドの内容とローカルをマージ（別端末・ストレージ消失時の復元用）。
-  // 以前は「クラウドで上書き」していたが、クラウドへの保存（pushEntryToCloud）が失敗して
-  // クラウド側が空・古いままだと、ローカルにしかない最新のきろくが消えてしまう事故があった
-  // ため、両方のきろくを合わせて残すマージに変更した。
-  async function syncHistoryFromCloud() {
-    if (!supa) return false;
-    const { data, error } = await supa.from('tokkun_history').select('*').order('played_at');
-    if (error || !data) {
-      console.warn('きろくのクラウド取得に失敗しました', error);
-      return false;
-    }
-    const cloudHistory = data.map(rowToEntry);
-    const localHistory = loadHistory();
-    const merged = new Map();
-    localHistory.forEach(h => merged.set(h.id, h));
-    cloudHistory.forEach(h => merged.set(h.id, h));
-    const history = Array.from(merged.values()).sort((a, b) => new Date(a.date) - new Date(b.date));
-    while (history.length > MAX_HISTORY) history.shift();
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-    // クラウドにまだ無いローカルのきろくは、保存もれを自己修復するため再送する
-    const cloudIds = new Set(cloudHistory.map(h => h.id));
-    localHistory.filter(h => !cloudIds.has(h.id)).forEach(h => pushEntryToCloud(h));
-    return true;
   }
 
   function modeLabel(key) { return MODE_LABELS[key] || key; }
@@ -2212,7 +2130,7 @@
     const earnedThisRound = state.money
       + (isNewSpeedBest ? SPEED_BONUS_AMOUNT : 0)
       + (dailyBonusAwarded ? DAILY_BONUS_AMOUNT : 0);
-    addEarnedTotal(earnedThisRound);
+    addMoneyEntry('earn', earnedThisRound, state.key);
     const balanceAfter = getMoneyBalance();
     el.resultDetail.textContent = improved ? `${detail} （ベストきろく更新！）` : detail;
     el.resultTime.textContent = isNumberMode
@@ -2417,6 +2335,19 @@
     document.querySelectorAll('.mode-btn').forEach(btn => {
       btn.style.display = allowed.includes(btn.dataset.key) ? '' : 'none';
     });
+    applyHomeLearnFilter();
+  }
+
+  // 「がくしゅう」はその学年のぶんだけ出す。1つも無い学年では見出しごとかくす。
+  function applyHomeLearnFilter() {
+    const allowed = GRADE_LEARN_KEYS[selectedHomeGrade] || [];
+    let shown = 0;
+    el.homeLearnSection.querySelectorAll('[data-learn-key]').forEach(btn => {
+      const on = allowed.includes(btn.dataset.learnKey);
+      btn.style.display = on ? '' : 'none';
+      if (on) shown++;
+    });
+    el.homeLearnSection.classList.toggle('hidden', shown === 0);
   }
 
   function goToHomeScreen(grade) {
@@ -2610,8 +2541,7 @@
   });
 
   el.manabuKukuBackBtn.addEventListener('click', () => {
-    renderProfileScreen();
-    showScreen(el.recordsScreen);
+    goToHomeScreen();
   });
 
   el.manabuDanGrid.addEventListener('click', (e) => {
@@ -2673,21 +2603,160 @@
     }
   });
 
-  refreshHomeBestLabels();
-  renderProfileScreen();
-  showScreen(el.recordsScreen);
+  el.loadingRetryBtn.addEventListener('click', () => location.reload());
 
-  syncHistoryFromCloud().then(ok => {
-    if (!ok) return;
+  // ---------- むかしのローカルデータの引っこし（1回だけ） ----------
+  // 初期開発のころはブラウザのローカル保存を本体にしていた。その端末にしか無いきろく・もちがねを、
+  // はじめてこの版を開いたときに1回だけクラウドへ送って合流させる。
+  // 合流のしかたは「どの端末からやっても同じ結果になる」ように、
+  // きろく＝idでまとめる／かんじ＝回数の多いほう／もちがね＝多いほう にしてある。
+  function readLegacy(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  // ローカルに「もらった合計」が入っていない古い端末のための計算（むかしの計算方法）
+  function legacyEarnedTotalOf(history, bonusDates) {
+    const earned = history.reduce((sum, h) => sum + h.correct * (MONEY_PER_CORRECT[h.key] || 1), 0);
+    const speed = Object.keys(MODE_KIND)
+      .filter(key => MODE_KIND[key] === 'number')
+      .reduce((sum, key) => sum + countSpeedBonuses(history, key) * SPEED_BONUS_AMOUNT, 0);
+    return earned + bonusDates.length * DAILY_BONUS_AMOUNT + speed;
+  }
+
+  async function migrateLegacyLocalDataOnce() {
+    if (localStorage.getItem(MIGRATED_FLAG)) return;
+    const jobs = [];
+
+    // きろく：idでかさならないので、そのままクラウドへ送ってよい
+    const legacyHistory = (readLegacy(LEGACY_KEYS.history, []) || []).filter(h => h && h.id);
+    legacyHistory.forEach(h => {
+      jobs.push(cloudUpsert('tokkun_history', entryToRow(h), 'きろくの引っこし'));
+      if (!cache.history.some(x => x.id === h.id)) cache.history.push(h);
+    });
+    cache.history.sort((a, b) => new Date(a.date) - new Date(b.date));
+    while (cache.history.length > MAX_HISTORY) cache.history.shift();
+
+    // かんじ せいせき：seen・correct それぞれ「多いほう」をのこす
+    const legacyStats = readLegacy(LEGACY_KEYS.kanjiStats, {}) || {};
+    Object.keys(legacyStats).forEach(kanji => {
+      const local = legacyStats[kanji] || {};
+      const cloud = cache.kanjiStats[kanji] || { seen: 0, correct: 0 };
+      const merged = {
+        seen: Math.max(cloud.seen || 0, local.seen || 0),
+        correct: Math.max(cloud.correct || 0, local.correct || 0),
+      };
+      if (merged.seen === cloud.seen && merged.correct === cloud.correct) return;
+      cache.kanjiStats[kanji] = merged;
+      jobs.push(cloudUpsert('tokkun_kanji_stats',
+        { kanji, seen: merged.seen, correct: merged.correct, updated_at: new Date().toISOString() },
+        'かんじせいせきの引っこし'));
+    });
+
+    // ならった かんじ：あとでさわったほう（updatedAtが新しいほう）をのこす
+    const legacyLearned = readLegacy(LEGACY_KEYS.kanjiLearned, {}) || {};
+    Object.keys(legacyLearned).forEach(kanji => {
+      const raw = legacyLearned[kanji];
+      // むかしは true/false だけを入れていたので、その形も読む（時刻は「いちばん古い」あつかい）
+      const local = typeof raw === 'boolean'
+        ? { learned: raw, updatedAt: new Date(0).toISOString() }
+        : raw;
+      if (!local) return;
+      const cloud = cache.kanjiLearned[kanji];
+      const cloudTime = cloud && cloud.updatedAt ? new Date(cloud.updatedAt) : null;
+      const localTime = local.updatedAt ? new Date(local.updatedAt) : new Date(0);
+      if (cloudTime && cloudTime >= localTime) return;
+      const record = { learned: !!local.learned, updatedAt: localTime.toISOString() };
+      cache.kanjiLearned[kanji] = record;
+      jobs.push(cloudUpsert('tokkun_kanji_learned',
+        { kanji, learned: record.learned, updated_at: record.updatedAt },
+        'ならったかんじの引っこし'));
+    });
+
+    // つかったきろく：同じ買いものを2台ぶん二重に数えないよう、日時から決まるidをつける
+    const legacySpent = (readLegacy(LEGACY_KEYS.spent, []) || []).filter(x => x && x.amount > 0);
+    legacySpent.forEach(sp => {
+      const id = `legacy-spend-${sp.date}-${sp.amount}`;
+      if (cache.ledger.some(r => r.id === id)) return;
+      const row = { id, kind: 'spend', amount: sp.amount, reason: sp.item || null, created_at: sp.date };
+      cache.ledger.push(row);
+      jobs.push(cloudUpsert('tokkun_money_ledger', row, 'つかったきろくの引っこし'));
+    });
+
+    // 日課ボーナスをもらった日：両方を合わせる（おかねは下の「もらった合計」にふくまれている）
+    const legacyBonusDates = (readLegacy(LEGACY_KEYS.dailyBonus, []) || []).filter(d => typeof d === 'string');
+    if (legacyBonusDates.length > 0) {
+      const merged = Array.from(new Set(loadDailyBonusDates().concat(legacyBonusDates))).sort();
+      cache.state.daily_bonus_dates = merged;
+      jobs.push(cloudUpsert('tokkun_state',
+        { key: 'daily_bonus_dates', value: merged, updated_at: new Date().toISOString() },
+        '日課ボーナスの引っこし'));
+    }
+
+    // 学年・きょうのもくひょう：クラウドにまだ無いときだけ引きつぐ
+    const legacyAnchor = readLegacy(LEGACY_KEYS.gradeAnchor, null);
+    if (legacyAnchor && typeof legacyAnchor.grade === 'number' && !getState('grade_anchor', null)) {
+      cache.state.grade_anchor = legacyAnchor;
+      jobs.push(cloudUpsert('tokkun_state',
+        { key: 'grade_anchor', value: legacyAnchor, updated_at: new Date().toISOString() },
+        '学年の引っこし'));
+    }
+    const legacyTask = readLegacy(LEGACY_KEYS.dailyTask, null);
+    if (legacyTask && !getState('daily_task_modes', null)) {
+      cache.state.daily_task_modes = legacyTask;
+      jobs.push(cloudUpsert('tokkun_state',
+        { key: 'daily_task_modes', value: legacyTask, updated_at: new Date().toISOString() },
+        'きょうのもくひょうの引っこし'));
+    }
+
+    // もちがね：ローカルの「もらった合計」のほうが多いぶんだけ、台帳に足す
+    const rawEarned = Number(readLegacy(LEGACY_KEYS.earnedTotal, NaN));
+    const legacyEarned = Number.isNaN(rawEarned)
+      ? legacyEarnedTotalOf(legacyHistory, legacyBonusDates)
+      : rawEarned;
+    const diff = legacyEarned - ledgerSum('earn');
+    if (diff > 0) {
+      const row = { id: makeId(), kind: 'earn', amount: diff, reason: 'migration', created_at: new Date().toISOString() };
+      cache.ledger.push(row);
+      jobs.push(cloudUpsert('tokkun_money_ledger', row, 'もちがねの引っこし'));
+    }
+
+    const results = await Promise.all(jobs);
+    // ぜんぶ送れたときだけ「引っこしずみ」の目印をつける（失敗したら次の起動でやりなおす）
+    if (results.every(Boolean)) {
+      localStorage.setItem(MIGRATED_FLAG, new Date().toISOString());
+      if (jobs.length > 0) console.info(`むかしのデータ ${jobs.length}件をクラウドへ引っこしました`);
+    }
+  }
+
+  // ---------- 起動 ----------
+  function showBootError(message) {
+    el.loadingMessage.innerHTML = `⚠ ${message}<br><span class="loading-sub">インターネットに つながっているか かくにんして、もういちど ためしてね。</span>`;
+    el.loadingRetryBtn.classList.remove('hidden');
+    showScreen(el.loadingScreen);
+  }
+
+  async function boot() {
+    if (!supa) {
+      showBootError('つうしんの じゅんびが できませんでした');
+      return;
+    }
+    // データはすべてクラウドにある。よみこめないまま遊ばせると、空っぽの内容でクラウドを
+    // 上書きしてしまうおそれがあるので、ここで止める（ローカルに控えを持たない作りのため）。
+    const loaded = await loadAllFromCloud();
+    if (!loaded) {
+      showBootError('データを よみこめませんでした');
+      return;
+    }
+    await migrateLegacyLocalDataOnce();
     refreshHomeBestLabels();
     renderProfileScreen();
-  });
+    showScreen(el.recordsScreen);
+  }
 
-  syncKanjiStatsFromCloud();
-
-  syncKanjiLearnedFromCloud().then(ok => {
-    if (!ok) return;
-    refreshHomeBestLabels();
-    if (el.kanjiLearnScreen.classList.contains('active')) renderKanjiLearnScreen();
-  });
+  boot();
 })();

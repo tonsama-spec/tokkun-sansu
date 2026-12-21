@@ -1419,3 +1419,35 @@ html, body {
   .choices-grid { grid-template-columns: repeat(4, 1fr); }
   .battle-choices { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* ---------- よみこみ／つうしんエラー ---------- */
+.loading-card {
+  margin: auto;
+  background: var(--card-bg);
+  border-radius: 24px;
+  padding: 28px 22px;
+  text-align: center;
+  max-width: 340px;
+  width: 100%;
+  box-shadow: 0 8px 0 rgba(0,0,0,0.08);
+}
+.loading-emoji { font-size: 3rem; margin-bottom: 8px; }
+.loading-message { font-size: 1.05rem; line-height: 1.7; margin: 0 0 16px; }
+.loading-sub { font-size: 0.85rem; color: #888; }
+#loading-retry-btn.hidden { display: none; }
+
+/* ---------- 保存エラーの帯 ---------- */
+.save-error-banner {
+  background: #ffcdd2;
+  color: #b71c1c;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  text-align: center;
+  font-weight: bold;
+}
+.save-error-banner.hidden { display: none; }
+
+/* ---------- ホームの「がくしゅう」 ---------- */
+.home-learn-section.hidden { display: none; }

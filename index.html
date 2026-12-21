@@ -11,6 +11,18 @@
 <body>
 <div id="app">
 
+  <!-- 保存できなかったときに出る帯（データはすべてクラウド管理なので、保存もれを隠さない） -->
+  <div id="save-error-banner" class="save-error-banner hidden">⚠ ほぞんできませんでした（つうしんを かくにんしてね）</div>
+
+  <!-- よみこみ中／つうしんエラー -->
+  <section id="loading-screen" class="screen active">
+    <div class="loading-card">
+      <div class="loading-emoji">📚</div>
+      <p id="loading-message" class="loading-message">よみこみちゅう…</p>
+      <button id="loading-retry-btn" class="big-btn hidden">🔄 もういちど</button>
+    </div>
+  </section>
+
   <!-- ホーム画面（1ねんせいメニュー） -->
   <section id="home-screen" class="screen">
     <div class="mode-grid">
@@ -119,6 +131,12 @@
         <span class="mode-score" data-mode-key="kanji3">ベスト: -</span>
       </button>
     </div>
+
+    <div id="home-learn-section" class="home-learn-section hidden">
+      <h3 class="section-heading">📚 がくしゅう</h3>
+      <button id="manabu-kuku-link-btn" class="records-link-btn" data-learn-key="kuku">🔢 九九を　まなぼう</button>
+    </div>
+
     <button id="records-link-btn" class="records-link-btn">📖 マイページ</button>
 
     <h3 class="section-heading">📊 きろく</h3>
@@ -322,7 +340,7 @@
   </section>
 
   <!-- マイページ -->
-  <section id="records-screen" class="screen active">
+  <section id="records-screen" class="screen">
     <div class="records-header">
       <h2>📖 マイページ</h2>
     </div>
@@ -351,9 +369,6 @@
       <button id="grade2-btn" class="grade-btn">2ねんせい</button>
       <button id="grade3-btn" class="grade-btn">3ねんせい</button>
     </div>
-
-    <h3 class="section-heading">📚 がくしゅう</h3>
-    <button id="manabu-kuku-link-btn" class="records-link-btn">🔢 九九を　まなぼう</button>
 
     <h3 class="section-heading">📅 きょうのもくひょう</h3>
     <div id="daily-task-list" class="daily-task-list"></div>
