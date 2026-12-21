@@ -1,4 +1,33 @@
 (() => {
+  // ---------- さいしょに：エラーを画面に出せるようにする ----------
+  // 画面の初期状態は「よみこみちゅう…」なので、ここから下のどこかで例外が出ると
+  // そのまま固まって見える。原因がわからないまま止まるのをふせぐため、
+  // なにが起きたかを必ず画面に出す。（el の組み立て前でも動くようDOMを直接さわる）
+  function paintFatalError(detail) {
+    const screen = document.getElementById('loading-screen');
+    const box = document.getElementById('loading-message');
+    const retry = document.getElementById('loading-retry-btn');
+    // 起動が終わって遊べているなら、あとから出たエラーで画面を書きかえない
+    if (!box || !screen || !screen.classList.contains('active')) return;
+    box.innerHTML = '⚠ うまく ひらけませんでした'
+      + '<br><span class="loading-sub">したの もじを パパに みせてね</span>'
+      + '<br><span class="loading-detail"></span>';
+    const slot = box.querySelector('.loading-detail');
+    if (slot) slot.textContent = String(detail || '(詳細不明)');
+    if (retry) {
+      retry.classList.remove('hidden');
+      // ボタンの配線より前で死んでいてもおしなおせるようにしておく
+      retry.onclick = () => location.reload();
+    }
+  }
+  window.addEventListener('error', e => {
+    paintFatalError((e.message || 'error') + ' @ ' + (e.filename || '?') + ':' + (e.lineno || '?'));
+  });
+  window.addEventListener('unhandledrejection', e => {
+    const r = e.reason;
+    paintFatalError('Promise: ' + ((r && (r.message || r.error_description)) || r));
+  });
+
   const MAX_HISTORY = 50;
   // データはすべてクラウド（Supabase）で管理する。どの端末で開いても同じ内容になるようにするため、
   // ブラウザのローカル保存（localStorage）は「むかしのデータを1回だけクラウドへ引っこす」ときしか使わない。
@@ -98,20 +127,36 @@
     return cache.ledger.filter(r => r.kind === kind).reduce((sum, r) => sum + r.amount, 0);
   }
 
+  // 通信がつながらないまま返事が来ないと、画面が「よみこみちゅう…」のまま
+  // 永久に止まってしまう。かならず時間で打ち切る。
+  function withTimeout(promise, ms, label) {
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error(label + ' timeout ' + ms + 'ms')), ms)),
+    ]);
+  }
+
+  // よみこみに失敗した理由をおぼえておき、エラー画面に出す（原因しらべ用）
+  let lastLoadError = '';
+
   // ---------- 起動時のよみこみ ----------
   // 1つでも失敗したら false を返す（空っぽのまま遊ばせて、クラウドを上書きして壊すのをふせぐ）
   async function loadAllFromCloud() {
     if (!supa) return false;
-    const [history, stats, learned, ledger, stateRows] = await Promise.all([
+    const [history, stats, learned, ledger, stateRows] = await withTimeout(Promise.all([
       supa.from('tokkun_history').select('*').order('played_at', { ascending: false }).limit(MAX_HISTORY),
       supa.from('tokkun_kanji_stats').select('*'),
       supa.from('tokkun_kanji_learned').select('*'),
       supa.from('tokkun_money_ledger').select('*').order('created_at'),
       supa.from('tokkun_state').select('*'),
-    ]);
-    const failed = [history, stats, learned, ledger, stateRows].find(r => r.error || !r.data);
-    if (failed) {
-      console.warn('クラウドからのよみこみに失敗しました', failed.error);
+    ]), 15000, 'クラウドのよみこみ');
+    const names = ['tokkun_history', 'tokkun_kanji_stats', 'tokkun_kanji_learned', 'tokkun_money_ledger', 'tokkun_state'];
+    const rows = [history, stats, learned, ledger, stateRows];
+    const idx = rows.findIndex(r => r.error || !r.data);
+    if (idx >= 0) {
+      const err = rows[idx].error;
+      console.warn('クラウドからのよみこみに失敗しました', names[idx], err);
+      lastLoadError = names[idx] + ': ' + ((err && (err.message || err.hint)) || 'データなし');
       return false;
     }
     cache.history = history.data.map(rowToEntry).reverse(); // 新しい順でとってきたので古い順にもどす
@@ -122,7 +167,9 @@
     cache.ledger = ledger.data.map(r => ({ id: r.id, kind: r.kind, amount: r.amount, reason: r.reason, created_at: r.created_at }));
     cache.state = {};
     stateRows.data.forEach(r => { cache.state[r.key] = r.value; });
-    await loadParamsFromCloud();
+    // パラメータは失敗しても遊べるので、おそくても起動をとめない
+    await withTimeout(loadParamsFromCloud(), 10000, 'パラメータのよみこみ')
+      .catch(e => console.warn('パラメータのよみこみをあきらめました', e));
     return true;
   }
 
@@ -3164,7 +3211,10 @@
 
   // ---------- 起動 ----------
   function showBootError(message) {
-    el.loadingMessage.innerHTML = `⚠ ${message}<br><span class="loading-sub">インターネットに つながっているか かくにんして、もういちど ためしてね。</span>`;
+    const detail = lastLoadError
+      ? `<br><span class="loading-detail">${lastLoadError}</span>`
+      : '';
+    el.loadingMessage.innerHTML = `⚠ ${message}<br><span class="loading-sub">インターネットに つながっているか かくにんして、もういちど ためしてね。</span>${detail}`;
     el.loadingRetryBtn.classList.remove('hidden');
     showScreen(el.loadingScreen);
   }
@@ -3187,5 +3237,10 @@
     showScreen(el.recordsScreen);
   }
 
-  boot();
+  // 例外が出たまま放置すると「よみこみちゅう…」で固まって原因がわからなくなるので、
+  // かならずうけとめて画面に出す。
+  boot().catch(e => {
+    console.error('起動に失敗しました', e);
+    paintFatalError('boot: ' + ((e && e.message) || e));
+  });
 })();
