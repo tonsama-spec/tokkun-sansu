@@ -18,6 +18,9 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  /* iOSのダブルタップ拡大（連打で画面が拡大される）を無効化する */
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
   font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic", "Meiryo", -apple-system, sans-serif;
   color: var(--text);
   background: linear-gradient(160deg, var(--bg-top), var(--bg-bottom));
@@ -28,6 +31,8 @@ html, body {
   max-width: 720px;
   margin: 0 auto;
   min-height: 100vh;
+  /* iOSのアドレスバーぶんだけ縦にはみ出してスクロールするのを防ぐ */
+  min-height: 100dvh;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -1283,6 +1288,24 @@ html, body {
 #battle-screen.active {
   flex-direction: column;
   gap: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* たいけつ中だけ、ページ全体をスクロールできないように固定する
+   （iPhoneで数十pxだけスクロールして画面がガタつくのを防ぐ） */
+body.battle-active {
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+}
+body.battle-active #app {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
 }
 
 .battle-half {
@@ -1291,10 +1314,11 @@ html, body {
   flex-direction: column;
   justify-content: center;
   align-items: stretch;
-  gap: 14px;
-  padding: 14px 6px;
+  gap: clamp(4px, 1.2vh, 14px);
+  padding: clamp(4px, 1vh, 14px) 6px;
   border-radius: 22px;
   min-height: 0;
+  overflow: hidden;
 }
 .battle-half-top {
   transform: rotate(180deg);
@@ -1324,12 +1348,13 @@ html, body {
   font-size: clamp(1.8rem, 9vw, 2.6rem);
   font-weight: bold;
   letter-spacing: 1px;
+  line-height: 1.15;
 }
 
 .battle-choices {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: clamp(4px, 1vh, 10px);
   padding: 0 8px;
 }
 .battle-choice-btn {
@@ -1338,7 +1363,7 @@ html, body {
   border-radius: 16px;
   font-size: clamp(1.3rem, 7vw, 1.8rem);
   font-weight: bold;
-  padding: 14px 0;
+  padding: clamp(6px, 1.4vh, 14px) 0;
   color: var(--text);
   box-shadow: 0 4px 0 rgba(0,0,0,0.1);
   cursor: pointer;
@@ -1365,7 +1390,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 4px;
+  padding: 2px 4px;
   flex-shrink: 0;
 }
 
@@ -1451,3 +1476,135 @@ html, body {
 
 /* ---------- ホームの「がくしゅう」 ---------- */
 .home-learn-section.hidden { display: none; }
+
+/* ---------- ことば ---------- */
+.kotoba-type {
+  display: block;
+  font-size: 0.75rem;
+  color: #ad1457;
+  background: #fce4ec;
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin-bottom: 10px;
+  width: fit-content;
+  font-weight: bold;
+}
+.kotoba-blank {
+  display: inline-block;
+  min-width: 2.2em;
+  text-align: center;
+  background: #fce4ec;
+  border-bottom: 3px dashed #ec407a;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-weight: bold;
+  color: #ad1457;
+}
+
+/* ---------- パラメータ（六角形） ---------- */
+.param-card {
+  background: var(--card-bg);
+  border-radius: 20px;
+  padding: 12px 10px 14px;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.08);
+}
+.param-hexagon { width: 100%; }
+.param-hex-svg { display: block; width: 100%; height: auto; max-width: 360px; margin: 0 auto; }
+.param-hex-ring { fill: none; stroke: #e6e6ee; stroke-width: 1; }
+.param-hex-ring.outer { stroke: #cfcfe0; }
+.param-hex-spoke { stroke: #ececf4; stroke-width: 1; }
+.param-hex-prev {
+  fill: none;
+  stroke: #9e9e9e;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  opacity: 0.8;
+}
+.param-hex-now {
+  fill: rgba(124, 107, 232, 0.22);
+  stroke: #7c6be8;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.param-hex-dot { fill: #7c6be8; }
+.param-axis { cursor: pointer; }
+.param-axis-hit { fill: transparent; }
+.param-axis-name { font-size: 13px; font-weight: bold; fill: #4a4a58; }
+.param-axis-value { font-size: 13px; font-weight: bold; fill: #5b4fd6; }
+.param-axis.not-ready .param-axis-name { fill: #aaa; }
+.param-axis.not-ready .param-axis-value { font-size: 10px; fill: #bbb; }
+.param-axis.selected .param-axis-name { fill: #ec407a; }
+.param-axis.selected .param-axis-value { fill: #ec407a; }
+
+/* うちわけ（軸をタップすると出る）。開いても下がガタつかないように高さを確保する */
+.param-breakdown {
+  min-height: 96px;
+  margin-top: 6px;
+  padding: 10px 8px 2px;
+  border-top: 1px dashed #e4e4ee;
+}
+.param-breakdown-hint { margin: 10px 0; text-align: center; color: #999; font-size: 0.85rem; line-height: 1.6; }
+.param-breakdown-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.param-breakdown-title { font-size: 0.95rem; font-weight: bold; }
+.param-breakdown-total { font-size: 0.8rem; color: #777; }
+.param-breakdown-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.param-breakdown-name {
+  width: 7.2em;
+  flex: none;
+  font-size: 0.82rem;
+  font-weight: bold;
+  color: var(--c);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.param-breakdown-bar {
+  flex: 1;
+  height: 12px;
+  background: #f0f0f6;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.param-breakdown-fill { display: block; height: 100%; border-radius: 999px; }
+.param-breakdown-num { flex: none; font-size: 0.78rem; color: #666; text-align: right; min-width: 5.8em; }
+.param-breakdown-rounds { display: block; font-size: 0.68rem; color: #aaa; }
+
+/* けっか画面の六角形（高さを固定して、下の「もう一回！」ボタンがずれないようにする） */
+.result-param {
+  width: 100%;
+  max-width: 320px;
+  margin-bottom: 12px;
+}
+.result-param.hidden { display: none; }
+.result-param .param-hexagon { min-height: 230px; }
+.result-param-msg {
+  margin: 2px 0 0;
+  font-size: 0.95rem;
+  font-weight: bold;
+  color: #5b4fd6;
+  min-height: 1.4em;
+}
+.result-param.rankup .param-hex-now {
+  fill: rgba(255, 193, 7, 0.26);
+  stroke: #ffb300;
+  animation: param-rankup-glow 1.1s ease-out 2;
+}
+.result-param.rankup .param-hex-dot { fill: #ffb300; }
+.result-param.rankup .result-param-msg { color: #ef6c00; }
+@keyframes param-rankup-glow {
+  0%   { filter: drop-shadow(0 0 0 rgba(255,179,0,0)); }
+  40%  { filter: drop-shadow(0 0 10px rgba(255,179,0,0.95)); }
+  100% { filter: drop-shadow(0 0 0 rgba(255,179,0,0)); }
+}

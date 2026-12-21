@@ -114,6 +114,14 @@
         </span>
         <span class="mode-score" data-mode-key="coin1">ベスト: -</span>
       </button>
+      <button class="mode-btn" data-key="kotoba1" style="--c1:#F06292;--c2:#EC407A">
+        <span class="mode-emoji">💬</span>
+        <span class="mode-text">
+          <span class="mode-title">ことば</span>
+          <span class="mode-sub">じょし・はんたいことば</span>
+        </span>
+        <span class="mode-score" data-mode-key="kotoba1">ベスト: -</span>
+      </button>
       <button class="mode-btn" data-key="kanji2" style="--c1:#A1887F;--c2:#6D4C41">
         <span class="mode-emoji">📗</span>
         <span class="mode-text">
@@ -231,7 +239,6 @@
     <div class="game-header">
       <button id="back-btn" class="icon-btn" aria-label="ホームへ">←</button>
       <div class="progress-bar"><div id="progress-fill"></div></div>
-      <div id="money-count">¥0</div>
     </div>
 
     <div id="game-start" class="game-start">
@@ -321,6 +328,12 @@
     <p id="result-detail"></p>
     <p id="result-time"></p>
 
+    <!-- 六角形は「もう一回！」ボタンより上に置く（ボタンの位置が毎回ずれないように、高さもCSSで固定） -->
+    <div id="result-param" class="result-param hidden">
+      <div id="result-param-hexagon" class="param-hexagon"></div>
+      <p id="result-param-msg" class="result-param-msg"></p>
+    </div>
+
     <div id="result-money-section" class="result-money-section hidden">
       <div class="result-earned-row">
         <span id="result-coin" class="result-coin">🪙</span>
@@ -370,9 +383,15 @@
       <button id="grade3-btn" class="grade-btn">3ねんせい</button>
     </div>
 
+    <h3 class="section-heading">🔷 パラメータ</h3>
+    <div class="param-card">
+      <div id="param-hexagon" class="param-hexagon"></div>
+      <div id="param-breakdown" class="param-breakdown"></div>
+    </div>
+
     <h3 class="section-heading">📅 きょうのもくひょう</h3>
     <div id="daily-task-list" class="daily-task-list"></div>
-    <p id="daily-done-msg" class="daily-done-msg hidden">👏 よくがんばったね！えらい！<br>ボーナス＋30円！</p>
+    <p id="daily-done-msg" class="daily-done-msg hidden">👏 きょうのもくひょう　ぜんぶ　たっせい！えらい！</p>
   </section>
 
   <!-- ショップ -->
@@ -401,6 +420,7 @@
 <script src="js/kanji-data.js"></script>
 <script src="js/kanji-data-g2.js"></script>
 <script src="js/kanji-data-g3.js"></script>
+<script src="js/kotoba-data.js"></script>
 <script src="js/script.js"></script>
 </body>
 </html>

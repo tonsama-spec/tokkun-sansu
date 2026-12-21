@@ -1,6 +1,5 @@
 (() => {
   const MAX_HISTORY = 50;
-  const DAILY_BONUS_AMOUNT = 30;
   // データはすべてクラウド（Supabase）で管理する。どの端末で開いても同じ内容になるようにするため、
   // ブラウザのローカル保存（localStorage）は「むかしのデータを1回だけクラウドへ引っこす」ときしか使わない。
   // ここはその引っこし元のキー。くわしくは migrateLegacyLocalDataOnce() を見ること。
@@ -48,6 +47,7 @@
     kanjiStats: {},    // tokkun_kanji_stats（かんじ せいせき）
     kanjiLearned: {},  // tokkun_kanji_learned（ならった かんじ）
     ledger: [],        // tokkun_money_ledger（おかねの増減・古い順）
+    params: [],        // tokkun_param_ledger（六角形パラメータの増分・古い順）
     state: {},         // tokkun_state（学年・きょうのもくひょう・日課ボーナス受取日）
   };
 
@@ -122,7 +122,24 @@
     cache.ledger = ledger.data.map(r => ({ id: r.id, kind: r.kind, amount: r.amount, reason: r.reason, created_at: r.created_at }));
     cache.state = {};
     stateRows.data.forEach(r => { cache.state[r.key] = r.value; });
+    await loadParamsFromCloud();
     return true;
+  }
+
+  // パラメータだけは「失敗しても遊べる」ようにしてある。
+  // あとから足したテーブルなので、db/schema.sql をまだ実行していない端末でも
+  // アプリ全体が起動できなくならないようにするため（保存に失敗したときは画面の帯で知らせる）。
+  async function loadParamsFromCloud() {
+    cache.params = [];
+    if (!supa) return;
+    const { data, error } = await supa.from('tokkun_param_ledger').select('*').order('created_at');
+    if (error || !data) {
+      console.warn('パラメータのよみこみに失敗しました（db/schema.sql を実行したか確認してください）', error);
+      return;
+    }
+    cache.params = data.map(r => ({
+      id: r.id, grade: r.grade, axis: r.axis, mode_key: r.mode_key, points: r.points, created_at: r.created_at,
+    }));
   }
 
   const MODE_LABELS = {
@@ -139,6 +156,7 @@
     coin1: 'おかね',
     kanji2: 'かんじ２',
     kanji3: 'かんじ３',
+    kotoba1: 'ことば',
   };
   const MODE_COLORS = {
     add10: '#4FC3F7',
@@ -154,8 +172,9 @@
     coin1: '#FFC107',
     kanji2: '#6D4C41',
     kanji3: '#5D4037',
+    kotoba1: '#EC407A',
   };
-  // モードの種類：number=計算式, sentence=文章題, clock=いまなんじ, clockAdd=なんぷんご, clockSet=とけいをあわせる, kanji=かんじ穴あき, coin=こうかできんがくをつくる
+  // モードの種類：number=計算式, sentence=文章題, clock=いまなんじ, clockAdd=なんぷんご, clockSet=とけいをあわせる, kanji=かんじ穴あき, coin=こうかできんがくをつくる, kotoba=ことば（4たく）
   const MODE_KIND = {
     add10: 'number', add20: 'number', sub10: 'number', sub20: 'number',
     word10: 'sentence', word20: 'sentence',
@@ -164,20 +183,15 @@
     coin1: 'coin',
     kanji2: 'kanji',
     kanji3: 'kanji',
+    kotoba1: 'kotoba',
   };
-  // 1問正解あたりのもらえるお金（円）
-  const MONEY_PER_CORRECT = {
-    add10: 1, add20: 1, sub10: 1, sub20: 1,
-    word10: 3, word20: 3,
-    clock1: 2, clock2: 2, clock3: 2,
-    kanji1: 1,
-    coin1: 2,
-    kanji2: 1,
-    kanji3: 1,
-  };
+  // 1ラウンド（そのモードの問題を全部ときおわる）ごとにもらえるお金（円）。
+  // むかしは「1問せいかいごとに1〜3円」だったが、たしざん・ひきざんは1ラウンド36問あって
+  // もらいすぎになったので、どのモードも「ときおわったら10円」の固定にした。
+  const MONEY_PER_ROUND = 10;
   // ステータス（見習い〜マスター）の対象モード。新しいモードを追加するときはここにも必ず追加する。
   // かんじだけは「おぼえた字の数」でレベルが決まる（STATUS_LEVEL_STRATEGYのmastery）。それ以外はタイム（はやさ）で決まる。
-  const STATUS_MODE_KEYS = ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kanji2', 'kanji3'];
+  const STATUS_MODE_KEYS = ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanji2', 'kanji3'];
   const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery', kanji3: 'mastery' };
   // かんじのレベルアップ条件（おぼえた字の数）。レベルが10段階になったので9個ずつ（Lv.2〜Lv.10）。
   const KANJI_LEVEL_THRESHOLDS = [9, 18, 27, 36, 44, 53, 62, 71, 80];
@@ -185,7 +199,7 @@
   const KANJI_LEVEL_THRESHOLDS_G3 = [22, 44, 67, 89, 111, 133, 156, 178, 200];
   // ステータス画面の学年タブ。学年ごとに出すモードを分ける（合計レベル・とっくんの見た目はSTATUS_MODE_KEYS全体で計算）。
   const GRADE_STATUS_KEYS = {
-    1: ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1'],
+    1: ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1'],
     2: ['kanji2'],
     3: ['kanji3'],
   };
@@ -244,6 +258,8 @@
   // 文章題は読む時間もかかるので、ぜんたいてきに　もうすこしゆるめにした
   const WORD_LEVEL_SECONDS = [230, 200, 170, 145, 120, 100, 85, 70, 55];
   const CLOCK_LEVEL_SECONDS = [115, 100, 90, 80, 70, 60, 52, 45, 38];
+  // ことばは10問で、文を読む時間がかかるので、とけい（10問）よりゆるめにした
+  const KOTOBA_LEVEL_SECONDS = [200, 175, 155, 135, 118, 102, 88, 75, 62];
   const LEVEL_SECONDS_BY_KEY = {
     add10: NUMBER_LEVEL_SECONDS, add20: NUMBER_LEVEL_SECONDS_20,
     sub10: NUMBER_LEVEL_SECONDS, sub20: NUMBER_LEVEL_SECONDS_20,
@@ -251,6 +267,7 @@
     clock1: CLOCK_LEVEL_SECONDS, clock2: CLOCK_LEVEL_SECONDS,
     coin1: WORD_LEVEL_SECONDS,
     clock3: WORD_LEVEL_SECONDS,
+    kotoba1: KOTOBA_LEVEL_SECONDS,
   };
   // 文章題モード：どの計算モードの数字を混ぜて使うか（疲れるので1ラウンドは短めに）
   const WORD_TEXT_SOURCES = {
@@ -684,6 +701,13 @@
     return target;
   }
 
+  // ---------- ことば（じょし・はんたいことば・なかまはずれ・カタカナ・ようすのことば） ----------
+  const KOTOBA_ROUND_LENGTH = 10;
+  // 学年ごとのことばデータ。2年生ぶんを作ったら kotoba2 をここに足す。
+  const KOTOBA_DATASETS = {
+    kotoba1: typeof KOTOBA_DATA === 'undefined' ? [] : KOTOBA_DATA,
+  };
+
   // 各モードの固定問題（プリント教材より）。[a, b] で a op b を表す。重複なし。
   const PROBLEM_SETS = {
     add10: [
@@ -749,6 +773,10 @@
       return buildClockSetItems();
     }
 
+    if (kind === 'kotoba') {
+      return shuffle(KOTOBA_DATASETS[key] || []).slice(0, KOTOBA_ROUND_LENGTH);
+    }
+
     if (kind === 'coin') {
       const targets = new Set();
       while (targets.size < COIN_ROUND_LENGTH) {
@@ -765,10 +793,11 @@
     key: 'add10',
     qIndex: 0,
     correct: 0,
-    money: 0,
     currentAnswer: null,
     currentQuestionLabel: '',
     startTime: 0,
+    questionStartTime: 0, // いまの1問を出した時こく（パラメータの「はやさ」ボーナスの計算につかう）
+    paramPoints: 0,       // このラウンドでたまったパラメータのポイント
     queue: [],
     total: 0,
     mistakes: [],
@@ -784,7 +813,6 @@
     resultScreen: document.getElementById('result-screen'),
     progressFill: document.getElementById('progress-fill'),
     problem: document.getElementById('problem'),
-    moneyCount: document.getElementById('money-count'),
     gameStart: document.getElementById('game-start'),
     gameStartLabel: document.getElementById('game-start-label'),
     gameStartBtn: document.getElementById('game-start-btn'),
@@ -808,6 +836,11 @@
     resultBalanceRow: document.getElementById('result-balance-row'),
     resultBalanceValue: document.getElementById('result-balance-value'),
     resultMistakes: document.getElementById('result-mistakes'),
+    resultParam: document.getElementById('result-param'),
+    resultParamHexagon: document.getElementById('result-param-hexagon'),
+    resultParamMsg: document.getElementById('result-param-msg'),
+    paramHexagon: document.getElementById('param-hexagon'),
+    paramBreakdown: document.getElementById('param-breakdown'),
     recordsScreen: document.getElementById('records-screen'),
     recordsLinkBtn: document.getElementById('records-link-btn'),
     recordsList: document.getElementById('records-list'),
@@ -901,7 +934,28 @@
   function showScreen(screen) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     screen.classList.add('active');
+    // たいけつ画面だけは画面ぴったりに固定して、スクロールでガタつかないようにする
+    document.body.classList.toggle('battle-active', screen === el.battleScreen);
   }
+
+  // ---------- 画面の拡大を止める ----------
+  // iOSのSafariは user-scalable=no を無視するため、拡大ジェスチャ自体を打ち消す。
+  // （連打したときに画面が拡大されてしまうのを防ぐ）
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(type => {
+    document.addEventListener(type, e => e.preventDefault(), { passive: false });
+  });
+  // ダブルタップ拡大のとりこぼし対策（短い間隔の2回目のタップを拡大あつかいさせない）
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', e => {
+    const now = Date.now();
+    if (now - lastTouchEnd < 350 && e.touches.length === 0) {
+      // ボタン以外（余白）の連打だけ打ち消す。ボタンはクリックが消えないようそのまま通す
+      const t = e.target;
+      const onControl = t && t.closest && t.closest('button, a, input, select, textarea');
+      if (!onControl) e.preventDefault();
+    }
+    lastTouchEnd = now;
+  }, { passive: false });
 
   // ---------- 音 ----------
   let audioCtx = null;
@@ -1029,6 +1083,14 @@
       const kanjiDs = KANJI_DATASETS[state.key];
       const learnedPool = learnedDatasetFor(state.key);
       choices = generateKanjiChoices(q.kanji, learnedPool, kanjiDs.confusableMap);
+    } else if (kind === 'kotoba') {
+      state.currentAnswer = q.answer;
+      state.currentQuestionLabel = q.sentence.includes('□') ? q.sentence.replace('□', `（${q.answer}）`) : q.sentence;
+      const body = q.sentence.includes('□')
+        ? q.sentence.replace('□', '<span class="kotoba-blank">□</span>')
+        : q.sentence;
+      el.problem.innerHTML = `<span class="kotoba-type">${q.type}</span>${body}`;
+      choices = shuffle(q.choices);
     } else if (kind === 'coin') {
       state.currentAnswer = q.target;
       state.currentQuestionLabel = `${q.target}円を　つくろう`;
@@ -1062,6 +1124,8 @@
         el.choices.appendChild(dontKnowBtn);
       }
     }
+
+    state.questionStartTime = Date.now();
   }
 
   // ---------- おかねコイン タップUI ----------
@@ -1116,8 +1180,7 @@
 
     if (isCorrect) {
       state.correct++;
-      state.money += MONEY_PER_CORRECT[state.key] || 1;
-      el.moneyCount.textContent = `¥${state.money}`;
+      addParamPointsForCorrect();
       playCorrectSound();
       el.coinConfirmBtn.classList.add('correct');
       el.feedback.textContent = PRAISE[randInt(0, PRAISE.length - 1)];
@@ -1167,8 +1230,7 @@
 
     if (isCorrect) {
       state.correct++;
-      state.money += MONEY_PER_CORRECT[state.key] || 1;
-      el.moneyCount.textContent = `¥${state.money}`;
+      addParamPointsForCorrect();
       playCorrectSound();
       el.clocksetConfirmBtn.classList.add('correct');
       el.feedback.textContent = PRAISE[randInt(0, PRAISE.length - 1)];
@@ -1208,8 +1270,7 @@
 
     if (value === state.currentAnswer) {
       state.correct++;
-      state.money += MONEY_PER_CORRECT[state.key] || 1;
-      el.moneyCount.textContent = `¥${state.money}`;
+      addParamPointsForCorrect();
       playCorrectSound();
       if (!isTimed) {
         btnEl.classList.add('correct');
@@ -1346,18 +1407,11 @@
     return todaysModes.length > 0 && todaysModes.every(m => playedTodayByMode.has(m));
   }
 
-  // 日課を達成した日に＋30円ボーナス（1日1回だけ）
+  // 日課の＋30円ボーナスは廃止した（お金はどのモードも「ときおわったら10円」だけにした）。
+  // この関数は、むかしの端末から引っこしてきた「ボーナスをもらった日」を合わせるときにだけ使う。
   function loadDailyBonusDates() {
     const dates = getState('daily_bonus_dates', []);
     return Array.isArray(dates) ? dates : [];
-  }
-
-  function awardDailyBonusIfNeeded() {
-    const today = dailyEffectiveDateKey(new Date());
-    const dates = loadDailyBonusDates();
-    if (dates.includes(today)) return false;
-    setState('daily_bonus_dates', dates.concat(today));
-    return true;
   }
 
   function fastestTimeForKey(history, key) {
@@ -1436,9 +1490,19 @@
   // avgは丸める前の生の値（例:6.75）。アバターの絵えらびはこちらを使い、10段階の称号より細かい
   // 15枚の絵をなめらかに切り替えるのに使う（丸めた整数tierだけだと絵の枚数ぶん出し切れないため）。
   // keysは見ているモードの一覧（＝選んだ学年ぶんのモード。GRADE_STATUS_KEYSから渡す）。
+  // まだ1回もやっていないモードは、へいきんに入れない。
+  // （あとから新しいモードを足したとき、やっていないぶんでへいきんが下がって、
+  //   そうびやとっくんの見た目が「下がった」ように見えてしまうのをふせぐため。
+  //   ただし、さいしょに1モードだけ集中して一気に最強の見た目になるのもおかしいので、
+  //   EQUIP_MIN_MODES ぶんは かならず分母に数える。）
+  const EQUIP_MIN_MODES = 5;
+
   function overallEquipInfo(history, keys) {
-    const sum = keys.reduce((s, key) => s + levelInfoForKey(history, key).level, 0);
-    const avg = sum / keys.length;
+    const levels = keys.map(key => levelInfoForKey(history, key).level);
+    const played = levels.filter(lv => lv > 0);
+    const divisor = Math.max(1, played.length, Math.min(keys.length, EQUIP_MIN_MODES));
+    const sum = played.reduce((s, lv) => s + lv, 0);
+    const avg = sum / divisor;
     const tier = Math.min(LEVELS.length, Math.max(1, Math.round(avg)));
     const pct = Math.max(2, Math.min(100, Math.round((avg / LEVELS.length) * 100)));
     return { tier, pct, avg };
@@ -1475,9 +1539,16 @@
     cloudUpsert('tokkun_history', entryToRow(entry), 'きろく');
   }
 
+  // きろくを1件けしたら、その回でもらったパラメータのポイントもいっしょにけす。
+  // （グラフだけのこると「やっていないのに のびたまま」になってしまうため。
+  //   パラメータの行は、その回のきろくと おなじ id で保存してある＝1ラウンド1行で1対1。）
   function deleteHistoryEntry(id) {
     cache.history = cache.history.filter(h => h.id !== id);
     cloudDeleteById('tokkun_history', id, 'きろくのさくじょ');
+    if (cache.params.some(r => r.id === id)) {
+      cache.params = cache.params.filter(r => r.id !== id);
+      cloudDeleteById('tokkun_param_ledger', id, 'パラメータのさくじょ');
+    }
   }
 
   // ---------- ショップ（もちがねの利用） ----------
@@ -1634,6 +1705,8 @@
     el.avatarIconWrap.className = `avatar-icon-wrap avatar-tier-${imageTier}`;
     el.avatarIcon.src = avatarImagePath(selectedProfileGrade, imageTier);
     el.avatarRank.textContent = `${LEVELS[tier - 1].emoji} ${LEVELS[tier - 1].name}　ごうけいLv.${totalLv}`;
+
+    renderParamSection(selectedProfileGrade);
 
     const todayKey = dailyEffectiveDateKey(new Date());
     const playedTodayByMode = new Set(
@@ -1809,6 +1882,312 @@
         </div>
       `;
     }).join('');
+  }
+
+  // ============================================================
+  // パラメータ（六角形の「ちから」）
+  // ------------------------------------------------------------
+  // 既存の「ステータス」（Lv.1〜10・満点のタイムで決まる）とは別のしくみ。
+  // こちらは1問とくたびに必ずポイントがたまり、値はぜったいに下がらない
+  // （下がると へこんで やる気をなくしてしまうため）。
+  // 軸は6つ＝六角形。学年ごとに「どの軸にどのモードが入るか」を変えられる。
+  // ============================================================
+  const PARAM_AXIS_ORDER = ['keisan', 'bunsho', 'tokei', 'okane', 'kanji', 'kotoba'];
+  const PARAM_AXIS_LABELS = {
+    keisan: 'けいさん',
+    bunsho: 'ぶんしょう',
+    tokei: 'とけい',
+    okane: 'おかね',
+    kanji: 'かんじ',
+    kotoba: 'ことば',
+  };
+  // 学年ごとの軸の中身。まだ問題を作っていない軸は空配列にしておく（画面では「じゅんびちゅう」と出る）。
+  // 2年生のモードを作ったら、ここにモードキーを足すだけでパラメータに入る。
+  const PARAM_AXIS_MODES = {
+    1: {
+      keisan: ['add10', 'add20', 'sub10', 'sub20'],
+      bunsho: ['word10', 'word20'],
+      tokei: ['clock1', 'clock2', 'clock3'],
+      okane: ['coin1'],
+      kanji: ['kanji1'],
+      kotoba: ['kotoba1'],
+    },
+    2: {
+      keisan: [], bunsho: [], tokei: [], okane: [], kanji: ['kanji2'], kotoba: [],
+    },
+    3: {
+      keisan: [], bunsho: [], tokei: [], okane: [], kanji: ['kanji3'], kotoba: [],
+    },
+  };
+  // モードキー → { grade, axis }（どの学年のどの軸にポイントを入れるか）
+  const PARAM_MODE_INDEX = (() => {
+    const index = {};
+    Object.keys(PARAM_AXIS_MODES).forEach(gradeStr => {
+      const grade = Number(gradeStr);
+      PARAM_AXIS_ORDER.forEach(axis => {
+        (PARAM_AXIS_MODES[grade][axis] || []).forEach(key => { index[key] = { grade, axis }; });
+      });
+    });
+    return index;
+  })();
+
+  // 1ラウンド満点でもらえるポイント。モードごとに問題数がちがうので、
+  // 「満点ならどのモードでも同じ点」にそろえて、どの軸も同じペースで伸びるようにする。
+  const PARAM_ROUND_FULL_POINTS = 300;
+  const PARAM_PERFECT_BONUS = 1.2;      // 満点ならラウンド合計を1.2倍
+  const PARAM_DAILY_FULL_ROUNDS = 3;    // 同じ軸は1日3ラウンドまで満額
+  const PARAM_DAILY_REDUCED_RATE = 0.3; // それ以降は30%（一気にカンストするのをふせぐ）
+  const PARAM_MAX_LEVEL = 20;
+  const PARAM_LEVEL_STEP = 300;         // つぎのレベルまでの必要累計 ＝ 300 ×（Lv−1）²
+  // 1問あたりの目安時間（秒）。これより速いとボーナス、おそいと少なめになる。
+  const PARAM_TARGET_SECONDS = {
+    add10: 4, add20: 4, sub10: 4, sub20: 4,
+    word10: 15, word20: 15,
+    clock1: 8, clock2: 8, clock3: 20,
+    coin1: 20,
+    kanji1: 6, kanji2: 6, kanji3: 6,
+    kotoba1: 8,
+  };
+  const PARAM_RANKS = [
+    { min: 100, label: 'SS' },
+    { min: 90, label: 'S' },
+    { min: 70, label: 'A' },
+    { min: 50, label: 'B' },
+    { min: 30, label: 'C' },
+    { min: 15, label: 'D' },
+    { min: 0, label: 'E' },
+  ];
+
+  function paramRank(value) {
+    return (PARAM_RANKS.find(r => value >= r.min) || PARAM_RANKS[PARAM_RANKS.length - 1]).label;
+  }
+
+  // 累計ポイント → レベル・ランク・六角形の長さ（0〜100）
+  function paramInfo(points) {
+    const p = Math.max(0, points);
+    const level = Math.min(PARAM_MAX_LEVEL, Math.floor(Math.sqrt(p / PARAM_LEVEL_STEP)) + 1);
+    const curNeed = PARAM_LEVEL_STEP * Math.pow(level - 1, 2);
+    const nextNeed = level >= PARAM_MAX_LEVEL ? null : PARAM_LEVEL_STEP * Math.pow(level, 2);
+    const progress = nextNeed === null ? 1 : (p - curNeed) / (nextNeed - curNeed);
+    // 1問といただけでも形が少し変わるように、レベルのとちゅうも連続した長さにする。
+    // 切りすて（floor）にしてあるのは、100（＝さいこうランクSS）が
+    // ほんとうに Lv.20 になったときだけ出るようにするため。
+    const value = Math.min(100, Math.floor(((level - 1 + (nextNeed === null ? 0 : progress)) / (PARAM_MAX_LEVEL - 1)) * 100));
+    return { points: Math.round(p), level, nextNeed, progress: Math.max(0, Math.min(1, progress)), value, rank: paramRank(value) };
+  }
+
+  function paramSpeedFactor(key, seconds) {
+    const target = PARAM_TARGET_SECONDS[key] || 8;
+    if (seconds <= target * 0.5) return 1.3;
+    if (seconds <= target) return 1.1;
+    if (seconds <= target * 2) return 1.0;
+    return 0.8;
+  }
+
+  // ---------- パラメータの合計（tokkun_param_ledgerの行をたし算するだけ） ----------
+  function paramPointsOf(grade, axis) {
+    return cache.params
+      .filter(r => r.grade === grade && r.axis === axis)
+      .reduce((sum, r) => sum + r.points, 0);
+  }
+
+  // 軸の内訳（モードごとのポイントと回数）。多い順にならべる。
+  function paramBreakdownOf(grade, axis) {
+    const modes = (PARAM_AXIS_MODES[grade] || {})[axis] || [];
+    return modes.map(key => {
+      const rows = cache.params.filter(r => r.grade === grade && r.axis === axis && r.mode_key === key);
+      return {
+        key,
+        points: rows.reduce((sum, r) => sum + r.points, 0),
+        rounds: rows.length,
+      };
+    }).sort((a, b) => b.points - a.points);
+  }
+
+  function countParamRoundsToday(grade, axis) {
+    const todayKey = dailyEffectiveDateKey(new Date());
+    return cache.params.filter(r =>
+      r.grade === grade && r.axis === axis && dailyEffectiveDateKey(new Date(r.created_at)) === todayKey
+    ).length;
+  }
+
+  // 1問せいかいするたびに、その問題ぶんのポイントをためる（保存はラウンド終了時にまとめて1行）
+  function addParamPointsForCorrect() {
+    if (!PARAM_MODE_INDEX[state.key]) return;
+    const seconds = Math.max(0, (Date.now() - state.questionStartTime) / 1000);
+    const base = PARAM_ROUND_FULL_POINTS / Math.max(1, state.total);
+    state.paramPoints += base * paramSpeedFactor(state.key, seconds);
+  }
+
+  // ラウンド終了時に、たまったポイントを保存する。
+  // 合計を1行で持つと2台で遊んだとき片方の加算が消えるので、おかねの台帳と同じく1ラウンド＝1行でためる。
+  // roundId には、その回のきろく（tokkun_history）と おなじ id をわたす。
+  // そうしておくと、あとで きろくを1件けしたときに、この行もいっしょにけせる。
+  function awardRoundParams(key, rawPoints, isPerfect, roundId) {
+    const info = PARAM_MODE_INDEX[key];
+    if (!info) return null;
+    const cappedToday = countParamRoundsToday(info.grade, info.axis) >= PARAM_DAILY_FULL_ROUNDS;
+    let points = rawPoints * (isPerfect ? PARAM_PERFECT_BONUS : 1);
+    if (cappedToday) points *= PARAM_DAILY_REDUCED_RATE;
+    points = Math.round(points);
+    if (points <= 0) return null;
+
+    const before = paramPointsOf(info.grade, info.axis);
+    const row = {
+      id: roundId || makeId(), grade: info.grade, axis: info.axis, mode_key: key,
+      points, created_at: new Date().toISOString(),
+    };
+    cache.params.push(row);
+    cloudUpsert('tokkun_param_ledger', row, 'パラメータ');
+    return { grade: info.grade, axis: info.axis, gained: points, before, after: before + points, capped: cappedToday };
+  }
+
+  // ---------- 六角形のえがきかた ----------
+  // labelRatio は「軸の名前を、六角形の何倍の長さのところに置くか」。
+  // 大きくしすぎると、いちばん上と下のラベルが枠からはみ出てタップしづらくなる。
+  // よこ幅（w）は、左右の軸の名前（「ぶんしょう」など）が切れないぶんだけ六角形より広くとってある。
+  const PARAM_HEX = { w: 380, h: 296, cx: 190, cy: 146, r: 92, labelRatio: 1.32 };
+
+  function paramHexPoint(index, ratio) {
+    const angle = (-90 + index * 60) * Math.PI / 180;
+    const r = PARAM_HEX.r * ratio;
+    return { x: PARAM_HEX.cx + r * Math.cos(angle), y: PARAM_HEX.cy + r * Math.sin(angle) };
+  }
+
+  function paramHexPolygon(values) {
+    return values.map((v, i) => {
+      const p = paramHexPoint(i, Math.max(0.04, v / 100));
+      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    }).join(' ');
+  }
+
+  // grade の6軸ぶんの表示用データ（ポイント・ランク・長さ）をつくる
+  function paramAxesFor(grade) {
+    return PARAM_AXIS_ORDER.map(axis => {
+      const modes = (PARAM_AXIS_MODES[grade] || {})[axis] || [];
+      const info = paramInfo(paramPointsOf(grade, axis));
+      return { axis, label: PARAM_AXIS_LABELS[axis], ready: modes.length > 0, ...info };
+    });
+  }
+
+  // selectedAxis をわたすと、その軸だけ色をかえる
+  function renderParamHexagonSvg(axes, prevValues, selectedAxis) {
+    const rings = [0.25, 0.5, 0.75, 1].map(ratio => {
+      const pts = PARAM_AXIS_ORDER.map((_, i) => {
+        const p = paramHexPoint(i, ratio);
+        return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+      }).join(' ');
+      return `<polygon points="${pts}" class="param-hex-ring${ratio === 1 ? ' outer' : ''}" />`;
+    }).join('');
+
+    const spokes = PARAM_AXIS_ORDER.map((_, i) => {
+      const p = paramHexPoint(i, 1);
+      return `<line x1="${PARAM_HEX.cx}" y1="${PARAM_HEX.cy}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" class="param-hex-spoke" />`;
+    }).join('');
+
+    const values = axes.map(a => a.value);
+    const prevPoly = prevValues
+      ? `<polygon points="${paramHexPolygon(prevValues)}" class="param-hex-prev" />`
+      : '';
+
+    const dots = values.map((v, i) => {
+      const p = paramHexPoint(i, Math.max(0.04, v / 100));
+      return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" class="param-hex-dot" />`;
+    }).join('');
+
+    const labels = axes.map((a, i) => {
+      const p = paramHexPoint(i, PARAM_HEX.labelRatio);
+      const anchor = p.x < PARAM_HEX.cx - 10 ? 'end' : (p.x > PARAM_HEX.cx + 10 ? 'start' : 'middle');
+      const hitW = 76;
+      const hitX = anchor === 'end' ? p.x - hitW + 8 : (anchor === 'start' ? p.x - 8 : p.x - hitW / 2);
+      const valueText = a.ready ? `${a.rank} ${a.value}` : 'じゅんびちゅう';
+      return `
+        <g class="param-axis ${a.ready ? '' : 'not-ready'} ${selectedAxis === a.axis ? 'selected' : ''}" data-axis="${a.axis}">
+          <rect x="${hitX.toFixed(1)}" y="${(p.y - 20).toFixed(1)}" width="${hitW}" height="40" class="param-axis-hit" />
+          <text x="${p.x.toFixed(1)}" y="${(p.y - 3).toFixed(1)}" text-anchor="${anchor}" class="param-axis-name">${a.label}</text>
+          <text x="${p.x.toFixed(1)}" y="${(p.y + 13).toFixed(1)}" text-anchor="${anchor}" class="param-axis-value">${valueText}</text>
+        </g>
+      `;
+    }).join('');
+
+    return `
+      <svg class="param-hex-svg" viewBox="0 0 ${PARAM_HEX.w} ${PARAM_HEX.h}" role="img" aria-label="パラメータ">
+        ${rings}
+        ${spokes}
+        ${prevPoly}
+        <polygon points="${paramHexPolygon(values)}" class="param-hex-now" />
+        ${dots}
+        ${labels}
+      </svg>
+    `;
+  }
+
+  // 中心からビョンと伸びるアニメーション（軸ごとに少しずらすとゲームっぽく見える）
+  function animateParamHexagon(container, fromValues, toValues, durationMs = 900) {
+    const svg = container.querySelector('.param-hex-svg');
+    if (!svg) return;
+    const poly = svg.querySelector('.param-hex-now');
+    const dots = Array.from(svg.querySelectorAll('.param-hex-dot'));
+    const staggerMs = 70;
+    const startTime = performance.now();
+
+    function step(now) {
+      const elapsed = now - startTime;
+      const current = toValues.map((to, i) => {
+        const t = Math.max(0, Math.min(1, (elapsed - i * staggerMs) / durationMs));
+        const eased = 1 - Math.pow(1 - t, 3);
+        return fromValues[i] + (to - fromValues[i]) * eased;
+      });
+      poly.setAttribute('points', paramHexPolygon(current));
+      current.forEach((v, i) => {
+        if (!dots[i]) return;
+        const p = paramHexPoint(i, Math.max(0.04, v / 100));
+        dots[i].setAttribute('cx', p.x.toFixed(1));
+        dots[i].setAttribute('cy', p.y.toFixed(1));
+      });
+      if (elapsed < durationMs + staggerMs * toValues.length) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // ---------- マイページのパラメータ ----------
+  let selectedParamAxis = null;
+
+  function renderParamBreakdown(grade, axis) {
+    if (!axis) {
+      return '<p class="param-breakdown-hint">六角形の　なまえを　タップすると、うちわけが　みれるよ。</p>';
+    }
+    const label = PARAM_AXIS_LABELS[axis];
+    const rows = paramBreakdownOf(grade, axis);
+    if (rows.length === 0) {
+      return `<p class="param-breakdown-hint">「${label}」は　まだ　じゅんびちゅう。もんだいが　できたら　ここに　でるよ。</p>`;
+    }
+    const total = paramInfo(paramPointsOf(grade, axis));
+    const maxPoints = Math.max(1, ...rows.map(r => r.points));
+    return `
+      <div class="param-breakdown-head">
+        <span class="param-breakdown-title">${label}の　うちわけ</span>
+        <span class="param-breakdown-total">${total.rank} ${total.value}　（Lv.${total.level}／${total.points}ポイント）</span>
+      </div>
+      ${rows.map(r => `
+        <div class="param-breakdown-row">
+          <span class="param-breakdown-name" style="--c:${MODE_COLORS[r.key] || '#999'}">${modeLabel(r.key)}</span>
+          <span class="param-breakdown-bar">
+            <span class="param-breakdown-fill" style="width:${Math.round((r.points / maxPoints) * 100)}%;background:${MODE_COLORS[r.key] || '#999'}"></span>
+          </span>
+          <span class="param-breakdown-num">${r.points}pt<span class="param-breakdown-rounds">${r.rounds}かい</span></span>
+        </div>
+      `).join('')}
+    `;
+  }
+
+  function renderParamSection(rawGrade) {
+    // 学年がすすんで（4年生など）まだ用意のない学年になっても落ちないようにする
+    const grade = PARAM_AXIS_MODES[rawGrade] ? rawGrade : 1;
+    const axes = paramAxesFor(grade);
+    if (selectedParamAxis && !PARAM_AXIS_ORDER.includes(selectedParamAxis)) selectedParamAxis = null;
+    el.paramHexagon.innerHTML = renderParamHexagonSvg(axes, null, selectedParamAxis);
+    el.paramBreakdown.innerHTML = renderParamBreakdown(grade, selectedParamAxis);
   }
 
   // ---------- ステータス画面 ----------
@@ -2124,21 +2503,50 @@
     const prevFastest = isNumberMode ? fastestTimeForKey(loadHistory(), state.key) : null;
     const isNewSpeedBest = isNumberMode && (prevFastest === null || seconds < prevFastest);
     const balanceBefore = getMoneyBalance();
-    saveHistoryEntry({ id: makeId(), date: new Date().toISOString(), key: state.key, correct: state.correct, total: state.total, seconds });
-    const dailyBonusAwarded = isDailyTasksAllDone(loadHistory()) && awardDailyBonusIfNeeded();
-    // 今回もらえるお金は、きろくから計算しなおすのではなく、わかっている額（せいかい分＋ボーナス）をそのまま加算する。
-    const earnedThisRound = state.money
-      + (isNewSpeedBest ? SPEED_BONUS_AMOUNT : 0)
-      + (dailyBonusAwarded ? DAILY_BONUS_AMOUNT : 0);
+    // きろくと、この回のパラメータは おなじ id でそろえる（きろくをけしたら ポイントもけせるように）
+    const roundId = makeId();
+    saveHistoryEntry({ id: roundId, date: new Date().toISOString(), key: state.key, correct: state.correct, total: state.total, seconds });
+    // 今回もらえるお金は、きろくから計算しなおすのではなく、わかっている額をそのまま加算する。
+    // ときおわったぶんの10円＋（たしざん・ひきざんで自己ベストを出したときだけ）スピードボーナス。
+    const earnedThisRound = MONEY_PER_ROUND + (isNewSpeedBest ? SPEED_BONUS_AMOUNT : 0);
     addMoneyEntry('earn', earnedThisRound, state.key);
     const balanceAfter = getMoneyBalance();
     el.resultDetail.textContent = improved ? `${detail} （ベストきろく更新！）` : detail;
     el.resultTime.textContent = isNumberMode
       ? `かかった時間: ${seconds}秒${isNewSpeedBest ? '　⚡自己ベスト更新！+10円' : ''}`
       : '';
+    const paramResult = awardRoundParams(state.key, state.paramPoints, state.correct === state.total, roundId);
+    renderResultParam(paramResult);
     renderMistakes();
     showScreen(el.resultScreen);
     animateMoneyGain(earnedThisRound, balanceBefore, balanceAfter);
+  }
+
+  // けっか画面の六角形：前の形を点線でのこして、こんかい伸びたところをアニメーションで見せる
+  function renderResultParam(paramResult) {
+    if (!paramResult) {
+      el.resultParam.classList.add('hidden');
+      return;
+    }
+    const axes = paramAxesFor(paramResult.grade);
+    const beforeInfo = paramInfo(paramResult.before);
+    const afterInfo = paramInfo(paramResult.after);
+    const axisLabel = PARAM_AXIS_LABELS[paramResult.axis];
+    const prevValues = axes.map(a => (a.axis === paramResult.axis ? beforeInfo.value : a.value));
+
+    el.resultParam.classList.remove('hidden');
+    el.resultParamHexagon.innerHTML = renderParamHexagonSvg(axes, prevValues, paramResult.axis);
+
+    const rankedUp = afterInfo.rank !== beforeInfo.rank;
+    el.resultParam.classList.toggle('rankup', rankedUp);
+    el.resultParamMsg.innerHTML = rankedUp
+      ? `✨ ${axisLabel}が　ランクアップ！　<strong>${beforeInfo.rank} → ${afterInfo.rank}</strong>`
+      : `${axisLabel} ＋${paramResult.gained}ポイント${paramResult.capped ? '（きょうは　たくさん　やったので　すこし）' : ''}`;
+
+    // 画面が切りかわってから動かす（切りかえ前だと伸びるところが見えない）
+    requestAnimationFrame(() => {
+      animateParamHexagon(el.resultParamHexagon, prevValues, axes.map(a => a.value));
+    });
   }
 
   // ---------- ゲーム開始 ----------
@@ -2153,9 +2561,8 @@
     state.total = state.queue.length;
     state.qIndex = 0;
     state.correct = 0;
-    state.money = 0;
+    state.paramPoints = 0;
     state.mistakes = [];
-    el.moneyCount.textContent = '¥0';
     el.progressFill.style.width = '0%';
     el.gameStartLabel.textContent = `${modeLabel(key)}　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.toggle('hidden', MODE_KIND[key] !== 'number');
@@ -2466,7 +2873,17 @@
     const btn = e.target.closest('.avatar-grade-tab-btn');
     if (!btn) return;
     selectedProfileGrade = Number(btn.dataset.grade);
+    selectedParamAxis = null;
     renderProfileScreen();
+  });
+
+  // 六角形の軸の名前をタップ → その軸のうちわけ（どのモードで何ポイントためたか）を出す
+  el.paramHexagon.addEventListener('click', (e) => {
+    const axisEl = e.target.closest('.param-axis');
+    if (!axisEl) return;
+    const axis = axisEl.dataset.axis;
+    selectedParamAxis = selectedParamAxis === axis ? null : axis;
+    renderParamSection(selectedProfileGrade || currentGrade());
   });
 
   el.statusBackBtn.addEventListener('click', () => {
@@ -2619,13 +3036,25 @@
     }
   }
 
+  // むかしのお金のルール（1問せいかいごとに1〜3円／日課を達成した日に30円）。
+  // いまは「ときおわったら10円」だけだが、ローカルに「もらった合計」が入っていない古い端末の
+  // 合計を当時のルールで計算しなおすために、ここにだけのこしてある。
+  const LEGACY_MONEY_PER_CORRECT = {
+    add10: 1, add20: 1, sub10: 1, sub20: 1,
+    word10: 3, word20: 3,
+    clock1: 2, clock2: 2, clock3: 2,
+    kanji1: 1, kanji2: 1, kanji3: 1,
+    coin1: 2,
+  };
+  const LEGACY_DAILY_BONUS_AMOUNT = 30;
+
   // ローカルに「もらった合計」が入っていない古い端末のための計算（むかしの計算方法）
   function legacyEarnedTotalOf(history, bonusDates) {
-    const earned = history.reduce((sum, h) => sum + h.correct * (MONEY_PER_CORRECT[h.key] || 1), 0);
+    const earned = history.reduce((sum, h) => sum + h.correct * (LEGACY_MONEY_PER_CORRECT[h.key] || 1), 0);
     const speed = Object.keys(MODE_KIND)
       .filter(key => MODE_KIND[key] === 'number')
       .reduce((sum, key) => sum + countSpeedBonuses(history, key) * SPEED_BONUS_AMOUNT, 0);
-    return earned + bonusDates.length * DAILY_BONUS_AMOUNT + speed;
+    return earned + bonusDates.length * LEGACY_DAILY_BONUS_AMOUNT + speed;
   }
 
   async function migrateLegacyLocalDataOnce() {

@@ -60,6 +60,23 @@ create table if not exists tokkun_state (
   updated_at timestamptz not null default now()
 );
 
+-- ---------- 6) パラメータ（六角形の「ちから」） ----------
+-- 1ラウンド＝1行。合計は sum(points) で出す。
+-- おかねの台帳とおなじ理由で「合計」を1つの数字で持たない（2台で遊ぶと片方の加算が消えるため）。
+--   grade    … 学年（1・2・3）。学年ごとに六角形を分けて表示する。
+--   axis     … keisan / bunsho / tokei / okane / kanji / kotoba の6つ
+--   mode_key … どのモードでためたか（うちわけ表示につかう。例: add10）
+create table if not exists tokkun_param_ledger (
+  id         text        primary key,
+  grade      integer     not null,
+  axis       text        not null,
+  mode_key   text        not null,
+  points     integer     not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists tokkun_param_ledger_created_at_idx on tokkun_param_ledger (created_at);
+create index if not exists tokkun_param_ledger_grade_axis_idx on tokkun_param_ledger (grade, axis);
+
 -- ============================================================
 -- むかし作ったテーブルに主キーが無いと upsert が失敗する（エラー 42P10）ので、
 -- 無ければ付ける。重複行があって付けられないときは NOTICE を出して先へすすむ。
@@ -102,6 +119,7 @@ begin
     'tokkun_kanji_stats',
     'tokkun_kanji_learned',
     'tokkun_money_ledger',
+    'tokkun_param_ledger',
     'tokkun_state'
   ] loop
     execute format('alter table %I enable row level security', t);
@@ -129,7 +147,11 @@ end $$;
 --   union all select 'kanji_stats', count(*) from tokkun_kanji_stats
 --   union all select 'kanji_learned', count(*) from tokkun_kanji_learned
 --   union all select 'money_ledger', count(*) from tokkun_money_ledger
+--   union all select 'param_ledger', count(*) from tokkun_param_ledger
 --   union all select 'state', count(*) from tokkun_state;
+--
+-- パラメータの合計（学年・軸ごと）
+--   select grade, axis, sum(points) from tokkun_param_ledger group by grade, axis order by grade, axis;
 --
 -- もちがね の確認
 --   select coalesce(sum(amount) filter (where kind = 'earn'), 0)
