@@ -185,6 +185,8 @@ html, body {
 }
 .clock-face-wrap.hidden { display: none; }
 .clock-face-wrap svg { width: 170px; height: 170px; }
+/* 2年生の「なんじなんぷん」は分の目もりを1つずつ数えるので、文字ばんを大きく出す */
+.clock-face-wrap.detailed svg { width: min(230px, 72vw); height: min(230px, 72vw); }
 
 .timer-clock-wrap {
   margin-top: 20px;
@@ -1342,6 +1344,15 @@ html, body {
   text-align: left;
 }
 .hissan-explain strong { color: #ef6c00; font-size: 1.05em; }
+
+/* ひっ算モードの出題。学習画面とおなじマス目をつかい、こたえのところだけ「?」にする */
+.hissan-board-quiz {
+  grid-template-columns: 48px 58px 58px;
+  margin: 2px auto 0;
+}
+.hissan-board-quiz .hissan-cell { height: 52px; font-size: 2.1rem; }
+.hissan-board-quiz .hissan-sign { font-size: 1.9rem; }
+.hissan-board-quiz .hissan-ans { color: #bbb; }
 
 /* ---------- そうび ---------- */
 .equipment-card {

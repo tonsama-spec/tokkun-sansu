@@ -204,6 +204,12 @@
     kanji2: 'かんじ２',
     kanji3: 'かんじ３',
     kotoba1: 'ことば',
+    kuku2: 'かけざん',
+    hissan1: 'ひっ算１',
+    hissan2: 'ひっ算２',
+    clock4: 'とけい４',
+    clock5: 'とけい５',
+    clock6: 'とけい６',
   };
   const MODE_COLORS = {
     add10: '#4FC3F7',
@@ -220,8 +226,16 @@
     kanji2: '#6D4C41',
     kanji3: '#5D4037',
     kotoba1: '#EC407A',
+    kuku2: '#5C6BC0',
+    hissan1: '#1E88E5',
+    hissan2: '#FB8C00',
+    clock4: '#4DB6AC',
+    clock5: '#009688',
+    clock6: '#00796B',
   };
-  // モードの種類：number=計算式, sentence=文章題, clock=いまなんじ, clockAdd=なんぷんご, clockSet=とけいをあわせる, kanji=かんじ穴あき, coin=こうかできんがくをつくる, kotoba=ことば（4たく）
+  // モードの種類：number=計算式, sentence=文章題, clock=いまなんじ（じ・じはん）, clockAdd=なんぷんご（じ・じはん）,
+  //   clockSet=とけいをあわせる, clockMin=なんじなんぷん（2年生）, clockAddMin=じかんのけいさん（2年生）,
+  //   hissan=ひっ算（たてに組んだ式）, kanji=かんじ穴あき, coin=こうかできんがくをつくる, kotoba=ことば（4たく）
   const MODE_KIND = {
     add10: 'number', add20: 'number', sub10: 'number', sub20: 'number',
     word10: 'sentence', word20: 'sentence',
@@ -231,14 +245,20 @@
     kanji2: 'kanji',
     kanji3: 'kanji',
     kotoba1: 'kotoba',
+    kuku2: 'number',
+    hissan1: 'hissan', hissan2: 'hissan',
+    clock4: 'clockMin', clock5: 'clockMin',
+    clock6: 'clockAddMin',
   };
+  // とけい４・５で出す「分」のきざみ。5＝5分ごと、1＝1分ごと（1のときは5の倍数を出さない）
+  const CLOCK_MIN_STEP = { clock4: 5, clock5: 1 };
   // 1ラウンド（そのモードの問題を全部ときおわる）ごとにもらえるお金（円）。
   // むかしは「1問せいかいごとに1〜3円」だったが、たしざん・ひきざんは1ラウンド36問あって
   // もらいすぎになったので、どのモードも「ときおわったら10円」の固定にした。
   const MONEY_PER_ROUND = 10;
   // ステータス（見習い〜マスター）の対象モード。新しいモードを追加するときはここにも必ず追加する。
   // かんじだけは「おぼえた字の数」でレベルが決まる（STATUS_LEVEL_STRATEGYのmastery）。それ以外はタイム（はやさ）で決まる。
-  const STATUS_MODE_KEYS = ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanji2', 'kanji3'];
+  const STATUS_MODE_KEYS = ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanji2', 'kanji3', 'kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6'];
   const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery', kanji3: 'mastery' };
   // かんじのレベルアップ条件（おぼえた字の数）。レベルが10段階になったので9個ずつ（Lv.2〜Lv.10）。
   const KANJI_LEVEL_THRESHOLDS = [9, 18, 27, 36, 44, 53, 62, 71, 80];
@@ -247,7 +267,7 @@
   // ステータス画面の学年タブ。学年ごとに出すモードを分ける（合計レベル・とっくんの見た目はSTATUS_MODE_KEYS全体で計算）。
   const GRADE_STATUS_KEYS = {
     1: ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1'],
-    2: ['kanji2'],
+    2: ['kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'kanji2'],
     3: ['kanji3'],
   };
   const GRADE_STATUS_LABELS = { 1: '1ねんせい', 2: '2ねんせい', 3: '3ねんせい' };
@@ -307,6 +327,17 @@
   const CLOCK_LEVEL_SECONDS = [115, 100, 90, 80, 70, 60, 52, 45, 38];
   // ことばは10問で、文を読む時間がかかるので、とけい（10問）よりゆるめにした
   const KOTOBA_LEVEL_SECONDS = [200, 175, 155, 135, 118, 102, 88, 75, 62];
+  // ここから2年生ぶん。
+  // 九九は1ラウンド20問（ほかは10問）なので、そのぶん長めにとってある。
+  const KUKU_LEVEL_SECONDS = [200, 175, 155, 135, 118, 102, 88, 74, 62];
+  // ひっ算はくり上がり・くり下がりを考えるので、おなじ10問でもとけい１よりゆっくりめ。
+  const HISSAN_LEVEL_SECONDS = [160, 140, 125, 110, 96, 84, 72, 61, 50];
+  // 「なんじなんぷん」は目もりを数えるぶん、とけい１（じ・じはん）よりゆるめ。
+  const CLOCK_MIN_LEVEL_SECONDS = [150, 132, 118, 104, 92, 80, 70, 60, 50];
+  // 1ぷんきざみは1つずつ目もりを数えるので、さらにゆるめ。
+  const CLOCK_MIN1_LEVEL_SECONDS = [185, 163, 145, 128, 113, 99, 86, 73, 61];
+  // じかんのけいさんは頭の中で針をうごかすので、2年生のとけいではいちばんゆるめ。
+  const CLOCK_CALC_LEVEL_SECONDS = [210, 185, 165, 145, 128, 112, 97, 83, 70];
   const LEVEL_SECONDS_BY_KEY = {
     add10: NUMBER_LEVEL_SECONDS, add20: NUMBER_LEVEL_SECONDS_20,
     sub10: NUMBER_LEVEL_SECONDS, sub20: NUMBER_LEVEL_SECONDS_20,
@@ -315,6 +346,10 @@
     coin1: WORD_LEVEL_SECONDS,
     clock3: WORD_LEVEL_SECONDS,
     kotoba1: KOTOBA_LEVEL_SECONDS,
+    kuku2: KUKU_LEVEL_SECONDS,
+    hissan1: HISSAN_LEVEL_SECONDS, hissan2: HISSAN_LEVEL_SECONDS,
+    clock4: CLOCK_MIN_LEVEL_SECONDS, clock5: CLOCK_MIN1_LEVEL_SECONDS,
+    clock6: CLOCK_CALC_LEVEL_SECONDS,
   };
   // 文章題モード：どの計算モードの数字を混ぜて使うか（疲れるので1ラウンドは短めに）
   const WORD_TEXT_SOURCES = {
@@ -374,6 +409,104 @@
     return `${addMin}ぷん`;
   }
 
+  // ---------- とけい（2年生・なんじなんぷん） ----------
+  // 「ぷん」と「ふん」の読み分け。1の位が 1・3・4・6・8 と、10の倍数（10・20・30…＝じゅっぷん）が「ぷん」。
+  // 画面には数字で出すが、声に出して読むときに正しくなるようにそろえてある。
+  const MINUTE_PUN_ONES = new Set([1, 3, 4, 6, 8, 10]);
+
+  function minuteSuffix(minute) {
+    const ones = minute % 10;
+    return MINUTE_PUN_ONES.has(ones === 0 ? 10 : ones) ? 'ぷん' : 'ふん';
+  }
+
+  // 「◯ふん」「◯ぷん」だけの言い方（じかんのけいさんの「20ぷんご」などに使う）
+  function minuteCountLabel(minute) {
+    return `${minute}${minuteSuffix(minute)}`;
+  }
+
+  // なんじなんぷん（2年生）。ちょうどの時だけ「◯じ」、それ以外は「◯じ◯ふん」。
+  // 30分も「はん」ではなく「30ぷん」と出す（2年生は分の読みをおぼえるのが目あてなので）。
+  function timeLabelMin(hour, minute) {
+    return minute === 0 ? `${hour}じ` : `${hour}じ${minuteCountLabel(minute)}`;
+  }
+
+  function wrapMinute(m) {
+    return ((m % 60) + 60) % 60;
+  }
+
+  // じかんのけいさんで出す「◯ふんご／◯ふんまえ」（マイナスがまえ）
+  const CLOCK_CALC_DELTAS = [5, 10, 15, 20, 30, -5, -10, -15, -20, -30];
+
+  function clockCalcDeltaLabel(delta) {
+    return delta >= 0 ? `${minuteCountLabel(delta)}ご` : `${minuteCountLabel(-delta)}まえ`;
+  }
+
+  // 候補のなかから、正解とかぶらないまちがいを3つえらぶ（かぶったぶんは最後にランダムでおぎなう）
+  function pickClockWrongLabels(correctLabel, candidates) {
+    const wrongSet = new Set();
+    for (const [h, m] of candidates) {
+      const label = timeLabelMin(h, m);
+      if (label !== correctLabel) wrongSet.add(label);
+      if (wrongSet.size >= 3) break;
+    }
+    let guard = 0;
+    while (wrongSet.size < 3 && guard < 80) {
+      const label = timeLabelMin(randInt(1, 12), randInt(0, 59));
+      if (label !== correctLabel) wrongSet.add(label);
+      guard++;
+    }
+    return Array.from(wrongSet).slice(0, 3);
+  }
+
+  // とけい４・５のせんたくし。まちがいは「分を読みまちがえた」「短針を1時間よみまちがえた」の2パターンを中心にする
+  function clockMinChoices(hour, minute, step) {
+    const correctLabel = timeLabelMin(hour, minute);
+    const candidates = [
+      [hour, wrapMinute(minute + step)],
+      [hour, wrapMinute(minute - step)],
+      [wrapHour(hour + 1), minute],
+      [wrapHour(hour - 1), minute],
+      [hour, wrapMinute(minute + 5)],
+      [hour, wrapMinute(minute - 5)],
+      [wrapHour(hour + 1), wrapMinute(minute + step)],
+    ];
+    return shuffle([correctLabel, ...pickClockWrongLabels(correctLabel, candidates)]);
+  }
+
+  // とけい６のせんたくし。2年生がつまずくまちがいを、わざとまちがい候補に入れてある。
+  //   ・60分をこえたのに「じ」をくり上げわすれる（4じ50ぷん＋20ぷん → 4じ70ぷん）
+  //   ・0分をわったのに「じ」を1つもどしわすれる（4じ10ぷん－20ぷん → 4じ50ぷん）
+  function clockCalcChoices(hour, minute, addMin) {
+    const result = addMinutesToTime(hour, minute, addMin);
+    const correctLabel = timeLabelMin(result.hour, result.minute);
+    const noCarry = minute + addMin;
+    const wrongs = [];
+    const push = (label) => {
+      if (label !== correctLabel && !wrongs.includes(label)) wrongs.push(label);
+    };
+
+    if (noCarry >= 60) {
+      // 「4じ70ぷん」は timeLabelMin では作れない形なので、ここだけ直接つくる
+      push(`${hour}じ${minuteCountLabel(noCarry)}`);
+    } else if (noCarry < 0) {
+      push(timeLabelMin(hour, wrapMinute(noCarry)));
+    }
+    [
+      [result.hour, wrapMinute(result.minute + addMin)], // たす／ひくをぎゃくにした
+      [wrapHour(result.hour + 1), result.minute],
+      [wrapHour(result.hour - 1), result.minute],
+      [result.hour, wrapMinute(result.minute + 5)],
+      [result.hour, wrapMinute(result.minute - 5)],
+    ].forEach(([h, m]) => { if (wrongs.length < 3) push(timeLabelMin(h, m)); });
+
+    let guard = 0;
+    while (wrongs.length < 3 && guard < 80) {
+      push(timeLabelMin(randInt(1, 12), randInt(0, 59)));
+      guard++;
+    }
+    return shuffle([correctLabel, ...wrongs.slice(0, 3)]);
+  }
+
   function addMinutesToTime(hour, minute, addMin) {
     const h = hour % 12;
     const cycle = 12 * 60;
@@ -413,7 +546,9 @@
     return shuffle([correctLabel, ...Array.from(wrongSet)]);
   }
 
-  function renderClockSVG(hour, minute) {
+  // detailed=true で「分の目もり」を60本ひく（2年生の なんじなんぷん用。
+  // 目もりが無いと1分きざみは読みようがないため）。1年生のとけい１〜３は今までどおり目もりなし。
+  function renderClockSVG(hour, minute, detailed = false) {
     const cx = 60, cy = 60, r = 55;
     const hourAngle = (hour % 12) * 30 + minute * 0.5;
     const minuteAngle = minute * 6;
@@ -430,9 +565,21 @@
       const ty = cy + (r - 14) * Math.sin(angle);
       ticks += `<text x="${tx.toFixed(1)}" y="${(ty + 4).toFixed(1)}" font-size="11" text-anchor="middle" fill="#333">${i}</text>`;
     }
+    let minuteTicks = '';
+    if (detailed) {
+      for (let i = 0; i < 60; i++) {
+        const angle = (i * 6 - 90) * Math.PI / 180;
+        const isFive = i % 5 === 0;
+        const inner = r - (isFive ? 9 : 5);
+        const x1 = cx + inner * Math.cos(angle), y1 = cy + inner * Math.sin(angle);
+        const x2 = cx + (r - 2) * Math.cos(angle), y2 = cy + (r - 2) * Math.sin(angle);
+        minuteTicks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${isFive ? '#555' : '#c0c0c0'}" stroke-width="${isFive ? 1.8 : 0.9}" stroke-linecap="round" />`;
+      }
+    }
     return `
       <svg viewBox="0 0 120 120">
         <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#333" stroke-width="3" />
+        ${minuteTicks}
         ${ticks}
         <line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#333" stroke-width="5" stroke-linecap="round" />
         <line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#333" stroke-width="3" stroke-linecap="round" />
@@ -779,6 +926,66 @@
     ],
   };
 
+  // ---------- 九九（2年生のかけざんモード） ----------
+  const KUKU_ROUND_LENGTH = 20;
+
+  // ---------- ひっ算（2年生のひっ算モード） ----------
+  const HISSAN_QUIZ_ROUND_LENGTH = 10;
+
+  // { a, b, op } の形の問題を計算する。たしざん・ひきざん・かけざんのぜんぶをここ1か所で引きうける
+  // （出題画面と たいけつモードで同じ計算をつかうため。× をふやすときもここだけ直せばよい）。
+  function solveOp(q) {
+    if (q.op === '+') return q.a + q.b;
+    if (q.op === '-') return q.a - q.b;
+    return q.a * q.b;
+  }
+
+  // ひっ算モードの問題をつくる。
+  //   ・こたえも2けたになる組み合わせだけ（マスが3けたにふえないように）
+  //   ・「くり上がり（くり下がり）あり」と「なし」がだいたい半分ずつになるように交互でえらぶ
+  function buildHissanQuizItems(key) {
+    const op = key === 'hissan1' ? '+' : '-';
+    const items = [];
+    const seen = new Set();
+    let guard = 0;
+    while (items.length < HISSAN_QUIZ_ROUND_LENGTH && guard < 2000) {
+      guard++;
+      const a = randInt(10, 99);
+      const b = randInt(10, 99);
+      const answer = op === '+' ? a + b : a - b;
+      if (answer < 10 || answer > 99) continue;
+      const hard = op === '+' ? (a % 10) + (b % 10) >= 10 : (a % 10) < (b % 10);
+      if (hard !== (items.length % 2 === 0)) continue;
+      const seenKey = `${a}:${b}`;
+      if (seen.has(seenKey)) continue;
+      seen.add(seenKey);
+      items.push({ a, b, op });
+    }
+    return shuffle(items);
+  }
+
+  // ひっ算モードの出題。学習画面（ひっ算をまなぼう）とおなじマス目で、こたえのところだけ「?」にする。
+  function renderHissanQuizBoard(q) {
+    const sign = q.op === '+' ? '＋' : '－';
+    return `
+      <div class="hissan-board hissan-board-quiz">
+        <div class="hissan-cell hissan-sign"></div>
+        <div class="hissan-cell">${Math.floor(q.a / 10)}</div>
+        <div class="hissan-cell">${q.a % 10}</div>
+
+        <div class="hissan-cell hissan-sign">${sign}</div>
+        <div class="hissan-cell">${Math.floor(q.b / 10)}</div>
+        <div class="hissan-cell">${q.b % 10}</div>
+
+        <div class="hissan-rule"></div>
+
+        <div class="hissan-cell hissan-sign"></div>
+        <div class="hissan-cell hissan-ans">?</div>
+        <div class="hissan-cell hissan-ans">?</div>
+      </div>
+    `;
+  }
+
   function buildQueueItems(key) {
     const kind = MODE_KIND[key];
 
@@ -810,6 +1017,48 @@
       return shuffle(items).slice(0, CLOCK_ROUND_LENGTH);
     }
 
+    // とけい４（5ふんきざみ）・とけい５（1ぷんきざみ）。
+    // 1ぷんきざみのときは5の倍数を出さない（5の倍数ばかりだと目もりを1つずつ数える練習にならないため）。
+    if (kind === 'clockMin') {
+      const step = CLOCK_MIN_STEP[key] || 5;
+      const items = [];
+      const seen = new Set();
+      let guard = 0;
+      while (items.length < CLOCK_ROUND_LENGTH && guard < 500) {
+        guard++;
+        const hour = randInt(1, 12);
+        const minute = step === 5 ? randInt(0, 11) * 5 : randInt(1, 59);
+        if (step === 1 && minute % 5 === 0) continue;
+        const seenKey = `${hour}:${minute}`;
+        if (seen.has(seenKey)) continue;
+        seen.add(seenKey);
+        items.push({ hour, minute });
+      }
+      return items;
+    }
+
+    // とけい６（じかんのけいさん）。出発のじこくは5ふんきざみにして、計算しやすくしてある。
+    if (kind === 'clockAddMin') {
+      const items = [];
+      const seen = new Set();
+      let guard = 0;
+      while (items.length < CLOCK_ROUND_LENGTH && guard < 500) {
+        guard++;
+        const hour = randInt(1, 12);
+        const minute = randInt(0, 11) * 5;
+        const addMin = CLOCK_CALC_DELTAS[randInt(0, CLOCK_CALC_DELTAS.length - 1)];
+        const seenKey = `${hour}:${minute}:${addMin}`;
+        if (seen.has(seenKey)) continue;
+        seen.add(seenKey);
+        items.push({ hour, minute, addMin });
+      }
+      return items;
+    }
+
+    if (kind === 'hissan') {
+      return buildHissanQuizItems(key);
+    }
+
     if (kind === 'kanji') {
       const pool = learnedDatasetFor(key);
       const picked = pickWeightedKanjiSet(KANJI_ROUND_LENGTH, pool);
@@ -830,6 +1079,15 @@
         targets.add(randomCoinTarget());
       }
       return Array.from(targets).map(target => ({ target }));
+    }
+
+    // 九九は1×1〜9×9の81とおりから20問えらぶ（たしざん・ひきざんと同じ「number」のあつかい＝スピードしょうぶ）
+    if (key === 'kuku2') {
+      const items = [];
+      for (let a = 1; a <= 9; a++) {
+        for (let b = 1; b <= 9; b++) items.push({ a, b, op: '×' });
+      }
+      return shuffle(items).slice(0, KUKU_ROUND_LENGTH);
     }
 
     const op = key.startsWith('add') ? '+' : '-';
@@ -1140,12 +1398,13 @@
     let choices;
 
     el.clockFace.classList.add('hidden');
+    el.clockFace.classList.remove('detailed'); // 分の目もりつき（2年生）の大きい文字ばんはここでいったん解除する
     el.coinArea.classList.add('hidden');
     el.clocksetArea.classList.add('hidden');
     el.problem.classList.toggle('sentence', kind !== 'number');
 
     if (kind === 'number' || kind === 'sentence') {
-      const answer = q.op === '+' ? q.a + q.b : q.a - q.b;
+      const answer = solveOp(q);
       state.currentAnswer = answer;
       state.currentQuestionLabel = `${q.a} ${q.op} ${q.b}`;
       el.problem.textContent = kind === 'sentence' ? buildWordSentence(q.a, q.b, q.op) : `${q.a} ${q.op} ${q.b} = ?`;
@@ -1165,6 +1424,32 @@
       el.clockFace.innerHTML = renderClockSVG(q.hour, q.minute);
       el.clockFace.classList.remove('hidden');
       choices = clockChoices(result.hour, result.minute);
+    } else if (kind === 'clockMin') {
+      const label = timeLabelMin(q.hour, q.minute);
+      state.currentAnswer = label;
+      state.currentQuestionLabel = `${label}の　とけい`;
+      el.problem.textContent = 'いま　なんじなんぷん？';
+      el.clockFace.innerHTML = renderClockSVG(q.hour, q.minute, true);
+      el.clockFace.classList.remove('hidden');
+      el.clockFace.classList.add('detailed');
+      choices = clockMinChoices(q.hour, q.minute, CLOCK_MIN_STEP[state.key] || 5);
+    } else if (kind === 'clockAddMin') {
+      const result = addMinutesToTime(q.hour, q.minute, q.addMin);
+      const fromLabel = timeLabelMin(q.hour, q.minute);
+      const deltaLabel = clockCalcDeltaLabel(q.addMin);
+      state.currentAnswer = timeLabelMin(result.hour, result.minute);
+      state.currentQuestionLabel = `${fromLabel}の　${deltaLabel}`;
+      el.problem.textContent = `いま ${fromLabel} です。${deltaLabel}は　なんじ？`;
+      el.clockFace.innerHTML = renderClockSVG(q.hour, q.minute, true);
+      el.clockFace.classList.remove('hidden');
+      el.clockFace.classList.add('detailed');
+      choices = clockCalcChoices(q.hour, q.minute, q.addMin);
+    } else if (kind === 'hissan') {
+      const answer = solveOp(q);
+      state.currentAnswer = answer;
+      state.currentQuestionLabel = `${q.a} ${q.op === '+' ? '＋' : '－'} ${q.b}`;
+      el.problem.innerHTML = renderHissanQuizBoard(q);
+      choices = generateChoices(answer);
     } else if (kind === 'kanji') {
       state.currentAnswer = q.kanji;
       state.currentQuestionLabel = q.sentence.replace('＿＿', q.kanji);
@@ -2002,7 +2287,12 @@
       kotoba: ['kotoba1'],
     },
     2: {
-      keisan: [], bunsho: [], tokei: [], okane: [], kanji: ['kanji2'], kotoba: [],
+      keisan: ['kuku2', 'hissan1', 'hissan2'],
+      bunsho: [],
+      tokei: ['clock4', 'clock5', 'clock6'],
+      okane: [],
+      kanji: ['kanji2'],
+      kotoba: [],
     },
     3: {
       keisan: [], bunsho: [], tokei: [], okane: [], kanji: ['kanji3'], kotoba: [],
@@ -2036,6 +2326,9 @@
     coin1: 20,
     kanji1: 6, kanji2: 6, kanji3: 6,
     kotoba1: 8,
+    kuku2: 4,
+    hissan1: 8, hissan2: 8,
+    clock4: 10, clock5: 13, clock6: 16,
   };
   const PARAM_RANKS = [
     { min: 100, label: 'SS' },
@@ -2868,7 +3161,7 @@
     }
 
     const q = battleState.queue[s.attemptIndex % battleState.queue.length];
-    const answer = q.op === '+' ? q.a + q.b : q.a - q.b;
+    const answer = solveOp(q);
     s.correctAnswer = answer;
     s.locked = false;
     sideEls.problem.textContent = `${q.a} ${q.op} ${q.b} = ?`;
