@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#4FC3F7">
 <title>とっくん算数</title>
-<link rel="stylesheet" href="css/style.css?v=202612221559">
+<link rel="stylesheet" href="css/style.css?v=202612221700">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -145,6 +145,7 @@
     <div id="home-learn-section" class="home-learn-section hidden">
       <h3 class="section-heading">📚 がくしゅう</h3>
       <button id="manabu-kuku-link-btn" class="records-link-btn" data-learn-key="kuku">🔢 九九を　まなぼう</button>
+      <button id="manabu-hissan-link-btn" class="records-link-btn" data-learn-key="hissan">✏️ ひっ算を　まなぼう</button>
     </div>
 
     <h3 class="section-heading">📊 きろく</h3>
@@ -215,6 +216,27 @@
       <div id="manabu-groups" class="manabu-groups"></div>
       <div id="manabu-equation" class="manabu-equation"></div>
     </div>
+  </section>
+
+  <!-- ひっ算をまなぼう -->
+  <!-- 「まえ／つぎ」は、数字がふえていくマス目より“上”に置くこと（押しても位置がずれないように） -->
+  <section id="manabu-hissan-screen" class="screen">
+    <div class="records-header">
+      <button id="manabu-hissan-back-btn" class="icon-btn" aria-label="もどる">←</button>
+      <h2>✏️ ひっ算を　まなぼう</h2>
+    </div>
+    <div id="hissan-type-grid" class="hissan-type-grid"></div>
+    <div class="manabu-nav">
+      <button id="hissan-prev-btn" class="manabu-nav-btn" aria-label="まえ">◀ まえ</button>
+      <div id="hissan-step-label" class="manabu-step-label">ステップ 1 / 4</div>
+      <button id="hissan-next-btn" class="manabu-nav-btn" aria-label="つぎ">つぎ ▶</button>
+    </div>
+    <div class="manabu-stage hissan-stage">
+      <div id="hissan-problem" class="hissan-problem"></div>
+      <div id="hissan-board" class="hissan-board"></div>
+      <div id="hissan-explain" class="hissan-explain"></div>
+    </div>
+    <button id="hissan-next-problem-btn" class="records-link-btn">🎲 べつの　もんだい</button>
   </section>
 
   <!-- そうび -->
@@ -420,11 +442,12 @@
 </div>
 <!-- ↓ ?v= の数字は「公開する.bat」が公開のたびに自動で書きかえる（手でさわらなくてよい）。
      古いキャッシュと新しいファイルが混ざって壊れるのをふせぐためのもの。 -->
-<script src="js/kanji-data.js?v=202612221559"></script>
-<script src="js/kanji-data-g2.js?v=202612221559"></script>
-<script src="js/kanji-data-g3.js?v=202612221559"></script>
-<script src="js/kotoba-data.js?v=202612221559"></script>
-<script src="js/kuku-data.js?v=202612221559"></script>
-<script src="js/script.js?v=202612221559"></script>
+<script src="js/kanji-data.js?v=202612221700"></script>
+<script src="js/kanji-data-g2.js?v=202612221700"></script>
+<script src="js/kanji-data-g3.js?v=202612221700"></script>
+<script src="js/kotoba-data.js?v=202612221700"></script>
+<script src="js/kuku-data.js?v=202612221700"></script>
+<script src="js/hissan-data.js?v=202612221700"></script>
+<script src="js/script.js?v=202612221700"></script>
 </body>
 </html>

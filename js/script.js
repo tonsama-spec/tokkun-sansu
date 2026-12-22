@@ -254,7 +254,7 @@
   // 学年ごとの「がくしゅう」メニュー（ホーム画面＝その学年のメニューの中に出す）。
   // index.html の data-learn-key とそろえること。
   const GRADE_LEARN_KEYS = {
-    2: ['kuku'],
+    2: ['kuku', 'hissan'],
   };
   // たしざん・ひきざん（スピード系モード）で自己ベスト（いちばん速いタイム）を更新したときのボーナス（円）
   const SPEED_BONUS_AMOUNT = 10;
@@ -941,6 +941,17 @@
     manabuPrevBtn: document.getElementById('manabu-prev-btn'),
     manabuNextBtn: document.getElementById('manabu-next-btn'),
     manabuStepLabel: document.getElementById('manabu-step-label'),
+    manabuHissanLinkBtn: document.getElementById('manabu-hissan-link-btn'),
+    manabuHissanBackBtn: document.getElementById('manabu-hissan-back-btn'),
+    manabuHissanScreen: document.getElementById('manabu-hissan-screen'),
+    hissanTypeGrid: document.getElementById('hissan-type-grid'),
+    hissanPrevBtn: document.getElementById('hissan-prev-btn'),
+    hissanNextBtn: document.getElementById('hissan-next-btn'),
+    hissanStepLabel: document.getElementById('hissan-step-label'),
+    hissanProblem: document.getElementById('hissan-problem'),
+    hissanBoard: document.getElementById('hissan-board'),
+    hissanExplain: document.getElementById('hissan-explain'),
+    hissanNextProblemBtn: document.getElementById('hissan-next-problem-btn'),
     equipmentScreen: document.getElementById('equipment-screen'),
     equipmentBackBtn: document.getElementById('equipment-back-btn'),
     equipmentAvatarWrap: document.getElementById('equipment-avatar-wrap'),
@@ -2513,6 +2524,148 @@
     showScreen(el.manabuKukuScreen);
   }
 
+  // ---------- ひっ算をまなぼう（くらいをそろえて書く→一のくらい→十のくらい、の順に見せる） ----------
+  // ステップは4つで固定。1:たてに書く／2:一のくらい／3:十のくらい／4:こたえ。
+  // マス目は「まだ書いていないところ」も空マスとして先に出しているので、
+  // ステップが進んでも画面の高さが変わらない（＝「つぎ」ボタンの位置がずれない）。
+  const HISSAN_STEP_COUNT = 4;
+  let hissanTypeIndex = 0;    // もんだいのしゅるい（たしざん／ひきざん × くり上がりあり／なし）
+  let hissanProblemIndex = 0; // そのしゅるいの中の何問め（「べつの もんだい」でふえる）
+  let hissanStep = 1;
+
+  function hissanTypes() {
+    return typeof HISSAN_DATA === 'undefined' ? [] : HISSAN_DATA;
+  }
+
+  // いま見ているもんだいを、くらいごとにばらしておく。
+  // くり上がり／くり下がりはデータに書かず、数字から判定する（データの書きまちがいでズレないように）。
+  function hissanCurrent() {
+    const types = hissanTypes();
+    if (types.length === 0) return null;
+    const type = types[hissanTypeIndex] || types[0];
+    const [a, b] = type.problems[hissanProblemIndex % type.problems.length];
+    const isAdd = type.op === '+';
+    const answer = isAdd ? a + b : a - b;
+    const aOnes = a % 10, aTens = Math.floor(a / 10);
+    const bOnes = b % 10, bTens = Math.floor(b / 10);
+    return {
+      type, a, b, answer, isAdd,
+      aOnes, aTens, bOnes, bTens,
+      ansOnes: answer % 10,
+      ansTens: Math.floor(answer / 10),
+      carry: isAdd && aOnes + bOnes >= 10,
+      borrow: !isAdd && aOnes < bOnes,
+    };
+  }
+
+  function renderHissanTypeGrid() {
+    el.hissanTypeGrid.innerHTML = hissanTypes().map((t, i) => `
+      <button class="hissan-type-btn ${i === hissanTypeIndex ? 'active' : ''}" data-index="${i}">
+        <span class="hissan-type-main">${t.label}</span>
+        <span class="hissan-type-sub">${t.sub}</span>
+      </button>
+    `).join('');
+  }
+
+  // ひっ算のマス目。いま計算しているくらいの列だけ色をつけて、どこを見ればいいか分かるようにする。
+  function renderHissanBoard(q) {
+    const tensOn = hissanStep === 3 ? ' hissan-col-active' : '';
+    const onesOn = hissanStep === 2 ? ' hissan-col-active' : '';
+    const sign = q.isAdd ? '＋' : '－';
+    const showMemo = hissanStep >= 2; // くり上がりの1・くり下がりのメモは一のくらいを計算してから出す
+
+    let tensMemo = '';
+    let onesMemo = '';
+    let struck = '';
+    if (showMemo && q.carry) {
+      // くり上がり：十のくらいの上に小さい1を書く
+      tensMemo = '<span class="hissan-carry hissan-pop">1</span>';
+    } else if (showMemo && q.borrow) {
+      // くり下がり：十のくらいの数字に斜線をひき、1へらした数を上に書く。一のくらいには「かりてきた1」
+      tensMemo = `<span class="hissan-borrow hissan-pop">${q.aTens - 1}</span>`;
+      onesMemo = '<span class="hissan-borrow hissan-pop">1</span>';
+      struck = ' hissan-struck';
+    }
+
+    const ansTens = hissanStep >= 3 ? `<span class="${hissanStep === 3 ? 'hissan-pop' : ''}">${q.ansTens}</span>` : '';
+    const ansOnes = hissanStep >= 2 ? `<span class="${hissanStep === 2 ? 'hissan-pop' : ''}">${q.ansOnes}</span>` : '';
+
+    el.hissanBoard.innerHTML = `
+      <div class="hissan-cell hissan-head"></div>
+      <div class="hissan-cell hissan-head${tensOn}">十の<br>くらい</div>
+      <div class="hissan-cell hissan-head${onesOn}">一の<br>くらい</div>
+
+      <div class="hissan-cell hissan-memo"></div>
+      <div class="hissan-cell hissan-memo${tensOn}">${tensMemo}</div>
+      <div class="hissan-cell hissan-memo${onesOn}">${onesMemo}</div>
+
+      <div class="hissan-cell hissan-sign"></div>
+      <div class="hissan-cell${tensOn}${struck}">${q.aTens}</div>
+      <div class="hissan-cell${onesOn}">${q.aOnes}</div>
+
+      <div class="hissan-cell hissan-sign">${sign}</div>
+      <div class="hissan-cell${tensOn}">${q.bTens}</div>
+      <div class="hissan-cell${onesOn}">${q.bOnes}</div>
+
+      <div class="hissan-rule"></div>
+
+      <div class="hissan-cell hissan-sign"></div>
+      <div class="hissan-cell hissan-ans${tensOn}">${ansTens}</div>
+      <div class="hissan-cell hissan-ans${onesOn}">${ansOnes}</div>
+    `;
+  }
+
+  // ステップごとの説明文（声に出して読んであげる用。<strong>のところが今やっている計算）
+  function hissanExplainText(q) {
+    if (hissanStep === 1) {
+      return 'くらいを　そろえて　たてに　かくよ。<br>十のくらいは　十のくらいの　した、一のくらいは　一のくらいの　したに　そろえてね。';
+    }
+    if (hissanStep === 2) {
+      if (q.isAdd && q.carry) {
+        return `一のくらいから　けいさんするよ。<br>${q.aOnes} ＋ ${q.bOnes} ＝ <strong>${q.aOnes + q.bOnes}</strong> 。<br>一のくらいに ${q.ansOnes} を　かいて、のこりの <strong>1</strong> を　十のくらいの　うえに　くり上げる。`;
+      }
+      if (q.isAdd) {
+        return `一のくらいから　けいさんするよ。<br>${q.aOnes} ＋ ${q.bOnes} ＝ <strong>${q.ansOnes}</strong>`;
+      }
+      if (q.borrow) {
+        return `一のくらいは ${q.aOnes} － ${q.bOnes} で　ひけない！<br>十のくらいから 1 かりてきて <strong>${10 + q.aOnes} － ${q.bOnes} ＝ ${q.ansOnes}</strong> 。<br>かりたので　十のくらいは ${q.aTens} → <strong>${q.aTens - 1}</strong> になるよ。`;
+      }
+      return `一のくらいから　けいさんするよ。<br>${q.aOnes} － ${q.bOnes} ＝ <strong>${q.ansOnes}</strong>`;
+    }
+    if (hissanStep === 3) {
+      if (q.isAdd && q.carry) {
+        return `つぎは　十のくらい。<br>くり上がりの 1 ＋ ${q.aTens} ＋ ${q.bTens} ＝ <strong>${q.ansTens}</strong>`;
+      }
+      if (q.isAdd) {
+        return `つぎは　十のくらい。<br>${q.aTens} ＋ ${q.bTens} ＝ <strong>${q.ansTens}</strong>`;
+      }
+      if (q.borrow) {
+        return `つぎは　十のくらい。<br>1 かしたので ${q.aTens - 1} － ${q.bTens} ＝ <strong>${q.ansTens}</strong>`;
+      }
+      return `つぎは　十のくらい。<br>${q.aTens} － ${q.bTens} ＝ <strong>${q.ansTens}</strong>`;
+    }
+    return `🎉 できた！<br>${q.a} ${q.isAdd ? '＋' : '－'} ${q.b} ＝ <strong>${q.answer}</strong>`;
+  }
+
+  function renderHissanStage() {
+    const q = hissanCurrent();
+    if (!q) return;
+    el.hissanProblem.textContent = `${q.a} ${q.isAdd ? '＋' : '－'} ${q.b} を　ひっ算で　とこう`;
+    el.hissanStepLabel.textContent = `ステップ ${hissanStep} / ${HISSAN_STEP_COUNT}`;
+    el.hissanPrevBtn.disabled = hissanStep <= 1;
+    el.hissanNextBtn.disabled = hissanStep >= HISSAN_STEP_COUNT;
+    el.hissanBoard.classList.toggle('done', hissanStep >= HISSAN_STEP_COUNT);
+    renderHissanBoard(q);
+    el.hissanExplain.innerHTML = hissanExplainText(q);
+  }
+
+  function openManabuHissanScreen() {
+    hissanStep = 1;
+    renderHissanTypeGrid();
+    renderHissanStage();
+    showScreen(el.manabuHissanScreen);
+  }
+
   function refreshHomeBestLabels() {
     const history = loadHistory();
     document.querySelectorAll('.mode-fastest').forEach(elm => {
@@ -3087,6 +3240,42 @@
     if (manabuKukuStep >= 9) return;
     manabuKukuStep++;
     renderManabuKukuStage();
+  });
+
+  el.manabuHissanLinkBtn.addEventListener('click', () => {
+    openManabuHissanScreen();
+  });
+
+  el.manabuHissanBackBtn.addEventListener('click', () => {
+    goToHomeScreen();
+  });
+
+  el.hissanTypeGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.hissan-type-btn');
+    if (!btn) return;
+    hissanTypeIndex = Number(btn.dataset.index);
+    hissanProblemIndex = 0;
+    hissanStep = 1;
+    renderHissanTypeGrid();
+    renderHissanStage();
+  });
+
+  el.hissanPrevBtn.addEventListener('click', () => {
+    if (hissanStep <= 1) return;
+    hissanStep--;
+    renderHissanStage();
+  });
+
+  el.hissanNextBtn.addEventListener('click', () => {
+    if (hissanStep >= HISSAN_STEP_COUNT) return;
+    hissanStep++;
+    renderHissanStage();
+  });
+
+  el.hissanNextProblemBtn.addEventListener('click', () => {
+    hissanProblemIndex++;
+    hissanStep = 1;
+    renderHissanStage();
   });
 
   el.avatarIconWrap.addEventListener('click', () => {
