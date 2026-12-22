@@ -77,6 +77,17 @@ create table if not exists tokkun_param_ledger (
 create index if not exists tokkun_param_ledger_created_at_idx on tokkun_param_ledger (created_at);
 create index if not exists tokkun_param_ledger_grade_axis_idx on tokkun_param_ledger (grade, axis);
 
+-- ---------- 7) まちがえた問題（マイページの「🔁 復習する」でまとめて出しなおす） ----------
+-- 1件＝1回のまちがい。question はそのときの問題データをそのまま（{a,b,op}や{hour,minute}など、
+-- モードごとに形がちがう）持つので jsonb。復習で出しなおしたら消す（きろくではないので残さない）。
+create table if not exists tokkun_mistakes (
+  id         text        primary key,
+  mode_key   text        not null,
+  question   jsonb       not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists tokkun_mistakes_created_at_idx on tokkun_mistakes (created_at);
+
 -- ============================================================
 -- むかし作ったテーブルに主キーが無いと upsert が失敗する（エラー 42P10）ので、
 -- 無ければ付ける。重複行があって付けられないときは NOTICE を出して先へすすむ。
@@ -120,7 +131,8 @@ begin
     'tokkun_kanji_learned',
     'tokkun_money_ledger',
     'tokkun_param_ledger',
-    'tokkun_state'
+    'tokkun_state',
+    'tokkun_mistakes'
   ] loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists tokkun_anon_all on %I', t);
@@ -148,7 +160,8 @@ end $$;
 --   union all select 'kanji_learned', count(*) from tokkun_kanji_learned
 --   union all select 'money_ledger', count(*) from tokkun_money_ledger
 --   union all select 'param_ledger', count(*) from tokkun_param_ledger
---   union all select 'state', count(*) from tokkun_state;
+--   union all select 'state', count(*) from tokkun_state
+--   union all select 'mistakes', count(*) from tokkun_mistakes;
 --
 -- パラメータの合計（学年・軸ごと）
 --   select grade, axis, sum(points) from tokkun_param_ledger group by grade, axis order by grade, axis;

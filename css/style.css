@@ -464,6 +464,7 @@ html, body {
 .mistake-chosen { display: block; font-size: 0.8rem; color: #e53935; margin-top: 2px; }
 
 .result-buttons { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 280px; }
+#retry-btn.hidden { display: none; }
 .big-btn {
   border: none;
   border-radius: 20px;
@@ -494,6 +495,8 @@ html, body {
 }
 .records-link-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.12); }
 .home-top-link-btn { margin-top: 0; margin-bottom: 16px; }
+.review-link-btn { background: linear-gradient(160deg, #ff7043, #f4511e); }
+.review-link-btn.hidden { display: none; }
 
 .shop-link-btn {
   width: 100%;

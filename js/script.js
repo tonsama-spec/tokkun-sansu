@@ -78,6 +78,7 @@
     ledger: [],        // tokkun_money_ledger（おかねの増減・古い順）
     params: [],        // tokkun_param_ledger（六角形パラメータの増分・古い順）
     state: {},         // tokkun_state（学年・きょうのもくひょう・日課ボーナス受取日）
+    mistakes: [],      // tokkun_mistakes（まだ復習していない、まちがえた問題）
   };
 
   function reportSaveError(what, error) {
@@ -167,10 +168,26 @@
     cache.ledger = ledger.data.map(r => ({ id: r.id, kind: r.kind, amount: r.amount, reason: r.reason, created_at: r.created_at }));
     cache.state = {};
     stateRows.data.forEach(r => { cache.state[r.key] = r.value; });
-    // パラメータは失敗しても遊べるので、おそくても起動をとめない
+    // パラメータ・まちがえた問題は失敗しても遊べるので、おそくても起動をとめない
     await withTimeout(loadParamsFromCloud(), 10000, 'パラメータのよみこみ')
       .catch(e => console.warn('パラメータのよみこみをあきらめました', e));
+    await withTimeout(loadMistakesFromCloud(), 10000, 'まちがえた問題のよみこみ')
+      .catch(e => console.warn('まちがえた問題のよみこみをあきらめました', e));
     return true;
+  }
+
+  // 復習（マイページの「🔁 復習する」）用に、まだ復習していない「まちがえた問題」を持っておく。
+  // あとから足したテーブルなので、db/schema.sql をまだ実行していない端末でも
+  // アプリ全体が起動できなくならないようにする（失敗しても遊べる）。
+  async function loadMistakesFromCloud() {
+    cache.mistakes = [];
+    if (!supa) return;
+    const { data, error } = await supa.from('tokkun_mistakes').select('*').order('created_at');
+    if (error || !data) {
+      console.warn('まちがえた問題のよみこみに失敗しました（db/schema.sql を実行したか確認してください）', error);
+      return;
+    }
+    cache.mistakes = data.map(r => ({ id: r.id, modeKey: r.mode_key, question: r.question, createdAt: r.created_at }));
   }
 
   // パラメータだけは「失敗しても遊べる」ようにしてある。
@@ -199,17 +216,20 @@
     clock1: 'とけい１',
     clock2: 'とけい２',
     clock3: 'とけい３',
-    kanji1: 'かんじ',
+    kanji1: 'かんじ１',
     coin1: 'おかね',
-    kanji2: 'かんじ２',
-    kanji3: 'かんじ３',
+    kanji2: 'かんじ１',
+    kanji3: 'かんじ１',
     kotoba1: 'ことば',
     kuku2: 'かけざん',
     hissan1: 'ひっ算１',
     hissan2: 'ひっ算２',
-    clock4: 'とけい４',
-    clock5: 'とけい５',
-    clock6: 'とけい６',
+    clock4: 'とけい１',
+    clock5: 'とけい２',
+    clock6: 'とけい３',
+    kanjiWord1: 'かんじ２',
+    kanjiWord2: 'かんじ２',
+    kanjiWord3: 'かんじ２',
   };
   const MODE_COLORS = {
     add10: '#4FC3F7',
@@ -232,10 +252,14 @@
     clock4: '#4DB6AC',
     clock5: '#009688',
     clock6: '#00796B',
+    kanjiWord1: '#43A047',
+    kanjiWord2: '#2E7D32',
+    kanjiWord3: '#1B5E20',
   };
   // モードの種類：number=計算式, sentence=文章題, clock=いまなんじ（じ・じはん）, clockAdd=なんぷんご（じ・じはん）,
   //   clockSet=とけいをあわせる, clockMin=なんじなんぷん（2年生）, clockAddMin=じかんのけいさん（2年生）,
-  //   hissan=ひっ算（たてに組んだ式）, kanji=かんじ穴あき, coin=こうかできんがくをつくる, kotoba=ことば（4たく）
+  //   hissan=ひっ算（たてに組んだ式）, kanji=かんじ穴あき, coin=こうかできんがくをつくる, kotoba=ことば（4たく）,
+  //   kanjiWord=かんじレベル２（じゅくごの読み方を4択でえらぶ）
   const MODE_KIND = {
     add10: 'number', add20: 'number', sub10: 'number', sub20: 'number',
     word10: 'sentence', word20: 'sentence',
@@ -249,6 +273,7 @@
     hissan1: 'hissan', hissan2: 'hissan',
     clock4: 'clockMin', clock5: 'clockMin',
     clock6: 'clockAddMin',
+    kanjiWord1: 'kanjiWord', kanjiWord2: 'kanjiWord', kanjiWord3: 'kanjiWord',
   };
   // とけい４・５で出す「分」のきざみ。5＝5分ごと、1＝1分ごと（1のときは5の倍数を出さない）
   const CLOCK_MIN_STEP = { clock4: 5, clock5: 1 };
@@ -258,7 +283,7 @@
   const MONEY_PER_ROUND = 10;
   // ステータス（見習い〜マスター）の対象モード。新しいモードを追加するときはここにも必ず追加する。
   // かんじだけは「おぼえた字の数」でレベルが決まる（STATUS_LEVEL_STRATEGYのmastery）。それ以外はタイム（はやさ）で決まる。
-  const STATUS_MODE_KEYS = ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanji2', 'kanji3', 'kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6'];
+  const STATUS_MODE_KEYS = ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanji2', 'kanji3', 'kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'kanjiWord1', 'kanjiWord2', 'kanjiWord3'];
   const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery', kanji3: 'mastery' };
   // かんじのレベルアップ条件（おぼえた字の数）。レベルが10段階になったので9個ずつ（Lv.2〜Lv.10）。
   const KANJI_LEVEL_THRESHOLDS = [9, 18, 27, 36, 44, 53, 62, 71, 80];
@@ -266,11 +291,26 @@
   const KANJI_LEVEL_THRESHOLDS_G3 = [22, 44, 67, 89, 111, 133, 156, 178, 200];
   // ステータス画面の学年タブ。学年ごとに出すモードを分ける（合計レベル・とっくんの見た目はSTATUS_MODE_KEYS全体で計算）。
   const GRADE_STATUS_KEYS = {
-    1: ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1'],
-    2: ['kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'kanji2'],
-    3: ['kanji3'],
+    1: ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanjiWord1'],
+    2: ['kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'kanji2', 'kanjiWord2'],
+    3: ['kanji3', 'kanjiWord3'],
   };
   const GRADE_STATUS_LABELS = { 1: '1ねんせい', 2: '2ねんせい', 3: '3ねんせい' };
+  // ホーム画面の「きょうか」タブ。モードがふえてきたので、さんすう／こくごでサブメニューに分ける。
+  // 新しいモードを追加するときはここにも必ず追加する。
+  const MODE_GENRE = {
+    add10: 'math', add20: 'math', sub10: 'math', sub20: 'math',
+    word10: 'math', word20: 'math',
+    clock1: 'math', clock2: 'math', clock3: 'math',
+    coin1: 'math',
+    kuku2: 'math', hissan1: 'math', hissan2: 'math',
+    clock4: 'math', clock5: 'math', clock6: 'math',
+    kanji1: 'kokugo', kanjiWord1: 'kokugo', kotoba1: 'kokugo',
+    kanji2: 'kokugo', kanjiWord2: 'kokugo',
+    kanji3: 'kokugo', kanjiWord3: 'kokugo',
+  };
+  const GENRE_ORDER = ['math', 'kokugo'];
+  const GENRE_LABELS = { math: '🧮 さんすう', kokugo: '📘 こくご' };
   // 学年ごとの「がくしゅう」メニュー（ホーム画面＝その学年のメニューの中に出す）。
   // index.html の data-learn-key とそろえること。
   const GRADE_LEARN_KEYS = {
@@ -350,6 +390,7 @@
     hissan1: HISSAN_LEVEL_SECONDS, hissan2: HISSAN_LEVEL_SECONDS,
     clock4: CLOCK_MIN_LEVEL_SECONDS, clock5: CLOCK_MIN1_LEVEL_SECONDS,
     clock6: CLOCK_CALC_LEVEL_SECONDS,
+    kanjiWord1: KOTOBA_LEVEL_SECONDS, kanjiWord2: KOTOBA_LEVEL_SECONDS, kanjiWord3: KOTOBA_LEVEL_SECONDS,
   };
   // 文章題モード：どの計算モードの数字を混ぜて使うか（疲れるので1ラウンドは短めに）
   const WORD_TEXT_SOURCES = {
@@ -902,6 +943,22 @@
     kotoba1: typeof KOTOBA_DATA === 'undefined' ? [] : KOTOBA_DATA,
   };
 
+  // ---------- かんじ レベル２（じゅくごの読み方を4択でえらぶ） ----------
+  const KANJI_WORD_ROUND_LENGTH = 10;
+  // 学年ごとの じゅくご＋読み方 データ（{word, reading} の配列）。
+  const KANJI_WORD_DATASETS = {
+    kanjiWord1: typeof KANJI_WORD_DATA === 'undefined' ? [] : KANJI_WORD_DATA,
+    kanjiWord2: typeof KANJI_WORD_DATA_G2 === 'undefined' ? [] : KANJI_WORD_DATA_G2,
+    kanjiWord3: typeof KANJI_WORD_DATA_G3 === 'undefined' ? [] : KANJI_WORD_DATA_G3,
+  };
+
+  // まちがいの選択肢は、同じ学年のプールの中から他のじゅくごの読み方をランダムに3つえらぶ
+  // （読み方はデータ内でぜんぶユニークなので、正解とかぶる心配はない）。
+  function generateKanjiWordChoices(correctReading, pool) {
+    const others = shuffle(pool.map(p => p.reading).filter(r => r !== correctReading));
+    return shuffle([correctReading, ...others.slice(0, 3)]);
+  }
+
   // 各モードの固定問題（プリント教材より）。[a, b] で a op b を表す。重複なし。
   const PROBLEM_SETS = {
     add10: [
@@ -942,7 +999,8 @@
 
   // ひっ算モードの問題をつくる。
   //   ・こたえも2けたになる組み合わせだけ（マスが3けたにふえないように）
-  //   ・「くり上がり（くり下がり）あり」と「なし」がだいたい半分ずつになるように交互でえらぶ
+  //   ・hissan1（たしざん）はくり上がりなしのみ。hissan2（ひきざん）は
+  //     「くり下がりあり」と「なし」がだいたい半分ずつになるように交互でえらぶ
   function buildHissanQuizItems(key) {
     const op = key === 'hissan1' ? '+' : '-';
     const items = [];
@@ -955,7 +1013,11 @@
       const answer = op === '+' ? a + b : a - b;
       if (answer < 10 || answer > 99) continue;
       const hard = op === '+' ? (a % 10) + (b % 10) >= 10 : (a % 10) < (b % 10);
-      if (hard !== (items.length % 2 === 0)) continue;
+      if (key === 'hissan1') {
+        if (hard) continue;
+      } else if (hard !== (items.length % 2 === 0)) {
+        continue;
+      }
       const seenKey = `${a}:${b}`;
       if (seen.has(seenKey)) continue;
       seen.add(seenKey);
@@ -1062,7 +1124,12 @@
     if (kind === 'kanji') {
       const pool = learnedDatasetFor(key);
       const picked = pickWeightedKanjiSet(KANJI_ROUND_LENGTH, pool);
-      return picked.map(k => pool.find(d => d.kanji === k));
+      // 1字に読みパターンが複数あるときは、出すたびにどれかをランダムで選ぶ（読みの練習にかたよりが出ないように）
+      return picked.map(k => {
+        const d = pool.find(x => x.kanji === k);
+        const pattern = d.patterns[randInt(0, d.patterns.length - 1)];
+        return { kanji: d.kanji, reading: pattern.reading, sentence: pattern.sentence };
+      });
     }
 
     if (kind === 'clockSet') {
@@ -1071,6 +1138,10 @@
 
     if (kind === 'kotoba') {
       return shuffle(KOTOBA_DATASETS[key] || []).slice(0, KOTOBA_ROUND_LENGTH);
+    }
+
+    if (kind === 'kanjiWord') {
+      return shuffle(KANJI_WORD_DATASETS[key] || []).slice(0, KANJI_WORD_ROUND_LENGTH);
     }
 
     if (kind === 'coin') {
@@ -1164,6 +1235,8 @@
     avatarRank: document.getElementById('avatar-rank'),
     dailyTaskList: document.getElementById('daily-task-list'),
     dailyDoneMsg: document.getElementById('daily-done-msg'),
+    reviewLinkBtn: document.getElementById('review-link-btn'),
+    reviewCount: document.getElementById('review-count'),
     grade1Btn: document.getElementById('grade1-btn'),
     grade2Btn: document.getElementById('grade2-btn'),
     grade3Btn: document.getElementById('grade3-btn'),
@@ -1175,6 +1248,7 @@
     statusBackBtn: document.getElementById('status-back-btn'),
     statusList: document.getElementById('status-list'),
     statusGradeTabs: document.getElementById('status-grade-tabs'),
+    homeGenreTabs: document.getElementById('home-genre-tabs'),
     zukanLinkBtn: document.getElementById('zukan-link-btn'),
     zukanBackBtn: document.getElementById('zukan-back-btn'),
     zukanScreen: document.getElementById('zukan-screen'),
@@ -1259,7 +1333,13 @@
   // iOSのSafariは user-scalable=no を無視するため、拡大ジェスチャ自体を打ち消す。
   // （連打したときに画面が拡大されてしまうのを防ぐ）
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(type => {
-    document.addEventListener(type, e => e.preventDefault(), { passive: false });
+    document.addEventListener(type, e => {
+      // たいけつ画面は2人がほぼ同時にタップするのがふつうの操作。
+      // ここで拡大ジェスチャとかん違いして打ち消すと、タイミングによっては
+      // 2本指ぶんのタッチ（＝2人のタップ）がどちらも認識されなくなることがあるため対象外にする。
+      if (document.body.classList.contains('battle-active')) return;
+      e.preventDefault();
+    }, { passive: false });
   });
   // ダブルタップ拡大のとりこぼし対策（短い間隔の2回目のタップを拡大あつかいさせない）
   let lastTouchEnd = 0;
@@ -1394,14 +1474,16 @@
     el.feedback.textContent = '';
     el.progressCount.textContent = `${state.qIndex + 1} / ${state.total}もん`;
     const q = state.queue[state.qIndex];
-    const kind = MODE_KIND[state.key];
+    // 復習（state.key === 'review'）のときだけ、問題ごとに元のモードキーが違う（q.__srcKeyに持たせてある）
+    const itemKey = state.key === 'review' ? q.__srcKey : state.key;
+    const kind = MODE_KIND[itemKey];
     let choices;
 
     el.clockFace.classList.add('hidden');
     el.clockFace.classList.remove('detailed'); // 分の目もりつき（2年生）の大きい文字ばんはここでいったん解除する
     el.coinArea.classList.add('hidden');
     el.clocksetArea.classList.add('hidden');
-    el.problem.classList.toggle('sentence', kind !== 'number');
+    el.problem.classList.toggle('sentence', kind !== 'number' && kind !== 'kanjiWord');
 
     if (kind === 'number' || kind === 'sentence') {
       const answer = solveOp(q);
@@ -1432,7 +1514,7 @@
       el.clockFace.innerHTML = renderClockSVG(q.hour, q.minute, true);
       el.clockFace.classList.remove('hidden');
       el.clockFace.classList.add('detailed');
-      choices = clockMinChoices(q.hour, q.minute, CLOCK_MIN_STEP[state.key] || 5);
+      choices = clockMinChoices(q.hour, q.minute, CLOCK_MIN_STEP[itemKey] || 5);
     } else if (kind === 'clockAddMin') {
       const result = addMinutesToTime(q.hour, q.minute, q.addMin);
       const fromLabel = timeLabelMin(q.hour, q.minute);
@@ -1454,8 +1536,8 @@
       state.currentAnswer = q.kanji;
       state.currentQuestionLabel = q.sentence.replace('＿＿', q.kanji);
       el.problem.innerHTML = q.sentence.replace('＿＿', `<span class="kanji-blank">${q.reading}</span>`);
-      const kanjiDs = KANJI_DATASETS[state.key];
-      const learnedPool = learnedDatasetFor(state.key);
+      const kanjiDs = KANJI_DATASETS[itemKey];
+      const learnedPool = learnedDatasetFor(itemKey);
       choices = generateKanjiChoices(q.kanji, learnedPool, kanjiDs.confusableMap);
     } else if (kind === 'kotoba') {
       state.currentAnswer = q.answer;
@@ -1465,6 +1547,11 @@
         : q.sentence;
       el.problem.innerHTML = `<span class="kotoba-type">${q.type}</span>${body}`;
       choices = shuffle(q.choices);
+    } else if (kind === 'kanjiWord') {
+      state.currentAnswer = q.reading;
+      state.currentQuestionLabel = `${q.word}（${q.reading}）`;
+      el.problem.textContent = q.word;
+      choices = generateKanjiWordChoices(q.reading, KANJI_WORD_DATASETS[itemKey] || []);
     } else if (kind === 'coin') {
       state.currentAnswer = q.target;
       state.currentQuestionLabel = `${q.target}円を　つくろう`;
@@ -1560,6 +1647,8 @@
       el.feedback.textContent = PRAISE[randInt(0, PRAISE.length - 1)];
     } else {
       state.mistakes.push({ question: state.currentQuestionLabel, correct: `${state.currentAnswer}円`, chosen: `${state.coinTotal}円` });
+      const q = state.queue[state.qIndex];
+      recordMistakeForReview(state.key === 'review' ? q.__srcKey : state.key, q);
       playWrongSound();
       el.coinConfirmBtn.classList.add('wrong');
       el.feedback.textContent = `せいかいは ${state.currentAnswer}円 だったよ`;
@@ -1614,6 +1703,8 @@
         correct: timeLabelFull(state.currentAnswer.hour, state.currentAnswer.minute),
         chosen: timeLabelFull(current.hour, current.minute),
       });
+      const q = state.queue[state.qIndex];
+      recordMistakeForReview(state.key === 'review' ? q.__srcKey : state.key, q);
       playWrongSound();
       el.clocksetConfirmBtn.classList.add('wrong');
       el.feedback.textContent = `せいかいは ${timeLabelFull(state.currentAnswer.hour, state.currentAnswer.minute)} だったよ`;
@@ -1632,13 +1723,16 @@
 
   function handleAnswer(value, btnEl) {
     ensureAudio();
+    const q = state.queue[state.qIndex];
+    const itemKey = state.key === 'review' ? q.__srcKey : state.key;
     // たし算・ひき算は解答速度をはかる問題なので一時停止なしで即座に次へ。
     // それ以外（文章題・とけい）は、答え合わせをしっかり見せてから次へ進む。
-    const isTimed = MODE_KIND[state.key] === 'number';
+    // 復習は いろいろなモードが混ざるので、スピード勝負にはせず毎回しっかり見せる。
+    const isTimed = state.key !== 'review' && MODE_KIND[state.key] === 'number';
     const buttons = Array.from(el.choices.querySelectorAll('.choice-btn'));
     if (!isTimed) buttons.forEach(b => { b.disabled = true; });
 
-    if (MODE_KIND[state.key] === 'kanji') {
+    if (MODE_KIND[itemKey] === 'kanji') {
       recordKanjiAnswer(state.currentAnswer, value === state.currentAnswer);
     }
 
@@ -1653,6 +1747,7 @@
     } else {
       const chosenLabel = value === KANJI_DONT_KNOW ? 'わからない' : value;
       state.mistakes.push({ question: state.currentQuestionLabel, correct: state.currentAnswer, chosen: chosenLabel });
+      recordMistakeForReview(itemKey, q);
       playWrongSound();
       if (!isTimed) {
         btnEl.classList.add('wrong');
@@ -1713,7 +1808,7 @@
     return anchor.grade + Math.max(0, yearsPassed);
   }
 
-  // ---------- きょうのもくひょう（1日5つ・いまレベルが低い＝苦手なモードを優先して出す） ----------
+  // ---------- きょうのもくひょう（1日10こ・いまレベルが低い＝苦手なモードを優先して出す） ----------
   function dateKey(date) {
     return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
   }
@@ -1721,6 +1816,33 @@
   // 日課の「1日」は0:00で切り替える。
   function dailyEffectiveDateKey(date) {
     return dateKey(date);
+  }
+
+  // ---------- 復習（マイページの「🔁 復習する」） ----------
+  // まちがえた問題は、あとで同じものを出しなおせるように、きいた key と そのときの問題データ（q）を
+  // まるごとクラウドに残しておく（きろく自体ではないので tokkun_history とは別テーブル）。
+  function recordMistakeForReview(key, q) {
+    if (!key || !q) return;
+    // 復習中にまた間違えたときは q に __srcKey が付いたままなので、保存前にのぞく
+    const question = Object.assign({}, q);
+    delete question.__srcKey;
+    const row = { id: makeId(), mode_key: key, question, created_at: new Date().toISOString() };
+    cache.mistakes.push({ id: row.id, modeKey: key, question, createdAt: row.created_at });
+    cloudUpsert('tokkun_mistakes', row, 'まちがえた問題');
+  }
+
+  // きょう（0:00できりかわる1日）ぶんの、まだ復習していない「まちがえた問題」
+  function todaysMistakes() {
+    const todayKey = dailyEffectiveDateKey(new Date());
+    return cache.mistakes.filter(m => dailyEffectiveDateKey(new Date(m.createdAt)) === todayKey);
+  }
+
+  // 復習を始めるときに呼ぶ：きょうぶんをまとめて消費ずみにする
+  // （出しなおした以上、また間違えたら新しくそのぶんがたまる＝次の復習でまた出る）
+  function consumeTodaysMistakes(items) {
+    const ids = new Set(items.map(m => m.id));
+    cache.mistakes = cache.mistakes.filter(m => !ids.has(m.id));
+    items.forEach(m => cloudDeleteById('tokkun_mistakes', m.id, '復習ずみのまちがい'));
   }
 
   function loadDailyTaskState() {
@@ -1731,8 +1853,8 @@
     setState('daily_task_modes', state);
   }
 
-  const DAILY_TASK_COUNT = 5;
-  // 日課の候補モード。1年生ぶんの全モードから、そのときレベルが低い（苦手な）ものを毎日5つ選ぶ
+  const DAILY_TASK_COUNT = 10;
+  // 日課の候補モード。1年生ぶんの全モードから、そのときレベルが低い（苦手な）ものを毎日10こ選ぶ
   // （例：たしざん1がLv.5でもとけいがLv.1なら、とけいが日課に出る）。
   const DAILY_TASK_CANDIDATE_KEYS = GRADE_STATUS_KEYS[1];
 
@@ -2101,6 +2223,10 @@
     el.dailyDoneMsg.classList.toggle('hidden', !allDone);
 
     el.profileMoney.textContent = `¥${getMoneyBalance()}`;
+
+    const reviewCount = todaysMistakes().length;
+    el.reviewCount.textContent = reviewCount;
+    el.reviewLinkBtn.classList.toggle('hidden', reviewCount === 0);
   }
 
   function renderEquipmentScreen() {
@@ -2283,7 +2409,7 @@
       bunsho: ['word10', 'word20'],
       tokei: ['clock1', 'clock2', 'clock3'],
       okane: ['coin1'],
-      kanji: ['kanji1'],
+      kanji: ['kanji1', 'kanjiWord1'],
       kotoba: ['kotoba1'],
     },
     2: {
@@ -2291,11 +2417,11 @@
       bunsho: [],
       tokei: ['clock4', 'clock5', 'clock6'],
       okane: [],
-      kanji: ['kanji2'],
+      kanji: ['kanji2', 'kanjiWord2'],
       kotoba: [],
     },
     3: {
-      keisan: [], bunsho: [], tokei: [], okane: [], kanji: ['kanji3'], kotoba: [],
+      keisan: [], bunsho: [], tokei: [], okane: [], kanji: ['kanji3', 'kanjiWord3'], kotoba: [],
     },
   };
   // モードキー → { grade, axis }（どの学年のどの軸にポイントを入れるか）
@@ -2329,6 +2455,7 @@
     kuku2: 4,
     hissan1: 8, hissan2: 8,
     clock4: 10, clock5: 13, clock6: 16,
+    kanjiWord1: 8, kanjiWord2: 8, kanjiWord3: 8,
   };
   const PARAM_RANKS = [
     { min: 100, label: 'SS' },
@@ -2686,10 +2813,12 @@
       return;
     }
     const s = stats[entry.kanji] || { seen: 0, correct: 0 };
+    const readings = entry.patterns.map(p => p.reading).join('・');
+    const sentences = entry.patterns.map(p => p.sentence.replace('＿＿', entry.kanji)).join('<br>');
     el.zukanDetail.innerHTML = `
       <div class="zukan-detail-kanji">${entry.kanji}</div>
-      <p class="zukan-detail-reading">よみかた：${entry.reading}〜</p>
-      <p class="zukan-detail-sentence">${entry.sentence.replace('＿＿', entry.kanji)}</p>
+      <p class="zukan-detail-reading">よみかた：${readings}</p>
+      <p class="zukan-detail-sentence">${sentences}</p>
       <p class="zukan-detail-stats">せいかい ${s.correct}かい／ぜんぶ ${s.seen}かい</p>
     `;
   }
@@ -3026,6 +3155,11 @@
 
   function endGame() {
     stopTimerClock();
+    if (state.key === 'review') {
+      endReviewGame();
+      return;
+    }
+    el.retryBtn.classList.remove('hidden');
     const seconds = Math.round((Date.now() - state.startTime) / 100) / 10;
     const { emoji, title, detail } = getResultMessage(state.correct, state.total);
     el.resultEmoji.textContent = emoji;
@@ -3053,6 +3187,21 @@
     renderMistakes();
     showScreen(el.resultScreen);
     animateMoneyGain(earnedThisRound, balanceBefore, balanceAfter);
+  }
+
+  // 復習はいろいろなモードが混ざるので、きろく・おかね・パラメータは増やさない
+  // （もういちど同じ問題を出しなおしているだけで、新しい記録ではないため）。
+  function endReviewGame() {
+    const { emoji, title, detail } = getResultMessage(state.correct, state.total);
+    el.resultEmoji.textContent = emoji;
+    el.resultTitle.textContent = title;
+    el.resultDetail.textContent = detail;
+    el.resultTime.textContent = '';
+    el.resultParam.classList.add('hidden');
+    el.resultMoneySection.classList.add('hidden');
+    el.retryBtn.classList.add('hidden');
+    renderMistakes();
+    showScreen(el.resultScreen);
   }
 
   // けっか画面の六角形：前の形を点線でのこして、こんかい伸びたところをアニメーションで見せる
@@ -3100,6 +3249,34 @@
     el.progressCount.textContent = '';
     el.gameStartLabel.textContent = `${modeLabel(key)}　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.toggle('hidden', MODE_KIND[key] !== 'number');
+    el.gameStart.classList.remove('hidden');
+    el.problem.classList.add('hidden');
+    el.clockFace.classList.add('hidden');
+    el.choices.classList.add('hidden');
+    el.coinArea.classList.add('hidden');
+    el.clocksetArea.classList.add('hidden');
+    el.timerClock.classList.add('hidden');
+    showScreen(el.gameScreen);
+  }
+
+  // ---------- 復習（マイページの「🔁 復習する」。きょうまちがえた問題を、モードを問わず全部出しなおす） ----------
+  function startReview() {
+    const items = todaysMistakes();
+    if (items.length === 0) return;
+    stopTimerClock();
+    consumeTodaysMistakes(items); // 出しなおした以上、このぶんはいったん消費ずみにする
+    state.key = 'review';
+    // q自体はどのモードの形（{a,b,op}や{hour,minute}など）でも、元のモードキーを__srcKeyに持たせておく
+    state.queue = shuffle(items.map(m => Object.assign({}, m.question, { __srcKey: m.modeKey })));
+    state.total = state.queue.length;
+    state.qIndex = 0;
+    state.correct = 0;
+    state.paramPoints = 0;
+    state.mistakes = [];
+    el.progressFill.style.width = '0%';
+    el.progressCount.textContent = '';
+    el.gameStartLabel.textContent = `🔁 復習　ぜんぶで${state.total}もん`;
+    el.battleStartBtn.classList.add('hidden');
     el.gameStart.classList.remove('hidden');
     el.problem.classList.add('hidden');
     el.clockFace.classList.add('hidden');
@@ -3275,16 +3452,50 @@
     });
   });
 
-  // ホーム画面に出すモードボタンを「いまえらんでいる学年」ぶんだけにする
+  // ホーム画面に出すモードボタンを「いまえらんでいる学年」「いまえらんでいるきょうか」ぶんだけにする
   let selectedHomeGrade = 1;
+  let selectedHomeGenre = 'math';
+
+  // その学年に、そのきょうかのモードが1つでもあるか
+  function gradeHasGenre(grade, genre) {
+    const keys = GRADE_STATUS_KEYS[grade] || [];
+    return keys.some(key => MODE_GENRE[key] === genre);
+  }
+
+  function renderHomeGenreTabs() {
+    el.homeGenreTabs.innerHTML = GENRE_ORDER.map(genre => {
+      const hasContent = gradeHasGenre(selectedHomeGrade, genre);
+      const isActive = genre === selectedHomeGenre;
+      return `
+        <button class="grade-tab-btn ${isActive ? 'active' : ''} ${hasContent ? '' : 'disabled'}"
+          data-genre="${genre}" ${hasContent ? '' : 'disabled'}>
+          ${GENRE_LABELS[genre]}${hasContent ? '' : '（じゅんびちゅう）'}
+        </button>
+      `;
+    }).join('');
+  }
 
   function applyHomeGradeFilter() {
-    const allowed = GRADE_STATUS_KEYS[selectedHomeGrade] || GRADE_STATUS_KEYS[1];
+    // いまのきょうかタブに、いまの学年のモードが無いときは、ある方のきょうかに自動できりかえる
+    if (!gradeHasGenre(selectedHomeGrade, selectedHomeGenre)) {
+      const fallback = GENRE_ORDER.find(g => gradeHasGenre(selectedHomeGrade, g));
+      if (fallback) selectedHomeGenre = fallback;
+    }
+    renderHomeGenreTabs();
+    const allowed = (GRADE_STATUS_KEYS[selectedHomeGrade] || GRADE_STATUS_KEYS[1])
+      .filter(key => MODE_GENRE[key] === selectedHomeGenre);
     document.querySelectorAll('.mode-btn').forEach(btn => {
       btn.style.display = allowed.includes(btn.dataset.key) ? '' : 'none';
     });
     applyHomeLearnFilter();
   }
+
+  el.homeGenreTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('.grade-tab-btn');
+    if (!btn || btn.disabled) return;
+    selectedHomeGenre = btn.dataset.genre;
+    applyHomeGradeFilter();
+  });
 
   // 「がくしゅう」はその学年のぶんだけ出す。1つも無い学年では見出しごとかくす。
   function applyHomeLearnFilter() {
@@ -3352,6 +3563,12 @@
     ensureAudio();
     gameFromDailyGoal = true;
     startGame(row.dataset.key);
+  });
+
+  el.reviewLinkBtn.addEventListener('click', () => {
+    ensureAudio();
+    gameFromDailyGoal = true; // ときおわったらマイページにもどる（もくひょうのときと同じあつかい）
+    startReview();
   });
 
   el.shopLinkBtn.addEventListener('click', () => {
