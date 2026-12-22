@@ -748,7 +748,7 @@
     return target;
   }
 
-  // ---------- ことば（じょし・はんたいことば・なかまはずれ・カタカナ・ようすのことば） ----------
+  // ---------- ことば（じょし・はんたいことば・なかまはずれ・カタカナ・ようすのことば・よみかた） ----------
   const KOTOBA_ROUND_LENGTH = 10;
   // 学年ごとのことばデータ。2年生ぶんを作ったら kotoba2 をここに足す。
   const KOTOBA_DATASETS = {
@@ -2454,6 +2454,13 @@
   let manabuKukuDan = 2; // だん（かける数）
   let manabuKukuStep = 1; // いくつぶんか（1〜9）
 
+  // 九九のとなえかた（js/kuku-data.js の表をひく）。表にない組み合わせのときは空文字を返して、
+  // 読み方の行ごと出さないようにする（「undefined」と表示されるのをふせぐ）。
+  function kukuYomi(dan, step) {
+    if (typeof KUKU_YOMI === 'undefined') return '';
+    return (KUKU_YOMI[dan] && KUKU_YOMI[dan][step]) || '';
+  }
+
   function renderManabuDanGrid() {
     el.manabuDanGrid.innerHTML = Array.from({ length: 9 }, (_, i) => i + 1).map(dan => `
       <button class="manabu-dan-btn ${dan === manabuKukuDan ? 'active' : ''}" data-dan="${dan}">${dan}</button>
@@ -2490,9 +2497,11 @@
     }).join('');
 
     const sumParts = Array.from({ length: step }, () => dan).join(' ＋ ');
+    const yomi = kukuYomi(dan, step);
     el.manabuEquation.innerHTML = `
       <div class="manabu-sum">${sumParts} ＝ <span class="manabu-total-sum">${total}</span></div>
       <div class="manabu-formula">${dan} × ${step} = <span class="manabu-total">${prevTotal}</span></div>
+      ${yomi ? `<div class="manabu-yomi">🗣 ${yomi}</div>` : ''}
     `;
     animateManabuTotal(el.manabuEquation.querySelector('.manabu-total'), prevTotal, total);
   }

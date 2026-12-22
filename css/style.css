@@ -1197,6 +1197,19 @@ html, body {
 }
 .manabu-formula.bump .manabu-total { transform: scale(1.4); }
 
+/* 九九の「となえかた」。式の下に、声に出して読む言い方を出す（例：にさんが　ろく） */
+.manabu-yomi {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fff3e0;
+  color: #ef6c00;
+  font-size: 1.05rem;
+  font-weight: bold;
+  line-height: 1.4;
+}
+
 .manabu-nav {
   display: flex;
   align-items: center;
