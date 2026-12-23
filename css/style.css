@@ -21,7 +21,7 @@ html, body {
   /* iOSのダブルタップ拡大（連打で画面が拡大される）を無効化する */
   touch-action: manipulation;
   -webkit-text-size-adjust: 100%;
-  font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic", "Meiryo", -apple-system, sans-serif;
+  font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic", "Meiryo", -apple-system, sans-serif;
   color: var(--text);
   background: linear-gradient(160deg, var(--bg-top), var(--bg-bottom));
   overscroll-behavior: none;
@@ -168,6 +168,66 @@ html, body {
   padding: 16px;
   box-shadow: 0 2px 0 rgba(0,0,0,0.06);
 }
+/* ---------- よみとり（本文を読んで4択でこたえる） ---------- */
+#problem.dokkai {
+  text-align: left;
+  font-size: 1rem;
+  font-weight: normal;
+  letter-spacing: normal;
+  margin: 6px 0 14px;
+}
+.dokkai-head {
+  font-size: 1.05rem;
+  font-weight: bold;
+  color: #ad1457;
+  margin-bottom: 6px;
+}
+.dokkai-type {
+  display: inline-block;
+  background: #fce4ec;
+  color: #ad1457;
+  font-size: 0.7rem;
+  font-weight: bold;
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin-right: 8px;
+  vertical-align: 2px;
+}
+/* 本文。ながい お題でも 画面が うまらないよう、ここだけ スクロールさせる */
+.dokkai-text {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: 0 2px 0 rgba(0,0,0,0.06);
+  max-height: 34vh;
+  overflow-y: auto;
+  font-size: clamp(0.95rem, 4vw, 1.15rem);
+  line-height: 1.8;
+}
+.dokkai-text p { margin: 0 0 6px; }
+.dokkai-text p:last-child { margin-bottom: 0; }
+/* といかけ。本文と見分けが つくように 左に 太い せんを 引く */
+.dokkai-q {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-left: 6px solid #ec407a;
+  background: #fff5f8;
+  border-radius: 0 10px 10px 0;
+  font-size: clamp(1rem, 4.2vw, 1.2rem);
+  font-weight: bold;
+  line-height: 1.6;
+}
+/* せんたくしが 文に なるので、2れつではなく 1れつで 左ぞろえにする */
+.choices-grid.dokkai { grid-template-columns: 1fr; gap: 10px; }
+.choices-grid.dokkai .choice-btn {
+  font-size: clamp(0.95rem, 4vw, 1.15rem);
+  font-weight: normal;
+  text-align: left;
+  line-height: 1.5;
+  padding: 12px 14px;
+  border-radius: 14px;
+}
+
 .kanji-blank {
   display: inline-block;
   background: #fff3e0;
@@ -1357,6 +1417,89 @@ html, body {
 .hissan-board-quiz .hissan-sign { font-size: 1.9rem; }
 .hissan-board-quiz .hissan-ans { color: #bbb; }
 
+/* ---------- とけいをまなぼう ---------- */
+/* ステップで説明の行数がかわっても画面の高さがぶれないよう、ステージの高さを先に確保しておく */
+.tokei-stage { min-height: 430px; }
+.tokei-question {
+  font-size: 1.05rem;
+  font-weight: bold;
+  color: #5c6bc0;
+  min-height: 26px;
+  margin-bottom: 4px;
+}
+.tokei-face {
+  width: 232px;
+  max-width: 78vw;
+  margin: 0 auto;
+}
+.tokei-face svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* 文字ばん */
+.tokei-tick { stroke: #c5c5c5; stroke-width: 1.2; stroke-linecap: round; }
+.tokei-tick.five { stroke: #666; stroke-width: 2.4; }
+.tokei-num { font-size: 20px; font-weight: bold; fill: #333; }
+/* 分の数字（0・5・10…）は、その話題のときだけ出す */
+.tokei-min-num { font-size: 12px; font-weight: bold; fill: #ff8f00; opacity: 0; }
+.tokei-face.show-min-nums .tokei-min-num { opacity: 1; }
+/* いま見ているすうじを大きく光らせる */
+.tokei-num.on, .tokei-min-num.on {
+  fill: #e53935;
+  animation: tokei-num-pop 0.45s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes tokei-num-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.7); }
+  100% { transform: scale(1.25); }
+}
+/* かぞえた1ぷんの目もりを、じゅんばんに1つずつ光らせる */
+.tokei-tick.counted {
+  stroke: #e53935;
+  stroke-width: 3;
+  animation: tokei-tick-count 0.5s ease backwards;
+}
+@keyframes tokei-tick-count {
+  0% { stroke: #c5c5c5; stroke-width: 1.2; }
+  60% { stroke: #ff5252; stroke-width: 4.5; }
+  100% { stroke: #e53935; stroke-width: 3; }
+}
+
+/* 針。いま見てほしいほうの針を太く・色つきにする */
+.tokei-hour-hand { stroke: #333; stroke-width: 9; stroke-linecap: round; }
+.tokei-minute-hand { stroke: #333; stroke-width: 5; stroke-linecap: round; }
+.tokei-face.focus-hour .tokei-hour-hand { stroke: #e53935; stroke-width: 11; }
+.tokei-face.focus-hour .tokei-minute-hand { stroke: #c7c7c7; }
+.tokei-face.focus-minute .tokei-minute-hand { stroke: #1e88e5; stroke-width: 7; }
+.tokei-face.focus-minute .tokei-hour-hand { stroke: #aaa; }
+
+/* よみかた（こたえ） */
+.tokei-readout {
+  font-size: 1.7rem;
+  font-weight: bold;
+  color: #5c6bc0;
+  min-height: 40px;
+  margin: 6px 0 2px;
+}
+.tokei-readout.thinking { color: #bbb; }
+.tokei-readout.pop { animation: tokei-readout-pop 0.4s ease; }
+@keyframes tokei-readout-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  65% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.tokei-explain {
+  min-height: 76px;
+  background: #f5f5f5;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: #555;
+  text-align: left;
+}
+.tokei-explain b { color: #ef6c00; font-size: 1.05em; }
+
 /* ---------- そうび ---------- */
 .equipment-card {
   display: flex;
@@ -1763,4 +1906,311 @@ body.battle-active #app {
   0%   { filter: drop-shadow(0 0 0 rgba(255,179,0,0)); }
   40%  { filter: drop-shadow(0 0 10px rgba(255,179,0,0.95)); }
   100% { filter: drop-shadow(0 0 0 rgba(255,179,0,0)); }
+}
+
+/* ============================================================
+   ホーム（ぼうけんの きょてん）と 結果画面の クエスト表示
+   ------------------------------------------------------------
+   とっくんの 絵が ボクセル（立方体）なので、UIも 同じ 世界に そろえる。
+   ・影は ぼかさない（ハードシャドウ）＝ ブロックの だんさ
+   ・角丸は 4px まで ＝ 四角い 世界
+   ・数字と 見出しは ドット字、本文は 丸ゴシック（子どもが 読む ため）
+   ============================================================ */
+:root {
+  --q-panel:   #fff8e8;
+  --q-panel-2: #f3e5c8;
+  --q-edge:    #8a6243;
+  --q-edge-d:  #5a3e2b;
+  --q-ink:     #3a2b20;
+  --q-ink-s:   #85705e;
+  --q-meadow:  #79b33c;
+  --q-gold:    #f2b01e;
+  --q-ember:   #dd5b2e;
+  --q-shadow:  rgba(90, 62, 43, 0.35);
+}
+
+.dot {
+  font-family: "DotGothic16", "Courier New", monospace;
+  font-weight: 400;
+}
+
+/* 木わくの ウィンドウ */
+.quest-window {
+  background: var(--q-panel);
+  border: 3px solid var(--q-edge);
+  border-radius: 4px;
+  box-shadow: 0 4px 0 var(--q-edge-d), 0 4px 0 2px var(--q-shadow);
+  color: var(--q-ink);
+}
+
+/* ---------- 1. きょてんパネル ---------- */
+.hero-panel {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 12px;
+  padding: 11px;
+  margin-bottom: 12px;
+}
+.hero-avatar {
+  position: relative;
+  border: 3px solid var(--q-edge-d);
+  border-radius: 4px;
+  overflow: hidden;
+  line-height: 0;
+  background: #cbebff;
+}
+.hero-avatar img { width: 100%; display: block; }
+.hero-lv {
+  position: absolute; left: 0; bottom: 0;
+  background: var(--q-edge-d); color: #ffe9c7;
+  font-size: 0.72rem; padding: 1px 6px 2px;
+  border-top-right-radius: 4px;
+}
+.hero-main { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.hero-name { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+.hero-name b { font-size: 1.25rem; font-weight: 900; }
+.hero-rank {
+  font-size: 0.75rem; font-weight: 700; white-space: nowrap;
+  background: var(--q-gold); color: #452f06;
+  border-radius: 999px; padding: 2px 9px;
+}
+.hero-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.hero-slot {
+  background: var(--q-panel-2); border: 2px solid var(--q-edge);
+  border-radius: 3px; padding: 4px 1px 3px; text-align: center; line-height: 1.15;
+}
+.hero-slot .ico { display: block; font-size: 0.95rem; }
+.hero-slot .nm { display: block; font-size: 0.55rem; color: var(--q-ink-s); margin-top: 1px; }
+.hero-slot.empty { border-style: dashed; border-color: #d9c6a6; }
+.hero-slot.empty .ico { opacity: 0.3; }
+.hero-xp { display: flex; align-items: center; gap: 7px; font-size: 0.68rem; color: var(--q-ink-s); }
+.xp-bar {
+  flex: 1; height: 13px; background: var(--q-panel-2);
+  border: 2px solid var(--q-edge-d); border-radius: 3px; overflow: hidden;
+}
+.xp-fill {
+  display: block; height: 100%;
+  background: repeating-linear-gradient(90deg, var(--q-meadow) 0 7px, #8fc74d 7px 9px);
+}
+.hero-purse { display: flex; gap: 8px; }
+.purse-chip {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--q-panel-2); border: 2px solid var(--q-edge);
+  border-radius: 3px; padding: 2px 9px 3px; font-size: 0.85rem;
+}
+.purse-chip b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+
+/* ---------- 2. きょうの クエスト ---------- */
+.today-panel {
+  display: flex; flex-direction: column; gap: 7px;
+  width: 100%; padding: 10px 12px 11px; margin-bottom: 12px;
+  font-family: inherit; cursor: pointer; text-align: left;
+  transition: transform 0.06s steps(2), box-shadow 0.06s steps(2);
+}
+.today-panel:active { transform: translateY(4px); box-shadow: 0 0 0 var(--q-edge-d); }
+.today-panel.all-done { border-color: var(--q-gold); }
+.today-head { display: flex; align-items: center; justify-content: space-between; }
+.today-title { font-size: 0.95rem; font-weight: 900; }
+.today-count { font-size: 1rem; color: var(--q-ember); }
+.today-panel .pips { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.today-panel .pip {
+  height: 13px; border: 2px solid var(--q-edge-d);
+  border-radius: 2px; background: var(--q-panel-2);
+}
+.today-panel .pip.on { background: var(--q-ember); }
+.today-clear { font-size: 0.8rem; color: #8a6a00; font-weight: 700; }
+
+/* ---------- 3. エリア見出し ---------- */
+.area-label {
+  margin: 0 0 8px; font-size: 1rem; font-weight: 900;
+  color: var(--q-ink); letter-spacing: 0.02em;
+}
+
+/* ---------- 4. クエストカード ---------- */
+.quest-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.quest-card {
+  display: grid; grid-template-columns: 50px 1fr auto; gap: 10px; align-items: center;
+  width: 100%; padding: 9px 10px; text-align: left; cursor: pointer;
+  font-family: inherit; color: var(--q-ink);
+  background: var(--q-panel); border: 3px solid var(--q-edge); border-radius: 4px;
+  box-shadow: 0 4px 0 var(--q-edge-d), 0 4px 0 2px var(--q-shadow);
+  transition: transform 0.06s steps(2), box-shadow 0.06s steps(2);
+}
+.quest-card:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--q-edge-d), 0 0 0 2px var(--q-shadow);
+}
+.quest-card.is-today { border-color: var(--q-ember); }
+.quest-card.is-master { border-color: var(--q-gold); }
+.q-icon {
+  width: 50px; height: 50px; display: grid; place-items: center; font-size: 1.6rem;
+  background: var(--qc, var(--q-panel-2));
+  border: 2px solid var(--q-edge-d); border-radius: 3px;
+}
+.q-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.q-name { font-size: 1.02rem; font-weight: 900; }
+.q-sub { font-size: 0.68rem; color: var(--q-ink-s); }
+.q-lv { display: flex; align-items: center; gap: 5px; margin-top: 1px; }
+.q-lv-num { font-size: 0.7rem; color: var(--q-ink-s); }
+.q-blocks { display: flex; gap: 2px; }
+.q-blocks i {
+  width: 7px; height: 11px; display: block;
+  border: 1px solid var(--q-edge-d); border-radius: 1px; background: var(--q-panel-2);
+}
+.q-blocks i.on { background: var(--q-meadow); }
+.q-blocks i.max { background: var(--q-gold); }
+.q-record { font-size: 0.62rem; color: var(--q-ink-s); }
+.q-go {
+  font-size: 0.75rem; font-weight: 700; white-space: nowrap; text-align: center;
+  background: var(--q-meadow); color: #11300a;
+  border: 2px solid var(--q-edge-d); border-radius: 3px; padding: 7px 8px 8px;
+}
+.quest-card.is-today .q-go { background: var(--q-ember); color: #fff1ec; }
+.quest-card.is-master .q-go { background: var(--q-gold); color: #452f06; }
+.q-tag {
+  display: inline-block; font-size: 0.58rem; letter-spacing: 0.06em;
+  background: var(--q-ember); color: #fff3ee;
+  padding: 1px 6px; border-radius: 2px; margin-right: 5px; vertical-align: 2px;
+}
+.q-tag.master { background: var(--q-gold); color: #452f06; }
+
+/* ---------- 5. 下の どうせん ---------- */
+.home-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.home-link-btn {
+  font-family: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+  color: var(--q-ink); background: var(--q-panel);
+  border: 3px solid var(--q-edge); border-radius: 4px;
+  box-shadow: 0 4px 0 var(--q-edge-d); padding: 11px 6px 12px; text-align: center;
+  transition: transform 0.06s steps(2), box-shadow 0.06s steps(2);
+}
+.home-link-btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--q-edge-d); }
+.home-link-btn .ico { display: block; font-size: 1.3rem; margin-bottom: 2px; }
+
+/* ---------- 6. 結果画面の「クエストクリア！」の帯 ---------- */
+/* 高さを きめうちに して、下の「もう一回！」ボタンの いちが 毎回 ずれないようにする */
+.result-quest {
+  min-height: 62px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: var(--q-panel); border: 3px solid var(--q-edge); border-radius: 4px;
+  box-shadow: 0 4px 0 var(--q-edge-d);
+  color: var(--q-ink); margin-bottom: 10px; padding: 7px 10px;
+}
+.result-quest.perfect { border-color: var(--q-gold); background: #fff4d6; }
+.rq-banner { font-size: 1.05rem; letter-spacing: 0.08em; color: var(--q-ember); }
+.result-quest.perfect .rq-banner { color: #a86a00; }
+.rq-name { font-size: 0.9rem; font-weight: 900; }
+
+@media (prefers-reduced-motion: reduce) {
+  .today-panel, .quest-card, .home-link-btn { transition: none; }
+}
+
+/* ============================================================
+   マイページ（ぼうけんしゃカード）
+   ホームと おなじ 木わく・ハードシャドウ・ドット字で そろえる。
+   ============================================================ */
+
+/* 学年（エリア）タブ：ホームの きょうかタブと 同じ 形にする */
+.avatar-grade-tabs {
+  display: flex; gap: 8px; margin-bottom: 12px;
+}
+.avatar-grade-tab-btn {
+  flex: 1; font-family: inherit; font-weight: 700; font-size: 0.85rem;
+  padding: 9px 2px 10px; cursor: pointer; color: var(--q-ink);
+  background: var(--q-panel-2); border: 3px solid var(--q-edge);
+  border-radius: 4px; box-shadow: 0 3px 0 var(--q-edge-d);
+  transition: transform 0.06s steps(2), box-shadow 0.06s steps(2);
+}
+.avatar-grade-tab-btn.active { background: var(--q-gold); color: #452f06; }
+.avatar-grade-tab-btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--q-edge-d); }
+
+/* ぼうけんしゃカード */
+.adv-card { padding: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+.adv-top { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: start; }
+.adv-card .avatar-icon-wrap {
+  width: 96px; height: 96px; margin: 0; padding: 0;
+  border: 3px solid var(--q-edge-d); border-radius: 4px;
+  overflow: hidden; background: #cbebff; cursor: pointer; line-height: 0;
+}
+.adv-card .avatar-icon { width: 100%; height: 100%; display: block; object-fit: cover; }
+.adv-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.adv-name { font-size: 1.3rem; font-weight: 900; color: var(--q-ink); }
+.adv-card .avatar-rank {
+  font-size: 0.78rem; font-weight: 700; color: #452f06;
+  background: var(--q-gold); border-radius: 999px;
+  padding: 3px 10px; align-self: flex-start;
+}
+.adv-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.adv-purse { display: flex; align-items: center; gap: 8px; }
+.adv-purse .purse-chip { font-size: 0.9rem; }
+.adv-purse .shop-link-btn { margin: 0 0 0 auto; }
+
+/* ぼうけんに でる */
+.go-adventure-btn {
+  width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-family: inherit; cursor: pointer; color: #11300a;
+  background: var(--q-meadow); border: 3px solid var(--q-edge-d); border-radius: 4px;
+  box-shadow: 0 5px 0 #4a7320, 0 5px 0 2px var(--q-shadow);
+  padding: 13px 10px 15px; margin-bottom: 18px;
+  transition: transform 0.06s steps(2), box-shadow 0.06s steps(2);
+}
+.go-adventure-btn:active { transform: translateY(5px); box-shadow: 0 0 0 #4a7320, 0 0 0 2px var(--q-shadow); }
+.go-adv-label { font-size: 1.15rem; letter-spacing: 0.1em; }
+.go-adv-area { font-size: 0.95rem; font-weight: 900; }
+
+/* ぼうけんの どうぐ */
+.tool-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+.tool-btn {
+  font-family: inherit; font-weight: 700; font-size: 0.72rem; cursor: pointer;
+  color: var(--q-ink); background: var(--q-panel);
+  border: 3px solid var(--q-edge); border-radius: 4px;
+  box-shadow: 0 4px 0 var(--q-edge-d); padding: 9px 3px 10px; line-height: 1.3;
+  transition: transform 0.06s steps(2), box-shadow 0.06s steps(2);
+}
+.tool-btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--q-edge-d); }
+.tool-btn .ico { display: block; font-size: 1.25rem; margin-bottom: 3px; }
+
+/* のうりょく（六角形）も 木わくに */
+.quest-window.param-card { padding: 12px; margin-bottom: 18px; }
+
+/* きょうの クエスト（もくひょう） */
+.daily-task-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+.daily-task-row {
+  display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center;
+  background: var(--q-panel); border: 3px solid var(--q-edge); border-radius: 4px;
+  box-shadow: 0 3px 0 var(--q-edge-d); padding: 7px 9px 8px;
+  color: var(--q-ink); cursor: pointer;
+  transition: transform 0.06s steps(2), box-shadow 0.06s steps(2);
+}
+.daily-task-row:active { transform: translateY(3px); box-shadow: 0 0 0 var(--q-edge-d); }
+.daily-task-row.done { border-color: var(--q-gold); background: #fff4d6; color: var(--q-ink); }
+.daily-task-check { font-size: 1.05rem; line-height: 1; }
+.daily-task-label { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.dt-name { font-size: 0.92rem; font-weight: 900; }
+.dt-sub { font-size: 0.62rem; font-weight: 500; color: var(--q-ink-s); }
+.daily-task-go {
+  font-size: 0.68rem; font-weight: 700; white-space: nowrap;
+  background: var(--q-meadow); color: #11300a;
+  border: 2px solid var(--q-edge-d); border-radius: 3px; padding: 5px 7px 6px;
+}
+.daily-task-row.done .daily-task-go { background: var(--q-gold); color: #452f06; }
+.daily-done-msg {
+  text-align: center; font-weight: 700; color: #8a6a00;
+  background: #fff4d6; border: 3px solid var(--q-gold); border-radius: 4px;
+  padding: 9px; margin: 0 0 12px;
+}
+
+/* ふくしゅうの まき */
+.review-link-btn {
+  width: 100%; font-family: inherit; font-weight: 900; font-size: 1rem; cursor: pointer;
+  color: #fff1ec; background: var(--q-ember);
+  border: 3px solid var(--q-edge-d); border-radius: 4px;
+  box-shadow: 0 5px 0 #a33a18; padding: 13px 10px 15px; margin-bottom: 10px;
+  transition: transform 0.06s steps(2), box-shadow 0.06s steps(2);
+}
+.review-link-btn:active { transform: translateY(5px); box-shadow: 0 0 0 #a33a18; }
+.review-link-btn.hidden { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-grade-tab-btn, .go-adventure-btn, .tool-btn,
+  .daily-task-row, .review-link-btn { transition: none; }
 }

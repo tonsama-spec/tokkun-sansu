@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#4FC3F7">
 <title>とっくん算数</title>
-<link rel="stylesheet" href="css/style.css?v=202612222358">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css?v=202612231422">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -24,206 +27,35 @@
   </section>
 
   <!-- ホーム画面（1ねんせいメニュー） -->
+  <!-- ホーム画面（ぼうけんの きょてん） -->
+  <!-- モードの ボタンは script.js が #quest-list に 出す。HTMLに 書かない。 -->
   <section id="home-screen" class="screen">
-    <button id="records-link-btn" class="records-link-btn home-top-link-btn">📖 マイページ</button>
+    <!-- 1. きょてんパネル：とっくんの すがた・ランク・そうび・もちがね -->
+    <div id="home-hero" class="quest-window hero-panel"></div>
 
+    <!-- 2. きょうの クエスト（もくひょうの たっせい ぐあい） -->
+    <button id="home-today" class="quest-window today-panel" type="button"></button>
+
+    <!-- 3. エリア（学年）と きょうか の きりかえ -->
+    <h3 id="home-area-label" class="area-label"></h3>
+    <div id="home-genre-tabs" class="grade-tab-bar"></div>
+
+    <!-- 4. クエスト（もんだいモード） -->
+    <div id="quest-list" class="quest-list"></div>
+
+    <!-- 5. がくしゅう（まなびの やかた） -->
     <div id="home-learn-section" class="home-learn-section hidden">
-      <h3 class="section-heading">📚 がくしゅう</h3>
+      <h3 class="section-heading">🏫 まなびの　やかた</h3>
       <button id="manabu-kuku-link-btn" class="records-link-btn" data-learn-key="kuku">🔢 九九を　まなぼう</button>
       <button id="manabu-hissan-link-btn" class="records-link-btn" data-learn-key="hissan">✏️ ひっ算を　まなぼう</button>
+      <button id="manabu-tokei-link-btn" class="records-link-btn" data-learn-key="tokei">🕐 とけいを　まなぼう</button>
     </div>
 
-    <h3 class="section-heading">🧮 もんだい</h3>
-    <div id="home-genre-tabs" class="grade-tab-bar"></div>
-    <div class="mode-grid">
-      <button class="mode-btn" data-key="add10" style="--c1:#4FC3F7;--c2:#29B6F6">
-        <span class="mode-emoji">➕</span>
-        <span class="mode-text">
-          <span class="mode-title">たしざん</span>
-          <span class="mode-sub">10までの　かず</span>
-        </span>
-        <span class="mode-fastest" data-mode-key="add10">さいそく: -</span>
-      </button>
-      <button class="mode-btn" data-key="add20" style="--c1:#4DD0E1;--c2:#26C6DA">
-        <span class="mode-emoji">➕</span>
-        <span class="mode-text">
-          <span class="mode-title">たしざん</span>
-          <span class="mode-sub">20までの　かず</span>
-        </span>
-        <span class="mode-fastest" data-mode-key="add20">さいそく: -</span>
-      </button>
-      <button class="mode-btn" data-key="sub10" style="--c1:#FFB74D;--c2:#FFA726">
-        <span class="mode-emoji">➖</span>
-        <span class="mode-text">
-          <span class="mode-title">ひきざん</span>
-          <span class="mode-sub">10までの　かず</span>
-        </span>
-        <span class="mode-fastest" data-mode-key="sub10">さいそく: -</span>
-      </button>
-      <button class="mode-btn" data-key="sub20" style="--c1:#FF8A65;--c2:#FF7043">
-        <span class="mode-emoji">➖</span>
-        <span class="mode-text">
-          <span class="mode-title">ひきざん</span>
-          <span class="mode-sub">20までの　かず</span>
-        </span>
-        <span class="mode-fastest" data-mode-key="sub20">さいそく: -</span>
-      </button>
-      <button class="mode-btn" data-key="word10" style="--c1:#AB47BC;--c2:#8E24AA">
-        <span class="mode-emoji">📝</span>
-        <span class="mode-text">
-          <span class="mode-title">ぶんしょうもんだい</span>
-          <span class="mode-sub">10までの　かず</span>
-        </span>
-        <span class="mode-score" data-mode-key="word10">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="word20" style="--c1:#7E57C2;--c2:#5E35B1">
-        <span class="mode-emoji">📝</span>
-        <span class="mode-text">
-          <span class="mode-title">ぶんしょうもんだい</span>
-          <span class="mode-sub">20までの　かず</span>
-        </span>
-        <span class="mode-score" data-mode-key="word20">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="clock1" style="--c1:#26A69A;--c2:#00897B">
-        <span class="mode-emoji">🕐</span>
-        <span class="mode-text">
-          <span class="mode-title">とけい１</span>
-          <span class="mode-sub">いま　なんじ？</span>
-        </span>
-        <span class="mode-score" data-mode-key="clock1">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="clock2" style="--c1:#00897B;--c2:#00695C">
-        <span class="mode-emoji">🕐</span>
-        <span class="mode-text">
-          <span class="mode-title">とけい２</span>
-          <span class="mode-sub">なんぷんご　は　なんじ？</span>
-        </span>
-        <span class="mode-score" data-mode-key="clock2">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="clock3" style="--c1:#00695C;--c2:#004D40">
-        <span class="mode-emoji">🕐</span>
-        <span class="mode-text">
-          <span class="mode-title">とけい３</span>
-          <span class="mode-sub">なんじなんぷんに　あわせよう</span>
-        </span>
-        <span class="mode-score" data-mode-key="clock3">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="kanji1" style="--c1:#A1887F;--c2:#795548">
-        <span class="mode-emoji">📘</span>
-        <span class="mode-text">
-          <span class="mode-title">かんじ１</span>
-          <span class="mode-sub">１ねんせいの　かんじ</span>
-        </span>
-        <span class="mode-score" data-mode-key="kanji1">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="kanjiWord1" style="--c1:#66BB6A;--c2:#43A047">
-        <span class="mode-emoji">📖</span>
-        <span class="mode-text">
-          <span class="mode-title">かんじ２</span>
-          <span class="mode-sub">じゅくごの　よみかたを　えらぼう</span>
-        </span>
-        <span class="mode-score" data-mode-key="kanjiWord1">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="coin1" style="--c1:#FFD54F;--c2:#FFC107">
-        <span class="mode-emoji">🪙</span>
-        <span class="mode-text">
-          <span class="mode-title">おかね</span>
-          <span class="mode-sub">こうかで　きんがくを　つくろう</span>
-        </span>
-        <span class="mode-score" data-mode-key="coin1">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="kotoba1" style="--c1:#F06292;--c2:#EC407A">
-        <span class="mode-emoji">💬</span>
-        <span class="mode-text">
-          <span class="mode-title">ことば</span>
-          <span class="mode-sub">じょし・はんたいことば</span>
-        </span>
-        <span class="mode-score" data-mode-key="kotoba1">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="kuku2" style="--c1:#7986CB;--c2:#5C6BC0">
-        <span class="mode-emoji">✖️</span>
-        <span class="mode-text">
-          <span class="mode-title">かけざん</span>
-          <span class="mode-sub">九九（1のだん〜9のだん）</span>
-        </span>
-        <span class="mode-fastest" data-mode-key="kuku2">さいそく: -</span>
-      </button>
-      <button class="mode-btn" data-key="hissan1" style="--c1:#42A5F5;--c2:#1E88E5">
-        <span class="mode-emoji">✏️</span>
-        <span class="mode-text">
-          <span class="mode-title">ひっ算１</span>
-          <span class="mode-sub">2けたの　たしざん</span>
-        </span>
-        <span class="mode-score" data-mode-key="hissan1">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="hissan2" style="--c1:#FFA726;--c2:#FB8C00">
-        <span class="mode-emoji">✏️</span>
-        <span class="mode-text">
-          <span class="mode-title">ひっ算２</span>
-          <span class="mode-sub">2けたの　ひきざん</span>
-        </span>
-        <span class="mode-score" data-mode-key="hissan2">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="clock4" style="--c1:#80CBC4;--c2:#4DB6AC">
-        <span class="mode-emoji">🕐</span>
-        <span class="mode-text">
-          <span class="mode-title">とけい１</span>
-          <span class="mode-sub">なんじなんぷん？（5ふん）</span>
-        </span>
-        <span class="mode-score" data-mode-key="clock4">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="clock5" style="--c1:#26A69A;--c2:#009688">
-        <span class="mode-emoji">🕐</span>
-        <span class="mode-text">
-          <span class="mode-title">とけい２</span>
-          <span class="mode-sub">なんじなんぷん？（1ぷん）</span>
-        </span>
-        <span class="mode-score" data-mode-key="clock5">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="clock6" style="--c1:#00897B;--c2:#00796B">
-        <span class="mode-emoji">🕐</span>
-        <span class="mode-text">
-          <span class="mode-title">とけい３</span>
-          <span class="mode-sub">なんぷんご・なんぷんまえ</span>
-        </span>
-        <span class="mode-score" data-mode-key="clock6">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="kanji2" style="--c1:#A1887F;--c2:#6D4C41">
-        <span class="mode-emoji">📗</span>
-        <span class="mode-text">
-          <span class="mode-title">かんじ１</span>
-          <span class="mode-sub">２ねんせいの　かんじ</span>
-        </span>
-        <span class="mode-score" data-mode-key="kanji2">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="kanjiWord2" style="--c1:#43A047;--c2:#2E7D32">
-        <span class="mode-emoji">📖</span>
-        <span class="mode-text">
-          <span class="mode-title">かんじ２</span>
-          <span class="mode-sub">じゅくごの　よみかたを　えらぼう</span>
-        </span>
-        <span class="mode-score" data-mode-key="kanjiWord2">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="kanji3" style="--c1:#8D6E63;--c2:#5D4037">
-        <span class="mode-emoji">📙</span>
-        <span class="mode-text">
-          <span class="mode-title">かんじ１</span>
-          <span class="mode-sub">３ねんせいの　かんじ</span>
-        </span>
-        <span class="mode-score" data-mode-key="kanji3">ベスト: -</span>
-      </button>
-      <button class="mode-btn" data-key="kanjiWord3" style="--c1:#2E7D32;--c2:#1B5E20">
-        <span class="mode-emoji">📖</span>
-        <span class="mode-text">
-          <span class="mode-title">かんじ２</span>
-          <span class="mode-sub">じゅくごの　よみかたを　えらぼう</span>
-        </span>
-        <span class="mode-score" data-mode-key="kanjiWord3">ベスト: -</span>
-      </button>
+    <!-- 6. 下の どうせん -->
+    <div class="home-links">
+      <button id="records-link-btn" class="home-link-btn"><span class="ico">📖</span>マイページ</button>
+      <button id="history-link-btn" class="home-link-btn"><span class="ico">📜</span>りれき</button>
     </div>
-
-    <h3 class="section-heading">📊 きろく</h3>
-    <button id="history-link-btn" class="records-link-btn">📜 りれきをみる</button>
   </section>
 
   <!-- りれき画面 -->
@@ -311,6 +143,27 @@
       <div id="hissan-explain" class="hissan-explain"></div>
     </div>
     <button id="hissan-next-problem-btn" class="records-link-btn">🎲 べつの　もんだい</button>
+  </section>
+
+  <!-- とけいをまなぼう -->
+  <!-- 「まえ／つぎ」は、針や目もりがうごく時計より“上”に置くこと（押しても位置がずれないように） -->
+  <section id="manabu-tokei-screen" class="screen">
+    <div class="records-header">
+      <button id="manabu-tokei-back-btn" class="icon-btn" aria-label="もどる">←</button>
+      <h2>🕐 とけいを　まなぼう</h2>
+    </div>
+    <div id="tokei-topic-grid" class="hissan-type-grid"></div>
+    <div class="manabu-nav">
+      <button id="tokei-prev-btn" class="manabu-nav-btn" aria-label="まえ">◀ まえ</button>
+      <div id="tokei-step-label" class="manabu-step-label">ステップ 1 / 4</div>
+      <button id="tokei-next-btn" class="manabu-nav-btn" aria-label="つぎ">つぎ ▶</button>
+    </div>
+    <div class="manabu-stage tokei-stage">
+      <div id="tokei-question" class="tokei-question"></div>
+      <div id="tokei-face" class="tokei-face"></div>
+      <div id="tokei-readout" class="tokei-readout"></div>
+      <div id="tokei-explain" class="tokei-explain"></div>
+    </div>
   </section>
 
   <!-- そうび -->
@@ -420,6 +273,7 @@
 
   <!-- 結果画面 -->
   <section id="result-screen" class="screen">
+    <div id="result-quest" class="result-quest"></div>
     <div id="result-emoji">🎉</div>
     <h2 id="result-title"></h2>
     <p id="result-detail"></p>
@@ -450,47 +304,58 @@
   </section>
 
   <!-- マイページ -->
+  <!-- マイページ（ぼうけんしゃカード） -->
   <section id="records-screen" class="screen">
     <div class="records-header">
       <h2>📖 マイページ</h2>
     </div>
 
-    <div class="profile-card">
-      <div class="avatar-top-row">
+    <!-- 学年（エリア）のきりかえ。カードの中みも、でかける先も これで きまる -->
+    <div class="avatar-grade-tabs" id="avatar-grade-tabs"></div>
+
+    <!-- ぼうけんしゃカード -->
+    <div class="quest-window adv-card">
+      <div class="adv-top">
         <div class="avatar-icon-wrap avatar-tier-1" id="avatar-icon-wrap" role="button" tabindex="0" aria-label="そうびをみる">
           <img class="avatar-icon" id="avatar-icon" src="assets/images/avatar/tier1.png" alt="とっくん">
         </div>
-        <button id="status-link-btn" class="status-icon-btn" aria-label="ステータスをみる">🎖</button>
-        <button id="zukan-link-btn" class="status-icon-btn zukan-icon-btn" aria-label="かんじずかんをみる">📖</button>
-        <button id="kanji-learn-link-btn" class="status-icon-btn kanji-learn-icon-btn" aria-label="ならったかんじをとうろくする">📝</button>
+        <div class="adv-info">
+          <div class="adv-name">とっくん</div>
+          <div class="avatar-rank" id="avatar-rank"></div>
+          <div class="adv-slots" id="adv-slots"></div>
+        </div>
       </div>
-      <div class="avatar-name">とっくん</div>
-      <div class="avatar-rank" id="avatar-rank"></div>
-      <div class="avatar-grade-tabs" id="avatar-grade-tabs"></div>
-      <div class="money-row">
-        <span class="money-label">💰 もちがね</span>
-        <span class="money-value" id="profile-money">¥0</span>
+      <div class="adv-purse">
+        <span class="purse-chip">💰 <b class="dot" id="profile-money">0</b>円</span>
+        <span class="purse-chip">🔥 <b class="dot" id="profile-streak">0</b>日</span>
+        <button id="shop-link-btn" class="shop-link-btn">🛍 つかう</button>
       </div>
-      <button id="shop-link-btn" class="shop-link-btn">🛍 つかう</button>
     </div>
 
-    <div class="grade-buttons">
-      <button id="grade1-btn" class="grade-btn">1ねんせい</button>
-      <button id="grade2-btn" class="grade-btn">2ねんせい</button>
-      <button id="grade3-btn" class="grade-btn">3ねんせい</button>
+    <!-- ぼうけんに でる -->
+    <button id="go-adventure-btn" class="go-adventure-btn"></button>
+
+    <!-- ぼうけんの どうぐ -->
+    <h3 class="section-heading">🎒 ぼうけんの　どうぐ</h3>
+    <div class="tool-row">
+      <button id="status-link-btn" class="tool-btn"><span class="ico">🎖</span>ステータス</button>
+      <button id="zukan-link-btn" class="tool-btn"><span class="ico">📖</span>かんじずかん</button>
+      <button id="kanji-learn-link-btn" class="tool-btn"><span class="ico">📝</span>ならったかんじ</button>
     </div>
 
-    <h3 class="section-heading">🔷 パラメータ</h3>
-    <div class="param-card">
+    <!-- のうりょく -->
+    <h3 class="section-heading">🔷 のうりょく</h3>
+    <div class="quest-window param-card">
       <div id="param-hexagon" class="param-hexagon"></div>
       <div id="param-breakdown" class="param-breakdown"></div>
     </div>
 
-    <h3 class="section-heading">📅 きょうのもくひょう</h3>
+    <!-- きょうのクエスト -->
+    <h3 class="section-heading">⚔️ きょうの　クエスト</h3>
     <div id="daily-task-list" class="daily-task-list"></div>
-    <p id="daily-done-msg" class="daily-done-msg hidden">👏 きょうのもくひょう　ぜんぶ　たっせい！えらい！</p>
+    <p id="daily-done-msg" class="daily-done-msg hidden">👏 きょうの　クエスト　ぜんぶ　たっせい！えらい！</p>
 
-    <button id="review-link-btn" class="records-link-btn review-link-btn hidden">🔁 復習する（<span id="review-count">0</span>もん）</button>
+    <button id="review-link-btn" class="review-link-btn hidden">🔁 ふくしゅうの　まき（<span id="review-count">0</span>もん）</button>
   </section>
 
   <!-- ショップ -->
@@ -518,15 +383,18 @@
 </div>
 <!-- ↓ ?v= の数字は「公開する.bat」が公開のたびに自動で書きかえる（手でさわらなくてよい）。
      古いキャッシュと新しいファイルが混ざって壊れるのをふせぐためのもの。 -->
-<script src="js/kanji-data.js?v=202612222358"></script>
-<script src="js/kanji-data-g2.js?v=202612222358"></script>
-<script src="js/kanji-data-g3.js?v=202612222358"></script>
-<script src="js/kanji-word-data.js?v=202612222358"></script>
-<script src="js/kanji-word-data-g2.js?v=202612222358"></script>
-<script src="js/kanji-word-data-g3.js?v=202612222358"></script>
-<script src="js/kotoba-data.js?v=202612222358"></script>
-<script src="js/kuku-data.js?v=202612222358"></script>
-<script src="js/hissan-data.js?v=202612222358"></script>
-<script src="js/script.js?v=202612222358"></script>
+<script src="js/kanji-data.js?v=202612231422"></script>
+<script src="js/kanji-data-g2.js?v=202612231422"></script>
+<script src="js/kanji-data-g3.js?v=202612231422"></script>
+<script src="js/kanji-word-data.js?v=202612231422"></script>
+<script src="js/kanji-word-data-g2.js?v=202612231422"></script>
+<script src="js/kanji-word-data-g3.js?v=202612231422"></script>
+<script src="js/kotoba-data.js?v=202612231422"></script>
+<script src="js/kotoba-data-g2.js?v=202612231422"></script>
+<script src="js/dokkai-data.js?v=202612231422"></script>
+<script src="js/dokkai-data-g2.js?v=202612231422"></script>
+<script src="js/kuku-data.js?v=202612231422"></script>
+<script src="js/hissan-data.js?v=202612231422"></script>
+<script src="js/script.js?v=202612231422"></script>
 </body>
 </html>
