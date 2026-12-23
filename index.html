@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="css/style.css?v=202612231422">
+<link rel="stylesheet" href="css/style.css?v=202612231652">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -30,20 +30,19 @@
   <!-- ホーム画面（ぼうけんの きょてん） -->
   <!-- モードの ボタンは script.js が #quest-list に 出す。HTMLに 書かない。 -->
   <section id="home-screen" class="screen">
-    <!-- 1. きょてんパネル：とっくんの すがた・ランク・そうび・もちがね -->
-    <div id="home-hero" class="quest-window hero-panel"></div>
-
-    <!-- 2. きょうの クエスト（もくひょうの たっせい ぐあい） -->
-    <button id="home-today" class="quest-window today-panel" type="button"></button>
-
-    <!-- 3. エリア（学年）と きょうか の きりかえ -->
-    <h3 id="home-area-label" class="area-label"></h3>
+    <!-- エリアの 見出しと「きょてんへ」。スクロールしても 上に ついてくる。 -->
+    <!-- ※ とっくんの じょうたい（ランクバー）と きょうのノルマは 拠点（マイページ）に 置いて ある。
+         ここに 出すと 拠点の 画面と 見わけが つかなく なるため。 -->
+    <div class="area-header">
+      <button id="home-base-btn" class="base-btn">🏕 きょてん</button>
+      <h3 id="home-area-label" class="area-label"></h3>
+    </div>
     <div id="home-genre-tabs" class="grade-tab-bar"></div>
 
-    <!-- 4. クエスト（もんだいモード） -->
+    <!-- クエスト（もんだいモード） -->
     <div id="quest-list" class="quest-list"></div>
 
-    <!-- 5. がくしゅう（まなびの やかた） -->
+    <!-- がくしゅう（まなびの やかた） -->
     <div id="home-learn-section" class="home-learn-section hidden">
       <h3 class="section-heading">🏫 まなびの　やかた</h3>
       <button id="manabu-kuku-link-btn" class="records-link-btn" data-learn-key="kuku">🔢 九九を　まなぼう</button>
@@ -51,10 +50,9 @@
       <button id="manabu-tokei-link-btn" class="records-link-btn" data-learn-key="tokei">🕐 とけいを　まなぼう</button>
     </div>
 
-    <!-- 6. 下の どうせん -->
-    <div class="home-links">
-      <button id="records-link-btn" class="home-link-btn"><span class="ico">📖</span>マイページ</button>
-      <button id="history-link-btn" class="home-link-btn"><span class="ico">📜</span>りれき</button>
+    <!-- 下の どうせん（きょてんへは 上の ボタンから） -->
+    <div class="home-links one">
+      <button id="history-link-btn" class="home-link-btn"><span class="ico">📜</span>ぼうけんの　にっし</button>
     </div>
   </section>
 
@@ -62,7 +60,7 @@
   <section id="history-screen" class="screen">
     <div class="records-header">
       <button id="history-back-btn" class="icon-btn" aria-label="もどる">←</button>
-      <h2>📜 りれき</h2>
+      <h2>📜 ぼうけんの　にっし</h2>
     </div>
     <div id="records-list" class="records-list"></div>
   </section>
@@ -85,7 +83,7 @@
       <h2>📖 かんじずかん</h2>
     </div>
     <div id="zukan-grade-tabs" class="grade-tab-bar"></div>
-    <p class="zukan-progress" id="zukan-progress">0／80　おぼえた！</p>
+    <div id="zukan-progress" class="quest-window zukan-progress"></div>
     <div id="zukan-detail" class="zukan-detail hidden"></div>
     <div id="zukan-grid" class="zukan-grid"></div>
   </section>
@@ -181,14 +179,26 @@
     </div>
     <div id="equipment-slots" class="equipment-slots"></div>
     <p id="equipment-next" class="equipment-next"></p>
+
+    <h3 class="section-heading">🎖 しょうごう</h3>
+    <div id="badge-summary" class="quest-window badge-summary"></div>
+    <div id="badge-grid" class="badge-grid"></div>
   </section>
 
   <!-- ゲーム画面 -->
   <section id="game-screen" class="screen">
+    <!-- 上の バーは 敵の HP。高さは CSS で きめうちに して、
+         下の せんたくしボタンの いちが 1問ごとに ずれないように して ある。 -->
     <div class="game-header">
       <button id="back-btn" class="icon-btn" aria-label="ホームへ">←</button>
-      <div class="progress-bar"><div id="progress-fill"></div></div>
-      <div class="progress-count" id="progress-count"></div>
+      <div class="monster-bar">
+        <span id="monster-face" class="monster-face">👾</span>
+        <span class="monster-main">
+          <span id="monster-name" class="monster-name"></span>
+          <span class="hp-bar"><span id="progress-fill"></span></span>
+        </span>
+        <span class="progress-count" id="progress-count"></span>
+      </div>
     </div>
 
     <div id="game-start" class="game-start">
@@ -274,6 +284,7 @@
   <!-- 結果画面 -->
   <section id="result-screen" class="screen">
     <div id="result-quest" class="result-quest"></div>
+    <div id="result-rewards" class="result-rewards"></div>
     <div id="result-emoji">🎉</div>
     <h2 id="result-title"></h2>
     <p id="result-detail"></p>
@@ -287,6 +298,7 @@
 
     <div id="result-money-section" class="result-money-section hidden">
       <div class="result-earned-row">
+        <span id="result-chest" class="result-chest">📦</span>
         <span id="result-coin" class="result-coin">🪙</span>
         <span class="result-earned-text">+¥<span id="result-earned-value">0</span> かくとく！</span>
       </div>
@@ -325,9 +337,11 @@
           <div class="adv-slots" id="adv-slots"></div>
         </div>
       </div>
+      <div class="hero-xp" id="adv-xp"></div>
       <div class="adv-purse">
         <span class="purse-chip">💰 <b class="dot" id="profile-money">0</b>円</span>
         <span class="purse-chip">🔥 <b class="dot" id="profile-streak">0</b>日</span>
+        <button id="profile-badge-btn" class="purse-chip badge-chip">🎖 <b class="dot" id="profile-badge-count">0</b></button>
         <button id="shop-link-btn" class="shop-link-btn">🛍 つかう</button>
       </div>
     </div>
@@ -352,6 +366,7 @@
 
     <!-- きょうのクエスト -->
     <h3 class="section-heading">⚔️ きょうの　クエスト</h3>
+    <div id="daily-progress" class="quest-window daily-progress"></div>
     <div id="daily-task-list" class="daily-task-list"></div>
     <p id="daily-done-msg" class="daily-done-msg hidden">👏 きょうの　クエスト　ぜんぶ　たっせい！えらい！</p>
 
@@ -362,12 +377,17 @@
   <section id="shop-screen" class="screen">
     <div class="records-header">
       <button id="shop-back-btn" class="icon-btn" aria-label="もどる">←</button>
-      <h2>🛍 ショップ</h2>
+      <h2>🛍 どうぐ屋</h2>
     </div>
 
-    <div class="money-row shop-money-row">
+    <div class="quest-window shop-counter">
+      <span class="shop-keeper">🧔</span>
+      <span class="shop-talk">いらっしゃい！　なにが　いるんだい？</span>
+    </div>
+
+    <div class="quest-window shop-money-row">
       <span class="money-label">💰 もちがね</span>
-      <span class="money-value" id="shop-money">¥0</span>
+      <span class="money-value dot" id="shop-money">0円</span>
     </div>
 
     <p id="shop-message" class="shop-message hidden"></p>
@@ -383,18 +403,18 @@
 </div>
 <!-- ↓ ?v= の数字は「公開する.bat」が公開のたびに自動で書きかえる（手でさわらなくてよい）。
      古いキャッシュと新しいファイルが混ざって壊れるのをふせぐためのもの。 -->
-<script src="js/kanji-data.js?v=202612231422"></script>
-<script src="js/kanji-data-g2.js?v=202612231422"></script>
-<script src="js/kanji-data-g3.js?v=202612231422"></script>
-<script src="js/kanji-word-data.js?v=202612231422"></script>
-<script src="js/kanji-word-data-g2.js?v=202612231422"></script>
-<script src="js/kanji-word-data-g3.js?v=202612231422"></script>
-<script src="js/kotoba-data.js?v=202612231422"></script>
-<script src="js/kotoba-data-g2.js?v=202612231422"></script>
-<script src="js/dokkai-data.js?v=202612231422"></script>
-<script src="js/dokkai-data-g2.js?v=202612231422"></script>
-<script src="js/kuku-data.js?v=202612231422"></script>
-<script src="js/hissan-data.js?v=202612231422"></script>
-<script src="js/script.js?v=202612231422"></script>
+<script src="js/kanji-data.js?v=202612231652"></script>
+<script src="js/kanji-data-g2.js?v=202612231652"></script>
+<script src="js/kanji-data-g3.js?v=202612231652"></script>
+<script src="js/kanji-word-data.js?v=202612231652"></script>
+<script src="js/kanji-word-data-g2.js?v=202612231652"></script>
+<script src="js/kanji-word-data-g3.js?v=202612231652"></script>
+<script src="js/kotoba-data.js?v=202612231652"></script>
+<script src="js/kotoba-data-g2.js?v=202612231652"></script>
+<script src="js/dokkai-data.js?v=202612231652"></script>
+<script src="js/dokkai-data-g2.js?v=202612231652"></script>
+<script src="js/kuku-data.js?v=202612231652"></script>
+<script src="js/hissan-data.js?v=202612231652"></script>
+<script src="js/script.js?v=202612231652"></script>
 </body>
 </html>

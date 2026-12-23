@@ -578,7 +578,16 @@ html, body {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
+  /* スクロールしても 上に ついてくる。ながい 画面（ずかん・にっし）でも
+     いつでも もどれるように する ため。 */
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: -16px -16px 14px;   /* #app の padding(16px) ぶん 外へ */
+  padding: 12px 16px 11px;
+  background: var(--q-panel);
+  border-bottom: 3px solid var(--q-edge);
+  box-shadow: 0 3px 0 var(--q-shadow);
 }
 .records-header h2 { margin: 0; font-size: 1.4rem; }
 
@@ -1943,38 +1952,7 @@ body.battle-active #app {
   color: var(--q-ink);
 }
 
-/* ---------- 1. きょてんパネル ---------- */
-.hero-panel {
-  display: grid;
-  grid-template-columns: 92px 1fr;
-  gap: 12px;
-  padding: 11px;
-  margin-bottom: 12px;
-}
-.hero-avatar {
-  position: relative;
-  border: 3px solid var(--q-edge-d);
-  border-radius: 4px;
-  overflow: hidden;
-  line-height: 0;
-  background: #cbebff;
-}
-.hero-avatar img { width: 100%; display: block; }
-.hero-lv {
-  position: absolute; left: 0; bottom: 0;
-  background: var(--q-edge-d); color: #ffe9c7;
-  font-size: 0.72rem; padding: 1px 6px 2px;
-  border-top-right-radius: 4px;
-}
-.hero-main { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-.hero-name { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
-.hero-name b { font-size: 1.25rem; font-weight: 900; }
-.hero-rank {
-  font-size: 0.75rem; font-weight: 700; white-space: nowrap;
-  background: var(--q-gold); color: #452f06;
-  border-radius: 999px; padding: 2px 9px;
-}
-.hero-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+/* ---------- 拠点カードで つかう そうびスロット・バー・もちがねチップ ---------- */
 .hero-slot {
   background: var(--q-panel-2); border: 2px solid var(--q-edge);
   border-radius: 3px; padding: 4px 1px 3px; text-align: center; line-height: 1.15;
@@ -1992,7 +1970,6 @@ body.battle-active #app {
   display: block; height: 100%;
   background: repeating-linear-gradient(90deg, var(--q-meadow) 0 7px, #8fc74d 7px 9px);
 }
-.hero-purse { display: flex; gap: 8px; }
 .purse-chip {
   display: flex; align-items: center; gap: 5px;
   background: var(--q-panel-2); border: 2px solid var(--q-edge);
@@ -2000,29 +1977,26 @@ body.battle-active #app {
 }
 .purse-chip b { font-size: 1rem; font-variant-numeric: tabular-nums; }
 
-/* ---------- 2. きょうの クエスト ---------- */
-.today-panel {
+/* ---------- きょうの ノルマバー（拠点） ---------- */
+.daily-progress {
   display: flex; flex-direction: column; gap: 7px;
-  width: 100%; padding: 10px 12px 11px; margin-bottom: 12px;
-  font-family: inherit; cursor: pointer; text-align: left;
-  transition: transform 0.06s steps(2), box-shadow 0.06s steps(2);
+  padding: 9px 12px 11px; margin-bottom: 10px;
 }
-.today-panel:active { transform: translateY(4px); box-shadow: 0 0 0 var(--q-edge-d); }
-.today-panel.all-done { border-color: var(--q-gold); }
+.daily-progress.all-done { border-color: var(--q-gold); background: #fff4d6; }
 .today-head { display: flex; align-items: center; justify-content: space-between; }
-.today-title { font-size: 0.95rem; font-weight: 900; }
+.today-title { font-size: 0.85rem; font-weight: 900; }
 .today-count { font-size: 1rem; color: var(--q-ember); }
-.today-panel .pips { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
-.today-panel .pip {
+.daily-progress .pips { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.daily-progress .pip {
   height: 13px; border: 2px solid var(--q-edge-d);
   border-radius: 2px; background: var(--q-panel-2);
 }
-.today-panel .pip.on { background: var(--q-ember); }
-.today-clear { font-size: 0.8rem; color: #8a6a00; font-weight: 700; }
+.daily-progress .pip.on { background: var(--q-ember); }
+.daily-progress.all-done .pip.on { background: var(--q-gold); }
 
 /* ---------- 3. エリア見出し ---------- */
 .area-label {
-  margin: 0 0 8px; font-size: 1rem; font-weight: 900;
+  margin: 2px 0 8px; font-size: 1rem; font-weight: 900;
   color: var(--q-ink); letter-spacing: 0.02em;
 }
 
@@ -2101,7 +2075,7 @@ body.battle-active #app {
 .rq-name { font-size: 0.9rem; font-weight: 900; }
 
 @media (prefers-reduced-motion: reduce) {
-  .today-panel, .quest-card, .home-link-btn { transition: none; }
+  .quest-card, .home-link-btn { transition: none; }
 }
 
 /* ============================================================
@@ -2140,6 +2114,7 @@ body.battle-active #app {
   padding: 3px 10px; align-self: flex-start;
 }
 .adv-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.adv-card .hero-xp { margin-top: 2px; }
 .adv-purse { display: flex; align-items: center; gap: 8px; }
 .adv-purse .purse-chip { font-size: 0.9rem; }
 .adv-purse .shop-link-btn { margin: 0 0 0 auto; }
@@ -2214,3 +2189,270 @@ body.battle-active #app {
   .avatar-grade-tab-btn, .go-adventure-btn, .tool-btn,
   .daily-task-row, .review-link-btn { transition: none; }
 }
+
+/* ============================================================
+   かんじずかん（あつめる ずかん）
+   3だんかい：❓まだ であって いない ／ 👀であった ／ 🏆おぼえた
+   ============================================================ */
+.zukan-progress {
+  display: flex; flex-direction: column; gap: 7px;
+  padding: 10px 12px 11px; margin-bottom: 12px; text-align: left;
+}
+.zukan-progress.complete { border-color: var(--q-gold); background: #fff4d6; }
+.zk-head { display: flex; align-items: center; justify-content: space-between; }
+.zk-title { font-size: 0.9rem; font-weight: 900; }
+.zk-count { font-size: 1.15rem; color: var(--q-ember); }
+.zk-bar {
+  height: 15px; background: var(--q-panel-2);
+  border: 2px solid var(--q-edge-d); border-radius: 3px; overflow: hidden;
+}
+.zk-fill {
+  display: block; height: 100%;
+  background: repeating-linear-gradient(90deg, var(--q-meadow) 0 7px, #8fc74d 7px 9px);
+}
+.zk-legend { display: flex; gap: 10px; font-size: 0.68rem; color: var(--q-ink-s); flex-wrap: wrap; }
+.zk-legend b { font-size: 0.85rem; color: var(--q-ink); }
+.zk-complete { font-size: 0.85rem; font-weight: 900; color: #8a6a00; }
+
+/* ずかんの マス（3だんかい） */
+.zukan-cell.zk-none {
+  background: #4a3b2e; color: #9a856f;
+  border: 2px solid var(--q-edge-d);
+}
+.zukan-cell.zk-met {
+  background: var(--q-panel-2); color: #a4917c;
+  border: 2px solid var(--q-edge); font-weight: 900;
+}
+.zukan-cell.zk-got {
+  background: var(--q-panel); color: var(--q-ink);
+  border: 2px solid var(--q-gold); font-weight: 900;
+  box-shadow: 0 2px 0 var(--q-edge-d);
+}
+.zukan-cell.selected { outline: 3px solid var(--q-ember); outline-offset: 1px; }
+
+/* ============================================================
+   結果画面の ほうしゅう（たからばこ・Lv.アップ・あたらしい そうび）
+   ============================================================ */
+.result-rewards { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.result-rewards.hidden { display: none; }
+.reward-banner {
+  display: grid; grid-template-columns: 34px 1fr; gap: 9px; align-items: center;
+  background: var(--q-panel); border: 3px solid var(--q-gold); border-radius: 4px;
+  box-shadow: 0 4px 0 var(--q-edge-d); padding: 8px 11px 9px;
+  color: var(--q-ink); text-align: left;
+  animation: rewardPop 0.45s ease backwards;
+}
+.reward-banner.gear { border-color: #7b61ff; animation-delay: 0.12s; }
+.rb-icon { font-size: 1.5rem; text-align: center; }
+.rb-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rb-text b { font-size: 0.95rem; color: #a86a00; letter-spacing: 0.06em; }
+.reward-banner.gear .rb-text b { color: #5b43d6; }
+.rb-text span { font-size: 0.78rem; }
+@keyframes rewardPop {
+  0% { transform: scale(0.7) translateY(-6px); opacity: 0; }
+  70% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+/* たからばこ：ゆれて → ひらく */
+.result-chest {
+  display: inline-block; font-size: 1.6rem; margin-right: 4px;
+  transform-origin: 50% 80%;
+}
+.result-chest.open { animation: chestOpen 0.5s ease; }
+@keyframes chestOpen {
+  0% { transform: rotate(0) scale(1); }
+  20% { transform: rotate(-9deg) scale(1.04); }
+  40% { transform: rotate(9deg) scale(1.04); }
+  60% { transform: rotate(-6deg) scale(1.12); }
+  100% { transform: rotate(0) scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reward-banner, .result-chest.open { animation: none; }
+}
+
+/* ============================================================
+   出題画面の モンスター（上の バーは 敵の HP）
+   高さを きめうちに して、下の せんたくしボタンの いちが ずれないようにする。
+   ============================================================ */
+.monster-bar {
+  flex: 1; display: grid; grid-template-columns: 42px 1fr auto;
+  gap: 9px; align-items: center; height: 46px;
+}
+.monster-face {
+  font-size: 1.9rem; line-height: 1; text-align: center;
+  display: inline-block; transform-origin: 50% 70%;
+}
+.monster-face.boss { font-size: 2.3rem; filter: drop-shadow(0 0 6px rgba(221, 91, 46, 0.8)); }
+.monster-face.hit { animation: monsterHit 0.4s ease; }
+.monster-face.miss { animation: monsterMiss 0.4s ease; }
+@keyframes monsterHit {
+  0% { transform: scale(1); filter: none; }
+  25% { transform: scale(1.25) rotate(-8deg); filter: brightness(2.2) saturate(0); }
+  55% { transform: scale(0.9) rotate(6deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes monsterMiss {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-4px); }
+  60% { transform: translateX(4px); }
+}
+.monster-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.monster-name {
+  font-size: 0.7rem; font-weight: 700; color: var(--q-ink-s);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.monster-face.boss + .monster-main .monster-name { color: var(--q-ember); }
+.hp-bar {
+  display: block; height: 14px; background: var(--q-panel-2);
+  border: 2px solid var(--q-edge-d); border-radius: 3px; overflow: hidden;
+}
+/* HPは「のこり」なので、へって いく。少なく なると 色が 変わる。 */
+#progress-fill {
+  display: block; height: 100%; width: 100%;
+  background: repeating-linear-gradient(90deg, #e04b2a 0 7px, #f2663f 7px 9px);
+  border-radius: 0;
+  transition: width 0.3s ease;
+}
+.progress-count {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 1px;
+  min-width: 62px; text-align: right;
+}
+.pc-hp { font-size: 0.95rem; color: var(--q-ink); line-height: 1.1; }
+.pc-left { font-size: 0.62rem; font-weight: 700; color: var(--q-ink-s); line-height: 1.1; }
+/* たおした ときは 敵が はじけて、HPバーが からっぽに なる */
+.monster-face.beaten { animation: monsterBeaten 0.5s ease; }
+@keyframes monsterBeaten {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.5) rotate(10deg); }
+  100% { transform: scale(1.15) rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monster-face.hit, .monster-face.miss { animation: none; }
+  #progress-fill { transition: none; }
+}
+
+/* ============================================================
+   どうぐ屋（ショップ）と ぼうけんの にっし（りれき）
+   ============================================================ */
+.shop-counter {
+  display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center;
+  padding: 10px 12px; margin-bottom: 10px;
+}
+.shop-keeper { font-size: 1.9rem; text-align: center; }
+.shop-talk { font-size: 0.88rem; font-weight: 700; color: var(--q-ink); line-height: 1.5; }
+.quest-window.shop-money-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 13px 10px; margin-bottom: 14px;
+}
+.quest-window.shop-money-row .money-label { font-size: 0.85rem; font-weight: 700; color: var(--q-ink-s); }
+.quest-window.shop-money-row .money-value { font-size: 1.3rem; color: var(--q-ink); }
+
+/* にっしの 日づけ見出し */
+.log-day {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 8px; margin: 14px 0 7px; padding: 0 2px 5px;
+  border-bottom: 3px dashed var(--q-edge);
+}
+.log-day:first-child { margin-top: 2px; }
+.log-date { font-size: 1rem; color: var(--q-ink); }
+.log-times { font-size: 0.74rem; font-weight: 700; color: var(--q-ember); }
+
+/* ============================================================
+   「ぜんもん 正かいで クリア」の 見せ方
+   ============================================================ */
+/* 結果画面の 帯：たおせたか どうか */
+.result-quest {
+  display: grid; grid-template-columns: 46px 1fr; gap: 10px;
+  align-items: center; text-align: left; min-height: 72px;
+}
+.rq-monster { font-size: 1.9rem; text-align: center; }
+.rq-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rq-hint { font-size: 0.68rem; color: var(--q-ink-s); }
+
+/* きょうのクエスト：クリア／ちょうせんちゅう／まだ */
+.daily-task-row.tried {
+  border-color: var(--q-ember);
+  background: var(--q-panel);
+}
+.daily-task-row.tried .daily-task-go { background: var(--q-ember); color: #fff1ec; }
+.daily-task-row.cleared {
+  border-color: var(--q-gold); background: #fff4d6; color: var(--q-ink);
+}
+.daily-task-row.cleared .daily-task-go { background: var(--q-gold); color: #452f06; }
+
+/* ============================================================
+   エリア（冒険画面）の 上の 帯
+   「きょてんへ」を いつでも おせるように、スクロールしても ついてくる。
+   ============================================================ */
+.area-header {
+  display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center;
+  position: sticky; top: 0; z-index: 20;
+  margin: -16px -16px 12px;   /* #app の padding(16px) ぶん 外へ */
+  padding: 10px 16px 10px;
+  background: var(--q-panel);
+  border-bottom: 3px solid var(--q-edge);
+  box-shadow: 0 3px 0 var(--q-shadow);
+}
+.area-header .area-label { margin: 0; text-align: right; font-size: 0.95rem; }
+.base-btn {
+  font-family: inherit; font-weight: 700; font-size: 0.82rem; white-space: nowrap;
+  cursor: pointer; color: var(--q-ink); background: var(--q-panel-2);
+  border: 3px solid var(--q-edge); border-radius: 4px;
+  box-shadow: 0 3px 0 var(--q-edge-d); padding: 7px 11px 8px;
+  transition: transform 0.06s steps(2), box-shadow 0.06s steps(2);
+}
+.base-btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--q-edge-d); }
+.base-btn:focus-visible { outline: 3px solid var(--q-ember); outline-offset: 2px; }
+
+/* 下の どうせんが 1つだけの とき */
+.home-links.one { grid-template-columns: 1fr; }
+
+@media (prefers-reduced-motion: reduce) {
+  .base-btn { transition: none; }
+}
+
+/* ============================================================
+   しょうごう（実績バッジ）
+   ============================================================ */
+.badge-summary {
+  display: flex; flex-direction: column; gap: 7px;
+  padding: 10px 12px 11px; margin-bottom: 10px;
+}
+.badge-summary.complete { border-color: var(--q-gold); background: #fff4d6; }
+.badge-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px; margin-bottom: 18px;
+}
+.badge-cell {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 9px 5px 8px; text-align: center; line-height: 1.3;
+  border: 3px solid var(--q-edge); border-radius: 4px;
+  box-shadow: 0 3px 0 var(--q-edge-d);
+}
+.badge-cell.got { background: #fff4d6; border-color: var(--q-gold); color: var(--q-ink); }
+.badge-cell.yet { background: var(--q-panel-2); border-color: var(--slot-empty, #d9c6a6); color: var(--q-ink-s); }
+.badge-emoji { font-size: 1.6rem; line-height: 1; }
+.badge-cell.yet .badge-emoji { opacity: 0.45; }
+.badge-name { font-size: 0.68rem; font-weight: 900; }
+.badge-desc { font-size: 0.58rem; color: var(--q-ink-s); }
+.badge-cell.got .badge-desc { color: #8a6a00; }
+
+/* 結果画面の しょうごうバナー */
+.reward-banner.badge { border-color: var(--q-gold); animation-delay: 0.24s; }
+.reward-banner.badge .rb-text b { color: #a86a00; }
+
+/* 拠点の「🎖 しょうごうの 数」チップ（おすと そうび画面へ） */
+.badge-chip {
+  font-family: inherit; cursor: pointer;
+  box-shadow: 0 2px 0 var(--q-edge-d);
+  transition: transform 0.06s steps(2), box-shadow 0.06s steps(2);
+}
+.badge-chip:active { transform: translateY(2px); box-shadow: 0 0 0 var(--q-edge-d); }
+.badge-chip:focus-visible { outline: 3px solid var(--q-ember); outline-offset: 2px; }
+/* そうび画面の しょうごう欄は、下に よゆうを もたせる */
+#equipment-screen .badge-grid { margin-bottom: 24px; }
+
+@media (prefers-reduced-motion: reduce) { .badge-chip { transition: none; } }

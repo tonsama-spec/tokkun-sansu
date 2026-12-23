@@ -363,6 +363,146 @@
     kanji3:     { icon: '📙', name: 'かんじの　おくのいん',     sub: 'かんじ１｜３ねんせいの　かんじ' },
     kanjiWord3: { icon: '📖', name: 'じゅくごの　とう',         sub: 'かんじ２｜じゅくごの　よみかた' },
   };
+  // クエストごとの 敵。HPは「のこりの 問題数」。
+  // 名前は 子どもが 口に 出して たのしい ように、見た まま わかる ものに して ある。
+  const MONSTERS = {
+    add10:      { face: '👾', name: 'スライム' },
+    add20:      { face: '👾', name: 'スライムキング' },
+    sub10:      { face: '🦇', name: 'コウモリ' },
+    sub20:      { face: '🦇', name: 'おおコウモリ' },
+    word10:     { face: '👻', name: 'ものしりゴースト' },
+    word20:     { face: '👻', name: 'ものしりゴーストLv2' },
+    clock1:     { face: '⏰', name: 'とけいゴーレム' },
+    clock2:     { face: '⏰', name: 'はりまわしゴーレム' },
+    clock3:     { face: '⏰', name: 'じこくあわせゴーレム' },
+    kanji1:     { face: '🐲', name: 'かんじりゅう' },
+    kanjiWord1: { face: '🦉', name: 'じゅくごフクロウ' },
+    coin1:      { face: '🐷', name: 'コインこぞう' },
+    kotoba1:    { face: '🐸', name: 'ことばガエル' },
+    dokkai1:    { face: '🦊', name: 'ものがたりギツネ' },
+    kuku2:      { face: '🐙', name: 'ここのつタコ' },
+    hissan1:    { face: '🧌', name: 'けいさんオーガ' },
+    hissan2:    { face: '🧌', name: 'くりさがりオーガ' },
+    clock4:     { face: '⏰', name: 'ふんどけいゴーレム' },
+    clock5:     { face: '⏰', name: 'めもりゴーレム' },
+    clock6:     { face: '⏰', name: 'じかんまものり' },
+    kanji2:     { face: '🐲', name: 'かんじりゅう・弟' },
+    kanjiWord2: { face: '🦉', name: 'じゅくごフクロウ王' },
+    dokkai2:    { face: '🦊', name: 'せつめいギツネ' },
+    kotoba2:    { face: '🐸', name: 'ことばガエル王' },
+    kanji3:     { face: '🐲', name: 'かんじりゅう・兄' },
+    kanjiWord3: { face: '🦉', name: 'じゅくごフクロウ長老' },
+    review:     { face: '🪄', name: 'おさらいの せい' },
+  };
+
+  // ============================================================
+  // しょうごう（実績バッジ）
+  // ------------------------------------------------------------
+  // じょうけんは ぜんぶ、いま ある データから その場で 計算する。
+  //   history      … 1ラウンドぶんの きろく（correct / total / key / date）
+  //   かんじのせいせき … おぼえた 字の 数
+  //   もちがね・れんぞく日数
+  // 「クリア」は ぜんもん 正かいした ラウンドの こと（敵を たおした ＝ 新ルール）。
+  // とった しょうごうは tokkun_state の badges に ためて、あたらしく とった ときだけ
+  // 結果画面に バナーを 出す。
+  // ============================================================
+  const BADGES = [
+    // --- ぼうけんの あしあと ---
+    { id: 'first-clear', emoji: '🌟', name: 'はじめの　いっぽ',   desc: 'はじめて　敵を　たおす',           check: c => c.clears >= 1 },
+    { id: 'clear-10',    emoji: '⚔️',  name: 'かけだし　ハンター', desc: '10かい　たおす',                   check: c => c.clears >= 10 },
+    { id: 'clear-50',    emoji: '🛡',  name: 'ベテラン　ハンター', desc: '50かい　たおす',                   check: c => c.clears >= 50 },
+    { id: 'clear-100',   emoji: '👑', name: 'でんせつの　ハンター', desc: '100かい　たおす',                 check: c => c.clears >= 100 },
+    // --- つづける ---
+    { id: 'streak-3',    emoji: '🔥', name: 'みっか　ぼうず　だっしゅつ', desc: '3日　つづける',             check: c => c.streak >= 3 },
+    { id: 'streak-7',    emoji: '🔥', name: 'いっしゅうかん　つづけた', desc: '7日　つづける',               check: c => c.streak >= 7 },
+    { id: 'streak-14',   emoji: '🔥', name: 'ふたまわり　つづけた', desc: '14日　つづける',                  check: c => c.streak >= 14 },
+    // --- さんすう ---
+    { id: 'kuku-master', emoji: '🐙', name: '九九マスター',       desc: '九九の　とうを　Lv.10に',          check: c => c.lv('kuku2') >= 10 },
+    { id: 'keisan-5',    emoji: '🧮', name: 'けいさんの　たつじん', desc: 'たしざん・ひきざん　ぜんぶ　Lv.5', check: c => ['add10', 'add20', 'sub10', 'sub20'].every(k => c.lv(k) >= 5) },
+    { id: 'hissan-max',  emoji: '🧌', name: 'ひっ算マスター',     desc: 'ひっ算１・２を　Lv.10に',          check: c => c.lv('hissan1') >= 10 && c.lv('hissan2') >= 10 },
+    { id: 'tokei-8',     emoji: '⏰', name: 'とけいマスター',     desc: 'とけい　ぜんぶ　Lv.8いじょう',      check: c => ['clock1', 'clock2', 'clock3', 'clock4', 'clock5', 'clock6'].every(k => c.lv(k) >= 8) },
+    { id: 'coin-master', emoji: '🐷', name: 'おかねの　たつじん', desc: 'おかねを　Lv.10に',                check: c => c.lv('coin1') >= 10 },
+    // --- こくご ---
+    { id: 'kanji-25',    emoji: '📘', name: 'かんじハンター',     desc: 'かんじを　25字　おぼえる',          check: c => c.kanjiGot >= 25 },
+    { id: 'kanji-80',    emoji: '🐲', name: 'かんじコレクター',   desc: 'かんじを　80字　おぼえる',          check: c => c.kanjiGot >= 80 },
+    { id: 'zukan-g1',    emoji: '🎊', name: '１ねんせい　コンプリート', desc: '1ねんせいの　かんじを　ぜんぶ', check: c => c.zukanDone(1) },
+    { id: 'zukan-g2',    emoji: '🎊', name: '２ねんせい　コンプリート', desc: '2ねんせいの　かんじを　ぜんぶ', check: c => c.zukanDone(2) },
+    { id: 'kotoba-8',    emoji: '🐸', name: 'ことばの　たつじん', desc: 'ことばを　Lv.8いじょうに',          check: c => Math.max(c.lv('kotoba1'), c.lv('kotoba2')) >= 8 },
+    { id: 'dokkai-10',   emoji: '🦊', name: 'ものがたり　つう',   desc: 'よみとりを　10かい　たおす',        check: c => c.clearsOf('dokkai1') + c.clearsOf('dokkai2') >= 10 },
+    // --- おかね ---
+    { id: 'money-500',   emoji: '💰', name: 'こづかい　じょうず', desc: 'もちがねを　500円に',              check: c => c.balance >= 500 },
+    { id: 'money-1000',  emoji: '💎', name: 'だいふごう',         desc: 'もちがねを　1000円に',             check: c => c.balance >= 1000 },
+  ];
+
+  // はんていに つかう 材料を まとめて 作る（1回 作って 使いまわす）
+  function badgeContext() {
+    const history = loadHistory();
+    const stats = loadKanjiStats();
+    const cleared = history.filter(h => h.total > 0 && h.correct === h.total);
+    const kanjiGot = Object.keys(stats).filter(k => isKanjiMastered(k, stats)).length;
+    const levelCache = {};
+    return {
+      clears: cleared.length,
+      clearsOf: key => cleared.filter(h => h.key === key).length,
+      streak: playStreakDays(history),
+      balance: getMoneyBalance(),
+      kanjiGot,
+      lv: key => {
+        if (levelCache[key] === undefined) levelCache[key] = levelInfoForKey(history, key).level;
+        return levelCache[key];
+      },
+      zukanDone: grade => {
+        const ds = KANJI_DATASETS[ZUKAN_GRADE_KEY[grade]];
+        return !!ds && ds.data.length > 0 && ds.data.every(d => isKanjiMastered(d.kanji, stats));
+      },
+    };
+  }
+
+  function earnedBadgeIds() {
+    const ctx = badgeContext();
+    return BADGES.filter(b => {
+      try { return b.check(ctx); } catch (e) { return false; }
+    }).map(b => b.id);
+  }
+
+  // とった しょうごうを ためて、こんかい あたらしく とった ものを かえす。
+  // ほかの 端末で とった ぶんが 消えないよう、ためてある ものと 足しあわせて 書く。
+  function syncBadges() {
+    const known = getState('badges', []);
+    const knownSet = new Set(Array.isArray(known) ? known : []);
+    const now = earnedBadgeIds();
+    const fresh = now.filter(id => !knownSet.has(id));
+    if (fresh.length > 0) {
+      setState('badges', Array.from(new Set([...knownSet, ...now])));
+    }
+    return fresh;
+  }
+
+  function renderBadgeSection() {
+    const earned = new Set(earnedBadgeIds());
+    // 画面に 出す まえに、とった ぶんは ためて おく（バナーを 出しそびれても 消えない）
+    syncBadges();
+    const got = BADGES.filter(b => earned.has(b.id)).length;
+    const pct = Math.round((got / BADGES.length) * 100);
+    el.badgeSummary.innerHTML = `
+      <span class="zk-head">
+        <span class="zk-title">あつめた　しょうごう</span>
+        <span class="zk-count dot">${got} / ${BADGES.length}</span>
+      </span>
+      <span class="zk-bar"><span class="zk-fill" style="width:${pct}%"></span></span>
+    `;
+    el.badgeSummary.classList.toggle('complete', got >= BADGES.length);
+    el.badgeGrid.innerHTML = BADGES.map(b => {
+      const on = earned.has(b.id);
+      return `
+        <div class="badge-cell ${on ? 'got' : 'yet'}" title="${b.desc}">
+          <span class="badge-emoji">${on ? b.emoji : '🔒'}</span>
+          <span class="badge-name">${on ? b.name : '？？？'}</span>
+          <span class="badge-desc">${b.desc}</span>
+        </div>`;
+    }).join('');
+  }
+
   // エリア（学年）の よび名
   const AREA_LABELS = {
     1: '🌾 １ねんせいの　へいげん',
@@ -1385,6 +1525,8 @@
     homeLearnSection: document.getElementById('home-learn-section'),
     gameScreen: document.getElementById('game-screen'),
     resultScreen: document.getElementById('result-screen'),
+    monsterFace: document.getElementById('monster-face'),
+    monsterName: document.getElementById('monster-name'),
     progressFill: document.getElementById('progress-fill'),
     progressCount: document.getElementById('progress-count'),
     problem: document.getElementById('problem'),
@@ -1417,7 +1559,7 @@
     paramHexagon: document.getElementById('param-hexagon'),
     paramBreakdown: document.getElementById('param-breakdown'),
     recordsScreen: document.getElementById('records-screen'),
-    recordsLinkBtn: document.getElementById('records-link-btn'),
+    homeBaseBtn: document.getElementById('home-base-btn'),
     recordsList: document.getElementById('records-list'),
     profileMoney: document.getElementById('profile-money'),
     shopLinkBtn: document.getElementById('shop-link-btn'),
@@ -1436,6 +1578,12 @@
     reviewLinkBtn: document.getElementById('review-link-btn'),
     reviewCount: document.getElementById('review-count'),
     advSlots: document.getElementById('adv-slots'),
+    profileBadgeBtn: document.getElementById('profile-badge-btn'),
+    profileBadgeCount: document.getElementById('profile-badge-count'),
+    badgeSummary: document.getElementById('badge-summary'),
+    badgeGrid: document.getElementById('badge-grid'),
+    advXp: document.getElementById('adv-xp'),
+    dailyProgress: document.getElementById('daily-progress'),
     profileStreak: document.getElementById('profile-streak'),
     goAdventureBtn: document.getElementById('go-adventure-btn'),
     historyScreen: document.getElementById('history-screen'),
@@ -1447,11 +1595,11 @@
     statusList: document.getElementById('status-list'),
     statusGradeTabs: document.getElementById('status-grade-tabs'),
     homeGenreTabs: document.getElementById('home-genre-tabs'),
-    homeHero: document.getElementById('home-hero'),
-    homeToday: document.getElementById('home-today'),
     homeAreaLabel: document.getElementById('home-area-label'),
     questList: document.getElementById('quest-list'),
     resultQuest: document.getElementById('result-quest'),
+    resultRewards: document.getElementById('result-rewards'),
+    resultChest: document.getElementById('result-chest'),
     zukanLinkBtn: document.getElementById('zukan-link-btn'),
     zukanBackBtn: document.getElementById('zukan-back-btn'),
     zukanScreen: document.getElementById('zukan-screen'),
@@ -1686,7 +1834,7 @@
 
   function renderProblem() {
     el.feedback.textContent = '';
-    el.progressCount.textContent = `${state.qIndex + 1} / ${state.total}もん`;
+    updateMonsterHp();
     const q = state.queue[state.qIndex];
     // 復習（state.key === 'review'）のときだけ、問題ごとに元のモードキーが違う（q.__srcKeyに持たせてある）
     const itemKey = state.key === 'review' ? q.__srcKey : state.key;
@@ -1871,6 +2019,7 @@
   el.coinConfirmBtn.addEventListener('click', () => {
     ensureAudio();
     const isCorrect = state.coinTotal === state.currentAnswer;
+    flashMonster(isCorrect);
     recordItemAnswer(currentItemKey(), state.queue[state.qIndex], isCorrect);
     el.coinConfirmBtn.disabled = true;
     el.coinResetBtn.disabled = true;
@@ -1878,6 +2027,7 @@
 
     if (isCorrect) {
       state.correct++;
+      updateMonsterHp();
       addParamPointsForCorrect();
       playCorrectSound();
       el.coinConfirmBtn.classList.add('correct');
@@ -1893,7 +2043,7 @@
 
     setTimeout(() => {
       state.qIndex++;
-      el.progressFill.style.width = `${(state.qIndex / state.total) * 100}%`;
+      updateMonsterHp();
       if (state.qIndex >= state.total) {
         endGame();
       } else {
@@ -1924,6 +2074,7 @@
     ensureAudio();
     const current = wrappedClockSetTime();
     const isCorrect = current.hour === state.currentAnswer.hour && current.minute === state.currentAnswer.minute;
+    flashMonster(isCorrect);
     recordItemAnswer(currentItemKey(), state.queue[state.qIndex], isCorrect);
     el.clocksetConfirmBtn.disabled = true;
     el.clocksetResetBtn.disabled = true;
@@ -1931,6 +2082,7 @@
 
     if (isCorrect) {
       state.correct++;
+      updateMonsterHp();
       addParamPointsForCorrect();
       playCorrectSound();
       el.clocksetConfirmBtn.classList.add('correct');
@@ -1950,7 +2102,7 @@
 
     setTimeout(() => {
       state.qIndex++;
-      el.progressFill.style.width = `${(state.qIndex / state.total) * 100}%`;
+      updateMonsterHp();
       if (state.qIndex >= state.total) {
         endGame();
       } else {
@@ -1976,8 +2128,10 @@
     // にがてな問題を また出す ための せいせき（かんじ１いがい）
     recordItemAnswer(itemKey, q, value === state.currentAnswer);
 
+    flashMonster(value === state.currentAnswer);
     if (value === state.currentAnswer) {
       state.correct++;
+      updateMonsterHp(); // 正かいした しゅんかんに HP を へらす
       addParamPointsForCorrect();
       playCorrectSound();
       if (!isTimed) {
@@ -1999,7 +2153,7 @@
 
     const advance = () => {
       state.qIndex++;
-      el.progressFill.style.width = `${(state.qIndex / state.total) * 100}%`;
+      updateMonsterHp();
       if (state.qIndex >= state.total) {
         endGame();
       } else {
@@ -2457,12 +2611,23 @@
         </span>`;
     }).join('');
 
+    // つぎの ランクまで（えいゆうへの すすみ ぐあい）
+    const nextRank = LEVELS[tier] || null;
+    el.advXp.innerHTML = `
+      <span class="dot">${nextRank ? `つぎは ${nextRank.name}` : 'さいこうランク！'}</span>
+      <span class="xp-bar"><span class="xp-fill" style="width:${equipInfo.armor.pct}%"></span></span>
+      <span class="dot">${equipInfo.armor.pct}%</span>
+    `;
+
     // えらんで いる エリアへ でかける ボタン
     el.goAdventureBtn.innerHTML = `
       <span class="go-adv-label dot">ぼうけんに　でる</span>
       <span class="go-adv-area">${AREA_LABELS[selectedProfileGrade] || AREA_LABELS[1]}</span>
     `;
 
+    // しょうごうの 一覧は そうび画面に ある。ここでは 数だけ 出して、入口に 気づけるように する。
+    el.profileBadgeCount.textContent = String(earnedBadgeIds().length);
+    syncBadges();
     renderParamSection(selectedProfileGrade);
 
     const todayKey = dailyEffectiveDateKey(new Date());
@@ -2470,18 +2635,32 @@
       history.filter(h => dailyEffectiveDateKey(new Date(h.date)) === todayKey).map(h => h.key)
     );
     const todaysModes = getDailyTaskModes(history);
+    renderDailyProgress(history);
+
+    // ぜんもん 正かいした（＝敵を たおした）モードは「クリア」、
+    // ちょうせんは したが まちがいが あった モードは「ちょうせんちゅう」。
+    const clearedToday = new Set(
+      history
+        .filter(h => dailyEffectiveDateKey(new Date(h.date)) === todayKey && h.total > 0 && h.correct === h.total)
+        .map(h => h.key)
+    );
 
     el.dailyTaskList.innerHTML = todaysModes.map(m => {
-      const done = playedTodayByMode.has(m);
+      const cleared = clearedToday.has(m);
+      const tried = playedTodayByMode.has(m);
       const info = QUEST_INFO[m];
+      const monster = MONSTERS[m];
+      const stateCls = cleared ? 'cleared' : (tried ? 'tried' : '');
+      const mark = cleared ? '🏆' : (tried ? '⚔️' : '⬜');
+      const go = cleared ? 'クリア' : (tried ? 'もう一回' : 'いく ▶');
       return `
-        <div class="daily-task-row ${done ? 'done' : ''}" data-key="${m}">
-          <span class="daily-task-check">${done ? '✅' : '⬜'}</span>
+        <div class="daily-task-row ${stateCls}" data-key="${m}">
+          <span class="daily-task-check">${mark}</span>
           <span class="daily-task-label">
             <span class="dt-name">${info ? info.name : modeLabel(m)}</span>
-            <span class="dt-sub">${info ? info.sub : ''}</span>
+            <span class="dt-sub">${monster && !cleared ? `${monster.face} ${monster.name}` : (info ? info.sub : '')}</span>
           </span>
-          <span class="daily-task-go">${done ? 'クリア' : 'いく ▶'}</span>
+          <span class="daily-task-go">${go}</span>
         </div>
       `;
     }).join('');
@@ -2497,6 +2676,7 @@
   }
 
   function renderEquipmentScreen() {
+    renderBadgeSection();
     const history = loadHistory();
     const grade = selectedProfileGrade || currentGrade();
     const equipInfo = equipmentInfo(history, grade);
@@ -2534,7 +2714,7 @@
 
   function renderShopScreen() {
     const balance = getMoneyBalance();
-    el.shopMoney.textContent = `¥${balance}`;
+    el.shopMoney.textContent = `${balance}円`;
 
     el.shopItems.innerHTML = SHOP_ITEMS.map(item => {
       const isFreeAmount = item.cost === null;
@@ -2612,43 +2792,66 @@
 
   let pendingDeleteId = null;
 
+  // ぼうけんの にっし。日づけが かわる ところに 見出しを はさんで、日記のように ならべる。
   function renderHistoryList() {
     const history = loadHistory();
 
     if (history.length === 0) {
-      el.recordsList.innerHTML = '<p class="records-empty">まだきろくがありません。れんしゅうしてみよう！</p>';
+      el.recordsList.innerHTML = '<p class="records-empty">まだ きろくが ありません。クエストに でかけよう！</p>';
       return;
     }
 
+    const WEEK = ['にち', 'げつ', 'か', 'すい', 'もく', 'きん', 'ど'];
+    let lastDay = null;
     el.recordsList.innerHTML = history.slice().reverse().map(h => {
-      if (h.id === pendingDeleteId) {
-        return `
-          <div class="record-row record-row-confirm">
-            <span>このきろくをけしますか？</span>
-            <button class="record-confirm-yes" data-id="${h.id}">はい</button>
-            <button class="record-confirm-no" data-id="${h.id}">いいえ</button>
-          </div>
-        `;
+      const day = dailyEffectiveDateKey(new Date(h.date));
+      let dayHead = '';
+      if (day !== lastDay) {
+        lastDay = day;
+        // その日に 何回 クエストに 行ったかも 出す
+        const sameDay = history.filter(x => dailyEffectiveDateKey(new Date(x.date)) === day);
+        const d = new Date(h.date);
+        dayHead = `
+          <div class="log-day">
+            <span class="log-date dot">${d.getMonth() + 1}月${d.getDate()}日（${WEEK[d.getDay()]}）</span>
+            <span class="log-times">⚔️ ${sameDay.length}かい</span>
+          </div>`;
       }
-      const ratio = h.correct / h.total;
-      const emoji = ratio === 1 ? '🏆' : ratio >= 0.8 ? '🎉' : ratio >= 0.5 ? '😊' : '💪';
-      const dateStr = new Date(h.date).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-      const timeStr = typeof h.seconds === 'number' ? `<div class="record-time">${h.seconds}秒</div>` : '';
+      return dayHead + historyRowHtml(h);
+    }).join('');
+  }
+
+  function historyRowHtml(h) {
+    if (h.id === pendingDeleteId) {
       return `
-        <div class="record-row">
-          <div class="record-info">
-            <div class="record-mode">${emoji} ${modeLabel(h.key)}</div>
-            <div class="record-date">${dateStr}</div>
-          </div>
-          <div class="record-score-wrap">
-            <div class="record-score">${h.correct}/${h.total}</div>
-            ${timeStr}
-            <div class="record-bar"><div class="record-bar-fill" style="width:${ratio * 100}%"></div></div>
-          </div>
-          <button class="record-delete-btn" data-id="${h.id}" aria-label="このきろくをけす">🗑</button>
+        <div class="record-row record-row-confirm">
+          <span>この きろくを けしますか？</span>
+          <button class="record-confirm-yes" data-id="${h.id}">はい</button>
+          <button class="record-confirm-no" data-id="${h.id}">いいえ</button>
         </div>
       `;
-    }).join('');
+    }
+    const ratio = h.correct / h.total;
+    const emoji = ratio === 1 ? '🏆' : ratio >= 0.8 ? '🎉' : ratio >= 0.5 ? '😊' : '💪';
+    const timeStr = new Date(h.date).toLocaleString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+    const secStr = typeof h.seconds === 'number' ? `<div class="record-time">${h.seconds}秒</div>` : '';
+    const quest = QUEST_INFO[h.key];
+    const monster = MONSTERS[h.key];
+    const name = quest ? quest.name : modeLabel(h.key);
+    return `
+      <div class="record-row">
+        <div class="record-info">
+          <div class="record-mode">${emoji} ${name}</div>
+          <div class="record-date">${timeStr}${monster ? `　${monster.face} ${monster.name}` : ''}</div>
+        </div>
+        <div class="record-score-wrap">
+          <div class="record-score">${h.correct}/${h.total}</div>
+          ${secStr}
+          <div class="record-bar"><div class="record-bar-fill" style="width:${ratio * 100}%"></div></div>
+        </div>
+        <button class="record-delete-btn" data-id="${h.id}" aria-label="このきろくをけす">🗑</button>
+      </div>
+    `;
   }
 
   // ============================================================
@@ -3069,6 +3272,13 @@
     }).join('');
   }
 
+  // ずかんの じょうたい。'got'＝おぼえた／'met'＝であった（出たけど まだ 正かいして いない）／'none'＝まだ
+  function zukanState(kanji, stats) {
+    if (isKanjiMastered(kanji, stats)) return 'got';
+    const st = stats[kanji];
+    return st && st.seen > 0 ? 'met' : 'none';
+  }
+
   function renderZukanDetail(entry, stats) {
     if (!entry) {
       el.zukanDetail.classList.add('hidden');
@@ -3077,7 +3287,10 @@
     }
     el.zukanDetail.classList.remove('hidden');
     if (!isKanjiMastered(entry.kanji, stats)) {
-      el.zukanDetail.innerHTML = `<p class="zukan-detail-locked">？　まだ　わかっていないよ。れんしゅうして　みつけよう！</p>`;
+      const st = stats[entry.kanji] || { seen: 0, correct: 0 };
+      el.zukanDetail.innerHTML = st.seen > 0
+        ? `<p class="zukan-detail-locked">👀 であった　ことは　あるよ。あと　1かい　せいかいすると　ずかんに　のるよ！（${st.seen}かい　であった）</p>`
+        : `<p class="zukan-detail-locked">❓ まだ　であって　いない　かんじ。「かんじ」の　クエストで　さがそう！</p>`;
       return;
     }
     const s = stats[entry.kanji] || { seen: 0, correct: 0 };
@@ -3096,14 +3309,31 @@
     renderZukanGradeTabs();
     const dataset = KANJI_DATASETS[ZUKAN_GRADE_KEY[selectedZukanGrade] || 'kanji1'].data;
     const stats = loadKanjiStats();
-    const masteredCount = dataset.filter(d => isKanjiMastered(d.kanji, stats)).length;
-    el.zukanProgress.textContent = `${masteredCount}／${dataset.length}　おぼえた！`;
+    const states = dataset.map(d => zukanState(d.kanji, stats));
+    const got = states.filter(x => x === 'got').length;
+    const met = states.filter(x => x === 'met').length;
+    const pct = dataset.length ? Math.round((got / dataset.length) * 100) : 0;
+    el.zukanProgress.innerHTML = `
+      <span class="zk-head">
+        <span class="zk-title">${GRADE_STATUS_LABELS[selectedZukanGrade] || ''}の　かんじ</span>
+        <span class="zk-count dot">${got} / ${dataset.length}</span>
+      </span>
+      <span class="zk-bar"><span class="zk-fill" style="width:${pct}%"></span></span>
+      <span class="zk-legend">
+        <span>🏆 おぼえた <b class="dot">${got}</b></span>
+        <span>👀 であった <b class="dot">${met}</b></span>
+        <span>❓ まだ <b class="dot">${dataset.length - got - met}</b></span>
+      </span>
+      ${got >= dataset.length && dataset.length > 0 ? '<span class="zk-complete">🎊 コンプリート！</span>' : ''}
+    `;
+    el.zukanProgress.classList.toggle('complete', got >= dataset.length && dataset.length > 0);
 
-    el.zukanGrid.innerHTML = dataset.map(d => {
-      const mastered = isKanjiMastered(d.kanji, stats);
+    el.zukanGrid.innerHTML = dataset.map((d, i) => {
+      const state = states[i];
       const selected = selectedZukanKanji === d.kanji;
+      const face = state === 'none' ? '❓' : d.kanji;
       return `
-        <div class="zukan-cell ${mastered ? 'learned' : 'locked'}${selected ? ' selected' : ''}" data-kanji="${d.kanji}">${mastered ? d.kanji : '？'}</div>
+        <div class="zukan-cell zk-${state}${selected ? ' selected' : ''}" data-kanji="${d.kanji}">${face}</div>
       `;
     }).join('');
 
@@ -3699,9 +3929,14 @@
     el.resultEarnedValue.textContent = earned;
     el.resultBalanceValue.textContent = `¥${fromBalance}`;
     el.resultCoin.classList.remove('fly');
+    el.resultChest.classList.remove('open');
+    el.resultChest.textContent = '📦';
 
     if (earned <= 0) return;
 
+    // たからばこが ゆれて → ひらいて → 中から コインが とぶ
+    requestAnimationFrame(() => el.resultChest.classList.add('open'));
+    setTimeout(() => { el.resultChest.textContent = '🎁'; }, 260);
     requestAnimationFrame(() => el.resultCoin.classList.add('fly'));
     setTimeout(() => {
       ensureAudio();
@@ -3733,7 +3968,13 @@
     // きろくと、この回のパラメータは おなじ id でそろえる（きろくをけしたら ポイントもけせるように）
     const roundId = makeId();
     flushItemStats(); // この回の「にがて」のせいせきを クラウドへ
+    // Lv.や そうびが 上がったかを 見るため、きろくを 足す まえの じょうたいを ひかえて おく
+    // （loadHistory() は 中み そのものを 返すので、slice() で うつしを とる）
+    const historyBefore = loadHistory().slice();
+    const levelBefore = levelInfoForKey(historyBefore, state.key).level;
+    const tierBefore = avatarTierFor(equipmentInfo(historyBefore, selectedHomeGrade));
     saveHistoryEntry({ id: roundId, date: new Date().toISOString(), key: state.key, correct: state.correct, total: state.total, seconds });
+    renderResultRewards(state.key, levelBefore, tierBefore);
     // 今回もらえるお金は、きろくから計算しなおすのではなく、わかっている額をそのまま加算する。
     // ときおわったぶんの5円＋（たしざん・ひきざんで自己ベストを出したときだけ）スピードボーナス。
     const earnedThisRound = MONEY_PER_ROUND + (isNewSpeedBest ? SPEED_BONUS_AMOUNT : 0);
@@ -3755,6 +3996,8 @@
   function endReviewGame() {
     const { emoji, title, detail } = getResultMessage(state.correct, state.total);
     renderResultQuestHeader('review', state.correct, state.total);
+    el.resultRewards.innerHTML = '';
+    el.resultRewards.classList.add('hidden');
     el.resultEmoji.textContent = emoji;
     el.resultTitle.textContent = title;
     el.resultDetail.textContent = detail;
@@ -3767,16 +4010,116 @@
     showScreen(el.resultScreen);
   }
 
+  // Lv.アップ・あたらしい そうび の おしらせ。あがって いない ときは 何も 出さない。
+  function renderResultRewards(key, levelBefore, tierBefore) {
+    const history = loadHistory();
+    const levelAfter = levelInfoForKey(history, key).level;
+    const tierAfter = avatarTierFor(equipmentInfo(history, selectedHomeGrade));
+    const banners = [];
+    if (levelAfter > levelBefore) {
+      const info = QUEST_INFO[key];
+      banners.push(`
+        <span class="reward-banner lv">
+          <span class="rb-icon">⬆️</span>
+          <span class="rb-text">
+            <b class="dot">Lv.アップ！</b>
+            <span>${info ? info.name : modeLabel(key)}　Lv.${levelBefore} → <b>Lv.${levelAfter}</b></span>
+          </span>
+        </span>`);
+    }
+    if (tierAfter > tierBefore) {
+      const gear = EQUIPMENT_SLOTS
+        .map(slot => slot.items[tierAfter - 1])
+        .filter(Boolean)
+        .join('・');
+      banners.push(`
+        <span class="reward-banner gear">
+          <span class="rb-icon">✨</span>
+          <span class="rb-text">
+            <b class="dot">あたらしい そうび！</b>
+            <span>${LEVELS[tierAfter - 1].emoji} ${LEVELS[tierAfter - 1].name}　${gear}</span>
+          </span>
+        </span>`);
+    }
+    // あたらしく とった しょうごう
+    syncBadges().forEach(id => {
+      const b = BADGES.find(x => x.id === id);
+      if (!b) return;
+      banners.push(`
+        <span class="reward-banner badge">
+          <span class="rb-icon">${b.emoji}</span>
+          <span class="rb-text">
+            <b class="dot">しょうごう　かくとく！</b>
+            <span>${b.name}（${b.desc}）</span>
+          </span>
+        </span>`);
+    });
+
+    el.resultRewards.innerHTML = banners.join('');
+    el.resultRewards.classList.toggle('hidden', banners.length === 0);
+  }
+
+  // 敵の HP を こうしんする。
+  // HP は「正かいした ぶん」だけ へる（まちがえても へらない）。
+  // ＝ ノルマの 問題を ぜんもん 正かいして はじめて 敵を たおせる。
+  // 「のこり◯もん」は べつに 出す（HPだけだと、あと何問で おわるかが わからなく なるため）。
+  function updateMonsterHp() {
+    const hp = Math.max(0, state.total - state.correct);
+    const leftQuestions = Math.max(0, state.total - state.qIndex);
+    const pct = state.total > 0 ? (hp / state.total) * 100 : 0;
+    el.progressFill.style.width = `${pct}%`;
+    el.progressCount.innerHTML = state.total > 0
+      ? `<span class="pc-hp dot">HP ${hp}</span><span class="pc-left">のこり ${leftQuestions}もん</span>`
+      : '';
+    const beaten = state.total > 0 && hp === 0;
+    const isBoss = !beaten && leftQuestions === 1;
+    el.monsterFace.classList.toggle('boss', isBoss);
+    el.monsterFace.classList.toggle('beaten', beaten);
+    if (beaten) {
+      el.monsterFace.textContent = '💥';
+      el.monsterFace.classList.remove('hit', 'miss');
+    }
+    el.monsterName.textContent = beaten
+      ? 'たおした！'
+      : (isBoss ? 'さいごの　1もん！' : (MONSTERS[state.key] || { name: '' }).name);
+  }
+
+  // 敵を ひかえめに 出す（ラウンドの はじめ）
+  function resetMonster(key) {
+    const m = MONSTERS[key] || { face: '👾', name: '' };
+    el.monsterFace.textContent = m.face;
+    el.monsterFace.classList.remove('boss', 'hit', 'miss', 'beaten');
+    el.monsterName.textContent = m.name;
+    el.progressFill.style.width = '100%';
+    el.progressCount.textContent = '';
+  }
+
+  // こたえた ときの えんしゅつ（正かい＝ダメージ、まちがい＝こうげきが そらされる）
+  function flashMonster(isCorrect) {
+    el.monsterFace.classList.remove('hit', 'miss');
+    void el.monsterFace.offsetWidth; // アニメを やりなおす ための リセット
+    el.monsterFace.classList.add(isCorrect ? 'hit' : 'miss');
+  }
+
   // 結果画面のいちばん上の帯。クエスト名と、クリアできたかを出す。
   // 高さは CSS で きめうちに して、下の ボタンの いちが 毎回 ずれないように して ある。
   function renderResultQuestHeader(key, correct, total) {
     const info = QUEST_INFO[key];
+    const monster = MONSTERS[key] || { face: '👾', name: 'てき' };
+    // ぜんもん 正かいで はじめて「クリア」。1つでも まちがえたら HP が のこる。
     const perfect = total > 0 && correct === total;
+    const hpLeft = Math.max(0, total - correct);
     const title = key === 'review' ? '🔁 ふくしゅう' : (info ? info.name : modeLabel(key));
     el.resultQuest.className = `result-quest${perfect ? ' perfect' : ''}`;
     el.resultQuest.innerHTML = `
-      <span class="rq-banner dot">${perfect ? 'クエスト　クリア！' : 'ちょうせん　しゅうりょう'}</span>
-      <span class="rq-name">${title}</span>
+      <span class="rq-monster">${perfect ? '💥' : monster.face}</span>
+      <span class="rq-text">
+        <span class="rq-banner dot">${perfect
+          ? 'クエスト　クリア！'
+          : `${monster.name}の　HPが　${hpLeft}　のこった`}</span>
+        <span class="rq-name">${title}</span>
+        ${perfect ? '' : '<span class="rq-hint">ぜんもん　せいかいで　たおせるよ！</span>'}
+      </span>
     `;
   }
 
@@ -3823,8 +4166,7 @@
     state.correct = 0;
     state.paramPoints = 0;
     state.mistakes = [];
-    el.progressFill.style.width = '0%';
-    el.progressCount.textContent = '';
+    resetMonster(key);
     el.gameStartLabel.textContent = `${modeLabel(key)}　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.toggle('hidden', MODE_KIND[key] !== 'number');
     el.gameStart.classList.remove('hidden');
@@ -3851,8 +4193,7 @@
     state.correct = 0;
     state.paramPoints = 0;
     state.mistakes = [];
-    el.progressFill.style.width = '0%';
-    el.progressCount.textContent = '';
+    resetMonster('review');
     el.gameStartLabel.textContent = `🔁 復習　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.add('hidden');
     el.gameStart.classList.remove('hidden');
@@ -4031,11 +4372,6 @@
     startGame(btn.dataset.key);
   });
 
-  // 「きょうの クエスト」を おしたら、マイページの もくひょう一覧へ
-  el.homeToday.addEventListener('click', () => {
-    renderProfileScreen();
-    showScreen(el.recordsScreen);
-  });
 
   // ホーム画面に出すモードボタンを「いまえらんでいる学年」「いまえらんでいるきょうか」ぶんだけにする
   let selectedHomeGrade = 1;
@@ -4116,69 +4452,22 @@
     return html + '</span>';
   }
 
-  // きょてんパネル（とっくんの すがた・ランク・そうび・もちがね・れんぞく日数）
-  function renderHomeHero() {
-    const history = loadHistory();
-    const grade = selectedHomeGrade;
-    const gradeKeys = GRADE_STATUS_KEYS[grade] || GRADE_STATUS_KEYS[1];
-    const equipInfo = equipmentInfo(history, grade);
-    const tier = avatarTierFor(equipInfo);
-    const imageTier = avatarImageTierFor(equipInfo);
-    const rank = LEVELS[tier - 1];
-    const nextRank = LEVELS[tier] || null;
-    const totalLv = totalLevelSum(history, gradeKeys);
-    const slots = EQUIPMENT_SLOTS.map(slot => {
-      const nameOfSlot = slot.items[tier - 1];
-      return `
-        <span class="hero-slot${nameOfSlot ? '' : ' empty'}">
-          <span class="ico">${slot.emoji}</span>
-          <span class="nm">${nameOfSlot || 'なし'}</span>
-        </span>`;
-    }).join('');
-
-    el.homeHero.innerHTML = `
-      <div class="hero-avatar">
-        <img src="${avatarImagePath(grade, imageTier)}" alt="とっくん">
-        <span class="hero-lv dot">Lv.${totalLv}</span>
-      </div>
-      <div class="hero-main">
-        <div class="hero-name">
-          <b>とっくん</b>
-          <span class="hero-rank">${rank.emoji} ${rank.name}</span>
-        </div>
-        <div class="hero-slots">${slots}</div>
-        <div class="hero-xp">
-          <span class="dot">${nextRank ? `つぎは ${nextRank.name}` : 'さいこうランク！'}</span>
-          <span class="xp-bar"><span class="xp-fill" style="width:${equipInfo.armor.pct}%"></span></span>
-          <span class="dot">${equipInfo.armor.pct}%</span>
-        </div>
-        <div class="hero-purse">
-          <span class="purse-chip">💰 <b class="dot">${getMoneyBalance()}</b>円</span>
-          <span class="purse-chip">🔥 <b class="dot">${playStreakDays(history)}</b>日</span>
-        </div>
-      </div>
-    `;
-  }
-
-  // きょうの クエスト（もくひょうの たっせい ぐあい）。おすと マイページの もくひょうへ。
-  function renderHomeToday() {
-    const history = loadHistory();
+  // きょうの ノルマバー（拠点に出す。10マスで たっせい ぐあいが 一目で わかる）
+  function renderDailyProgress(history) {
     const todayKey = dailyEffectiveDateKey(new Date());
     const playedToday = new Set(
       history.filter(h => dailyEffectiveDateKey(new Date(h.date)) === todayKey).map(h => h.key)
     );
     const modes = getDailyTaskModes(history);
     const done = modes.filter(m => playedToday.has(m)).length;
-    const pips = modes.map(m => `<span class="pip${playedToday.has(m) ? ' on' : ''}"></span>`).join('');
-    el.homeToday.innerHTML = `
+    el.dailyProgress.innerHTML = `
       <span class="today-head">
-        <span class="today-title">⚔️ きょうの　クエスト</span>
+        <span class="today-title">きょうの　ノルマ</span>
         <span class="today-count dot">${done} / ${modes.length}</span>
       </span>
-      <span class="pips">${pips}</span>
-      ${done >= modes.length ? '<span class="today-clear">👏 ぜんぶ たっせい！</span>' : ''}
+      <span class="pips">${modes.map(m => `<span class="pip${playedToday.has(m) ? ' on' : ''}"></span>`).join('')}</span>
     `;
-    el.homeToday.classList.toggle('all-done', done >= modes.length);
+    el.dailyProgress.classList.toggle('all-done', done >= modes.length && modes.length > 0);
   }
 
   // クエストカード（もんだいモード）
@@ -4222,8 +4511,6 @@
     stopTimerClock();
     flushItemStats(); // とちゅうで やめても、そこまでの せいせきは のこす
     if (grade) selectedHomeGrade = grade;
-    renderHomeHero();
-    renderHomeToday();
     applyHomeGradeFilter();
     showScreen(el.homeScreen);
   }
@@ -4259,12 +4546,19 @@
   el.battleHomeBtn.addEventListener('click', () => leaveBattle());
   el.battleRetryBtn.addEventListener('click', () => startBattle(battleState.key));
 
-  el.recordsLinkBtn.addEventListener('click', () => {
+  // エリア（冒険画面）から 拠点（マイページ）へ もどる
+  el.homeBaseBtn.addEventListener('click', () => {
     renderProfileScreen();
     showScreen(el.recordsScreen);
   });
 
   // 上の学年タブで えらんだ エリアへ でかける（学年を えらぶ ところを 1つに まとめた）
+  // 拠点の「🎖」を おしたら、そうび画面（しょうごうの 一覧）へ
+  el.profileBadgeBtn.addEventListener('click', () => {
+    renderEquipmentScreen();
+    showScreen(el.equipmentScreen);
+  });
+
   el.goAdventureBtn.addEventListener('click', () => {
     goToHomeScreen(selectedProfileGrade || currentGrade());
   });
