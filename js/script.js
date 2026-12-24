@@ -335,6 +335,122 @@
   // icon … カードの 左の 絵。色は MODE_COLORS を つかう。
   // 新しいモードを ふやす ときは、ここにも かならず 足すこと。
   // ============================================================
+  // ============================================================
+  // ドット絵アイコン（Pixel Grove / CC0 1.0）
+  // ------------------------------------------------------------
+  // 絵は js/pixel-sprites.js に 入っている。ここでは
+  //   1. どの絵文字を どのスプライトに するかの 対応表
+  //   2. 画面に 出ている canvas を まとめて 12fps で 描きかえる ループ
+  // を もつ。
+  // スプライトが 見つからない ときは もとの 絵文字を そのまま 出すので、
+  // 対応表に 書きもれが あっても 画面は こわれない。
+  // ============================================================
+  const SPRITE_SIZE = 71;        // もとの絵の大きさ（pixel-sprites.js 側の canvas）
+  const SPRITE_FPS = 12;
+  const SPRITE_LOOP_FRAMES = 48; // 48コマで1周（4びょう）
+
+  // クエストカードの アイコン（モードキー → スプライト名）
+  const QUEST_SPRITES = {
+    add10: 'plus',      add20: 'plus',
+    sub10: 'minus',     sub20: 'minus',
+    word10: 'pencil',   word20: 'pencil',
+    clock1: 'clock',    clock4: 'clock',
+    clock2: 'hourglass', clock5: 'hourglass',
+    clock3: 'wallclock', clock6: 'wallclock',
+    kanji1: 'book',     kanji2: 'notebook',  kanji3: 'open_textbook',
+    kanjiWord1: 'bookshelf', kanjiWord2: 'bookshelf', kanjiWord3: 'bookshelf',
+    coin1: 'coin',
+    kotoba1: 'chat',    kotoba2: 'chat',
+    dokkai1: 'manuscript_sheet', dokkai2: 'manuscript_sheet',
+    kuku2: 'abacus',
+    hissan1: 'calculator', hissan2: 'calculator',
+  };
+
+  // たたかう敵（モードキー → スプライト名）
+  const MONSTER_SPRITES = {
+    add10: 'slime',     add20: 'slimeking',
+    sub10: 'bat',       sub20: 'bat',
+    word10: 'ghost',    word20: 'ghost',
+    clock1: 'golem',    clock2: 'golem',  clock3: 'golem',
+    clock4: 'golem',    clock5: 'golem',  clock6: 'golem',
+    kanji1: 'dragon',   kanji2: 'dragon', kanji3: 'dragon',
+    kanjiWord1: 'owl',  kanjiWord2: 'owl', kanjiWord3: 'owl',
+    coin1: 'pig',
+    kotoba1: 'frog',    kotoba2: 'frog',
+    dokkai1: 'fox',     dokkai2: 'fox',
+    kuku2: 'octopus',
+    hissan1: 'ogre',    hissan2: 'ogre',
+    review: 'fairy',
+  };
+
+  // しょうごう（バッジid → スプライト名）
+  const BADGE_SPRITES = {
+    'first-clear': 'star',      'clear-10': 'ironsword',
+    'clear-50': 'woodenshield', 'clear-100': 'crown',
+    'streak-3': 'flame',        'streak-7': 'flame',   'streak-14': 'flame',
+    'kuku-master': 'octopus',   'keisan-5': 'abacus',
+    'hissan-max': 'ogre',       'tokei-8': 'clock',
+    'coin-master': 'pig',       'kanji-25': 'book',    'kanji-80': 'dragon',
+    'zukan-g1': 'confetti',     'zukan-g2': 'confetti',
+    'kotoba-8': 'frog',         'dokkai-10': 'fox',
+    'money-500': 'coinpurse',   'money-1000': 'diamond',
+  };
+
+  function hasSprite(name) {
+    return !!(name && window.PIXEL_SPRITES && window.PIXEL_SPRITES[name]);
+  }
+
+  // スプライト1つぶんの HTML。無ければ 絵文字を そのまま かえす。
+  // cls には もともと その絵文字に ついていた クラス名を わたす（大きさ・アニメの指定が のこるように）。
+  function spriteHTML(name, emoji, cls) {
+    const klass = cls ? `${cls} px-sprite` : 'px-sprite';
+    if (!hasSprite(name)) return `<span class="${cls || ''}">${emoji || ''}</span>`;
+    return `<canvas class="${klass}" width="${SPRITE_SIZE}" height="${SPRITE_SIZE}" data-sprite="${name}"></canvas>`;
+  }
+
+  // すでに ある 要素を スプライトに 置きかえる（textContent で 絵文字を 入れていた ところ用）
+  function setSprite(elm, name, emoji) {
+    if (!elm) return;
+    if (hasSprite(name)) {
+      elm.dataset.sprite = name;
+      elm.classList.add('px-sprite-box');
+      elm.innerHTML = `<canvas class="px-sprite" width="${SPRITE_SIZE}" height="${SPRITE_SIZE}" data-sprite="${name}"></canvas>`;
+      paintSprites();
+    } else {
+      delete elm.dataset.sprite;
+      elm.classList.remove('px-sprite-box');
+      elm.textContent = emoji || '';
+    }
+  }
+
+  // 画面に 出ている スプライトを ぜんぶ 描きかえる。
+  // スプライト1つに canvas は 1まいしか ないので、場所ごとの canvas に drawImage で うつす。
+  let spriteFrame = 0;
+  function paintSprites() {
+    const list = document.querySelectorAll('canvas.px-sprite');
+    for (let i = 0; i < list.length; i++) {
+      const cv = list[i];
+      if (!cv.offsetParent) continue; // 出ていない画面のぶんは 描かない
+      const draw = window.PIXEL_SPRITES[cv.dataset.sprite];
+      if (!draw) continue;
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, SPRITE_SIZE, SPRITE_SIZE);
+      ctx.drawImage(draw(spriteFrame), 0, 0);
+    }
+  }
+
+  // ループは 1本だけ。requestAnimationFrame なので、
+  // ほかの タブを 見ている あいだは 自動で とまる（電池にやさしい）。
+  let spriteLastPaint = 0;
+  function spriteTick(now) {
+    requestAnimationFrame(spriteTick);
+    if (now - spriteLastPaint < 1000 / SPRITE_FPS) return;
+    spriteLastPaint = now;
+    spriteFrame = (spriteFrame + 1) % SPRITE_LOOP_FRAMES;
+    paintSprites();
+  }
+  requestAnimationFrame(spriteTick);
+
   const QUEST_INFO = {
     add10:      { icon: '➕',  name: 'たしざんの　いずみ',       sub: 'たしざん｜10までの　かず' },
     add20:      { icon: '➕',  name: 'くりあがりの　たき',       sub: 'たしざん｜20までの　かず' },
@@ -346,7 +462,7 @@
     clock2:     { icon: '🕑', name: 'じかんの　かいだん',       sub: 'とけい２｜なんぷんご　は　なんじ？' },
     clock3:     { icon: '🕒', name: 'はりの　こうぼう',         sub: 'とけい３｜じこくに　あわせよう' },
     kanji1:     { icon: '📘', name: 'かんじの　もり',           sub: 'かんじ１｜１ねんせいの　かんじ' },
-    kanjiWord1: { icon: '📖', name: 'じゅくごの　ほらあな',     sub: 'かんじ２｜じゅくごの　よみかた' },
+    kanjiWord1: { icon: '📖', name: 'じゅくごの　ほらあな',     sub: 'かんじ２｜よみと　かんじ' },
     coin1:      { icon: '🪙', name: 'こうかの　みなと',         sub: 'おかね｜きんがくを　つくろう' },
     kotoba1:    { icon: '💬', name: 'ことばの　いずみ',         sub: 'ことば｜じょし・はんたいことば' },
     dokkai1:    { icon: '📄', name: 'おはなしの　たに',         sub: 'よみとり｜おはなしを　よんで' },
@@ -357,11 +473,11 @@
     clock5:     { icon: '🕑', name: 'めもりの　てんぼうだい',   sub: 'とけい２｜1ぷんきざみ' },
     clock6:     { icon: '🕒', name: 'じかんの　めいろ',         sub: 'とけい３｜なんぷんご・まえ' },
     kanji2:     { icon: '📗', name: 'かんじの　もり　おく',     sub: 'かんじ１｜２ねんせいの　かんじ' },
-    kanjiWord2: { icon: '📖', name: 'じゅくごの　しんでん',     sub: 'かんじ２｜じゅくごの　よみかた' },
+    kanjiWord2: { icon: '📖', name: 'じゅくごの　しんでん',     sub: 'かんじ２｜よみと　かんじ' },
     dokkai2:    { icon: '📄', name: 'せつめいの　としょかん',   sub: 'よみとり｜せつめい文を　よんで' },
     kotoba2:    { icon: '💬', name: 'ことばの　しんりん',       sub: 'ことば｜しゅご・じゅつご' },
     kanji3:     { icon: '📙', name: 'かんじの　おくのいん',     sub: 'かんじ１｜３ねんせいの　かんじ' },
-    kanjiWord3: { icon: '📖', name: 'じゅくごの　とう',         sub: 'かんじ２｜じゅくごの　よみかた' },
+    kanjiWord3: { icon: '📖', name: 'じゅくごの　とう',         sub: 'かんじ２｜よみと　かんじ' },
   };
   // クエストごとの 敵。HPは「のこりの 問題数」。
   // 名前は 子どもが 口に 出して たのしい ように、見た まま わかる ものに して ある。
@@ -496,11 +612,12 @@
       const on = earned.has(b.id);
       return `
         <div class="badge-cell ${on ? 'got' : 'yet'}" title="${b.desc}">
-          <span class="badge-emoji">${on ? b.emoji : '🔒'}</span>
+          <span class="badge-emoji">${on ? spriteHTML(BADGE_SPRITES[b.id], b.emoji) : '🔒'}</span>
           <span class="badge-name">${on ? b.name : '？？？'}</span>
           <span class="badge-desc">${b.desc}</span>
         </div>`;
     }).join('');
+    paintSprites();
   }
 
   // エリア（学年）の よび名
@@ -937,50 +1054,79 @@
     `).join('');
   }
 
-  // たしざん・ひきざん中に出す「いま何秒か」のストップウォッチ時計。数字の位置は「とけい」の分と同じ考え方
-  // （1なら5秒、2なら10秒…）にして、秒針の動きと数字の読み方がとけいの勉強にもつながるようにしている。
-  function renderStopwatchClockSVG(seconds) {
-    const cx = 60, cy = 60, r = 55;
-    const secAngle = (seconds % 60) * 6;
-    const secRad = (secAngle - 90) * Math.PI / 180;
-    const sx = cx + 46 * Math.cos(secRad);
-    const sy = cy + 46 * Math.sin(secRad);
-    let ticks = '';
-    for (let i = 1; i <= 12; i++) {
-      const angle = (i * 30 - 90) * Math.PI / 180;
-      const tx = cx + (r - 14) * Math.cos(angle);
-      const ty = cy + (r - 14) * Math.sin(angle);
-      ticks += `<text x="${tx.toFixed(1)}" y="${(ty + 4).toFixed(1)}" font-size="11" text-anchor="middle" fill="#aaa">${i}</text>`;
+  // ---------- サクランボ式のヒント（くり上がりのたしざん・くり下がりのひきざん） ----------
+  // 問題が出てから2びょうたっても こたえていない ときに、式の下にうっすら 浮かび上がらせる。
+  //   たしざん  9 + 4 → 小さい 4 を 1 と 3 に わける（9 + 1 = 10、そこに 3）
+  //   たしざん  3 + 9 → 小さい 3 を 2 と 1 に わける（9 + 1 = 10、そこに 2）
+  //   ひきざん 14 - 8 → まえの 14 を 10 と 4 に わける（10 - 8 を 先に 計算する「げんかほう」）
+  const SAKURANBO_DELAY_MS = 2000;
+
+  // この問題に サクランボが いるかどうか。くり上がり・くり下がりの ない 問題（たしざん１・ひきざん１）は null。
+  // target は サクランボを ぶら下げる 数字（'a' = まえ、'b' = うしろ）、
+  // left / right は その下に ならぶ 左・右の 丸の中の数。
+  function sakuranboSplit(q) {
+    if (!q || typeof q.a !== 'number' || typeof q.b !== 'number') return null;
+    if (q.op === '+' && q.a < 10 && q.b < 10 && q.a + q.b > 10) {
+      // わるのは つねに 小さい ほうの数。小さい数を わけた ほうがあたまの中で 計算しやすいため
+      // （例：3 + 9 は 9 を 7と2 に わるより、3 を 2と1 に わって 9 + 1 = 10 にする ほうがらく）。
+      // 10 に する あいては わらない ほうの数なので、その数に むけている側の 丸に
+      // 「10 にするのに つかうぶん」を おく（線が そのまま つながって 見えるように）。
+      if (q.a < q.b) {
+        const toTen = 10 - q.b;                    // うしろの数を 10 にするのに つかうぶん
+        return { target: 'a', left: q.a - toTen, right: toTen };
+      }
+      const toTen = 10 - q.a;                      // まえの数を 10 にするのに つかうぶん
+      return { target: 'b', left: toTen, right: q.b - toTen };
     }
+    // ひきざんは 引かれる数（まえ）を 10 と のこり に わけないと 「10 から引く」形に ならないので、
+    // こちらは 小さい ほうでは なく まえの数を わる。
+    if (q.op === '-' && q.a > 10 && q.b < 10 && q.a % 10 < q.b) {
+      return { target: 'a', left: 10, right: q.a - 10 };
+    }
+    return null;
+  }
+
+  function sakuranboHTML(split) {
     return `
-      <svg viewBox="0 0 120 120">
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#ddd" stroke-width="3" />
-        ${ticks}
-        <line x1="${cx}" y1="${cy}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="#ef5350" stroke-width="2" stroke-linecap="round" />
-        <circle cx="${cx}" cy="${cy}" r="3" fill="#ef5350" />
-      </svg>
+      <span class="sakuranbo" aria-hidden="true">
+        <svg viewBox="0 0 140 98">
+          <line x1="70" y1="6" x2="36" y2="40" />
+          <line x1="70" y1="6" x2="104" y2="40" />
+          <circle cx="36" cy="68" r="27" />
+          <circle cx="104" cy="68" r="27" />
+          <text x="36" y="68">${split.left}</text>
+          <text x="104" y="68">${split.right}</text>
+        </svg>
+      </span>
     `;
   }
 
-  let timerClockInterval = null;
+  // たしざん・ひきざんの式。数字を span で つつんで、その真下に サクランボを かさねる。
+  function renderNumberFormulaHTML(q) {
+    const split = sakuranboSplit(q);
+    const term = (value, name) =>
+      `<span class="num-term">${value}${split && split.target === name ? sakuranboHTML(split) : ''}</span>`;
+    return `${term(q.a, 'a')} ${q.op} ${term(q.b, 'b')} = ?`;
+  }
 
-  function stopTimerClock() {
-    if (timerClockInterval) {
-      clearInterval(timerClockInterval);
-      timerClockInterval = null;
+  let sakuranboTimer = null;
+
+  function clearSakuranboHint() {
+    if (sakuranboTimer) {
+      clearTimeout(sakuranboTimer);
+      sakuranboTimer = null;
     }
   }
 
-  function updateTimerClock() {
-    const elapsedSeconds = Math.max(0, (Date.now() - state.startTime) / 1000);
-    el.timerClockFace.innerHTML = renderStopwatchClockSVG(elapsedSeconds);
-    el.timerSecondsLabel.textContent = `${Math.floor(elapsedSeconds)}秒`;
-  }
-
-  function startTimerClock() {
-    stopTimerClock();
-    updateTimerClock();
-    timerClockInterval = setInterval(updateTimerClock, 100);
+  // いま出ている問題に サクランボが あれば、2びょう後に フェードインさせる
+  function scheduleSakuranboHint() {
+    clearSakuranboHint();
+    const hint = el.problem.querySelector('.sakuranbo');
+    if (!hint) return;
+    sakuranboTimer = setTimeout(() => {
+      sakuranboTimer = null;
+      hint.classList.add('show');
+    }, SAKURANBO_DELAY_MS);
   }
 
   // ---------- かんじ（1年生でならう80字の穴あき問題） ----------
@@ -1157,11 +1303,12 @@
     kanjiWord3: typeof KANJI_WORD_DATA_G3 === 'undefined' ? [] : KANJI_WORD_DATA_G3,
   };
 
-  // まちがいの選択肢は、同じ学年のプールの中から他のじゅくごの読み方をランダムに3つえらぶ
-  // （読み方はデータ内でぜんぶユニークなので、正解とかぶる心配はない）。
-  function generateKanjiWordChoices(correctReading, pool) {
-    const others = shuffle(pool.map(p => p.reading).filter(r => r !== correctReading));
-    return shuffle([correctReading, ...others.slice(0, 3)]);
+  // まちがいの選択肢は、同じ学年のプールの中から他のじゅくごをランダムに3つえらぶ。
+  // field は 'reading'（よみを えらぶ とき）か 'word'（かんじを えらぶ とき）。
+  // 同じ よみ・同じ じゅくご が 2つ ならばない よう、Set で 重複を とりのぞいてから えらぶ。
+  function generateKanjiWordChoices(correct, pool, field) {
+    const others = shuffle(Array.from(new Set(pool.map(p => p[field]))).filter(v => v !== correct));
+    return shuffle([correct, ...others.slice(0, 3)]);
   }
 
   // ---------- よみとり（文章を読んで4択でこたえる） ----------
@@ -1285,7 +1432,9 @@
   // こうして おくと、まだ一度も出して いない 組み合わせでも、にた問題の せいせきが 生きる。
   function itemStatId(key, q) {
     const kind = MODE_KIND[key];
-    if (kind === 'kanjiWord') return q.word;
+    // じゅくごは よみ／かんじで せいせきを べつべつに ためる。
+    // （むき なしの 古いきろくは そのまま「よみ」ぶんとして 生きる）
+    if (kind === 'kanjiWord') return q.dir === 'toKanji' ? `${q.word}|k` : q.word;
     // ことばは「なかまはずれは　どれ？」のように 問題文が 同じものが あるので、こたえも くっつけて 見分ける
     if (kind === 'kotoba') return `${q.sentence}|${q.answer}`;
     if (kind === 'dokkai') return q.title;
@@ -1456,8 +1605,28 @@
       return pickWeightedItems(key, KOTOBA_DATASETS[key] || [], KOTOBA_ROUND_LENGTH);
     }
 
+    // じゅくごは「よみを えらぶ（toReading）」と「かんじを えらぶ（toKanji）」の2むきを 出す。
+    // むきごとに べつの問題として せいせきを ためるので、
+    // 「読めるけど 書けない」ほうが しぜんに 多く 出るようになる。
     if (kind === 'kanjiWord') {
-      return pickWeightedItems(key, KANJI_WORD_DATASETS[key] || [], KANJI_WORD_ROUND_LENGTH);
+      const pool = KANJI_WORD_DATASETS[key] || [];
+      const items = [];
+      pool.forEach(q => {
+        items.push(Object.assign({}, q, { dir: 'toReading' }));
+        items.push(Object.assign({}, q, { dir: 'toKanji' }));
+      });
+      // 1ラウンドに 同じ じゅくごが 2回（よみ・かんじ）出ないよう、
+      // 多めに えらんでから 先に あたった ほうだけ のこす。
+      const picked = pickWeightedItems(key, items, KANJI_WORD_ROUND_LENGTH * 2);
+      const seen = new Set();
+      const out = [];
+      for (const q of picked) {
+        if (seen.has(q.word)) continue;
+        seen.add(q.word);
+        out.push(q);
+        if (out.length >= KANJI_WORD_ROUND_LENGTH) break;
+      }
+      return out;
     }
 
     // よみとりは お題を1つ えらび、その中の問題を そのままの じゅんばんで 出す。
@@ -1537,9 +1706,6 @@
     clockFace: document.getElementById('clock-face'),
     choices: document.getElementById('choices'),
     feedback: document.getElementById('feedback'),
-    timerClock: document.getElementById('timer-clock'),
-    timerClockFace: document.getElementById('timer-clock-face'),
-    timerSecondsLabel: document.getElementById('timer-seconds-label'),
     backBtn: document.getElementById('back-btn'),
     retryBtn: document.getElementById('retry-btn'),
     homeBtn: document.getElementById('home-btn'),
@@ -1846,6 +2012,8 @@
     el.coinArea.classList.add('hidden');
     el.clocksetArea.classList.add('hidden');
     el.problem.classList.toggle('sentence', kind !== 'number' && kind !== 'kanjiWord' && kind !== 'dokkai');
+    // たしざん・ひきざんのときだけ、サクランボの場所を あけておく
+    el.problem.classList.toggle('number', kind === 'number');
     el.problem.classList.toggle('dokkai', kind === 'dokkai');
     if (kind !== 'dokkai') delete el.problem.dataset.dokkaiTitle;
     // よみとりは せんたくしが 文に なるので、2れつではなく 1れつに ならべる
@@ -1855,7 +2023,12 @@
       const answer = solveOp(q);
       state.currentAnswer = answer;
       state.currentQuestionLabel = `${q.a} ${q.op} ${q.b}`;
-      el.problem.textContent = kind === 'sentence' ? buildWordSentence(q.a, q.b, q.op) : `${q.a} ${q.op} ${q.b} = ?`;
+      if (kind === 'sentence') {
+        el.problem.textContent = buildWordSentence(q.a, q.b, q.op);
+      } else {
+        // くり上がり・くり下がりがある問題には、この中に サクランボが しこまれている
+        el.problem.innerHTML = renderNumberFormulaHTML(q);
+      }
       choices = generateChoices(answer);
     } else if (kind === 'clock') {
       state.currentAnswer = timeLabel(q.hour, q.minute);
@@ -1914,10 +2087,14 @@
       el.problem.innerHTML = `<span class="kotoba-type">${q.type}</span>${body}`;
       choices = shuffle(q.choices);
     } else if (kind === 'kanjiWord') {
-      state.currentAnswer = q.reading;
-      state.currentQuestionLabel = `${q.word}（${q.reading}）`;
-      el.problem.textContent = q.word;
-      choices = generateKanjiWordChoices(q.reading, KANJI_WORD_DATASETS[itemKey] || []);
+      // むきが ついていない 古い（復習の）問題は、これまでどおり「よみを えらぶ」あつかい
+      const toKanji = q.dir === 'toKanji';
+      const pool = KANJI_WORD_DATASETS[itemKey] || [];
+      state.currentAnswer = toKanji ? q.word : q.reading;
+      state.currentQuestionLabel = toKanji ? `${q.reading} → ${q.word}` : `${q.word}（${q.reading}）`;
+      el.problem.innerHTML = `<span class="kw-ask">${toKanji ? 'かんじは　どれ？' : 'よみかたは　どれ？'}</span>` +
+        (toKanji ? q.reading : q.word);
+      choices = generateKanjiWordChoices(state.currentAnswer, pool, toKanji ? 'word' : 'reading');
     } else if (kind === 'dokkai') {
       state.currentAnswer = q.answer;
       state.currentQuestionLabel = `${q.title}：${q.q}`;
@@ -1971,6 +2148,7 @@
     }
 
     state.questionStartTime = Date.now();
+    scheduleSakuranboHint();
   }
 
   // ---------- おかねコイン タップUI ----------
@@ -3948,7 +4126,7 @@
   }
 
   function endGame() {
-    stopTimerClock();
+    clearSakuranboHint();
     if (state.key === 'review') {
       endReviewGame();
       return;
@@ -4047,7 +4225,7 @@
       if (!b) return;
       banners.push(`
         <span class="reward-banner badge">
-          <span class="rb-icon">${b.emoji}</span>
+          <span class="rb-icon">${spriteHTML(BADGE_SPRITES[b.id], b.emoji)}</span>
           <span class="rb-text">
             <b class="dot">しょうごう　かくとく！</b>
             <span>${b.name}（${b.desc}）</span>
@@ -4076,6 +4254,9 @@
     el.monsterFace.classList.toggle('boss', isBoss);
     el.monsterFace.classList.toggle('beaten', beaten);
     if (beaten) {
+      // たおした しゅんかんだけは ドット絵を やめて、はじける マークに する
+      el.monsterFace.classList.remove('px-sprite-box');
+      delete el.monsterFace.dataset.sprite;
       el.monsterFace.textContent = '💥';
       el.monsterFace.classList.remove('hit', 'miss');
     }
@@ -4087,7 +4268,7 @@
   // 敵を ひかえめに 出す（ラウンドの はじめ）
   function resetMonster(key) {
     const m = MONSTERS[key] || { face: '👾', name: '' };
-    el.monsterFace.textContent = m.face;
+    setSprite(el.monsterFace, MONSTER_SPRITES[key], m.face);
     el.monsterFace.classList.remove('boss', 'hit', 'miss', 'beaten');
     el.monsterName.textContent = m.name;
     el.progressFill.style.width = '100%';
@@ -4112,7 +4293,7 @@
     const title = key === 'review' ? '🔁 ふくしゅう' : (info ? info.name : modeLabel(key));
     el.resultQuest.className = `result-quest${perfect ? ' perfect' : ''}`;
     el.resultQuest.innerHTML = `
-      <span class="rq-monster">${perfect ? '💥' : monster.face}</span>
+      <span class="rq-monster">${perfect ? '💥' : spriteHTML(MONSTER_SPRITES[key], monster.face)}</span>
       <span class="rq-text">
         <span class="rq-banner dot">${perfect
           ? 'クエスト　クリア！'
@@ -4156,7 +4337,7 @@
       openKanjiLearnScreenForMode(key);
       return;
     }
-    stopTimerClock();
+    clearSakuranboHint();
     state.key = key;
     const built = buildQueueItems(key);
     // よみとりは、本文の ながれに そって 問題が ならべて あるので、じゅんばんを かえない
@@ -4175,7 +4356,6 @@
     el.choices.classList.add('hidden');
     el.coinArea.classList.add('hidden');
     el.clocksetArea.classList.add('hidden');
-    el.timerClock.classList.add('hidden');
     showScreen(el.gameScreen);
   }
 
@@ -4183,7 +4363,7 @@
   function startReview() {
     const items = todaysMistakes();
     if (items.length === 0) return;
-    stopTimerClock();
+    clearSakuranboHint();
     consumeTodaysMistakes(items); // 出しなおした以上、このぶんはいったん消費ずみにする
     state.key = 'review';
     // q自体はどのモードの形（{a,b,op}や{hour,minute}など）でも、元のモードキーを__srcKeyに持たせておく
@@ -4202,7 +4382,6 @@
     el.choices.classList.add('hidden');
     el.coinArea.classList.add('hidden');
     el.clocksetArea.classList.add('hidden');
-    el.timerClock.classList.add('hidden');
     showScreen(el.gameScreen);
   }
 
@@ -4299,7 +4478,7 @@
   }
 
   function startBattle(key) {
-    stopTimerClock();
+    clearSakuranboHint();
     battleState.key = key;
     battleState.queue = shuffle(buildQueueItems(key));
     battleState.total = battleState.queue.length;
@@ -4348,14 +4527,6 @@
     el.gameStart.classList.add('hidden');
     el.problem.classList.remove('hidden');
     el.choices.classList.remove('hidden');
-    // たしざん・ひきざんのときだけ、画面下にいま何秒かわかるストップウォッチ時計を出す
-    if (MODE_KIND[state.key] === 'number') {
-      el.timerClock.classList.remove('hidden');
-      startTimerClock();
-    } else {
-      el.timerClock.classList.add('hidden');
-      stopTimerClock();
-    }
     renderProblem();
   }
 
@@ -4495,7 +4666,7 @@
         : (isToday ? '<span class="q-tag">きょう</span>' : '');
       return `
         <button class="quest-card${isToday ? ' is-today' : ''}${isMaster ? ' is-master' : ''}" data-key="${key}">
-          <span class="q-icon" style="--qc:${MODE_COLORS[key] || '#888'}">${info.icon}</span>
+          <span class="q-icon" style="--qc:${MODE_COLORS[key] || '#888'}">${spriteHTML(QUEST_SPRITES[key], info.icon)}</span>
           <span class="q-body">
             <span class="q-name">${tag}${info.name}</span>
             <span class="q-sub">${info.sub}</span>
@@ -4505,10 +4676,11 @@
           <span class="q-go">${isMaster ? 'もういちど' : 'いく ▶'}</span>
         </button>`;
     }).join('');
+    paintSprites();
   }
 
   function goToHomeScreen(grade) {
-    stopTimerClock();
+    clearSakuranboHint();
     flushItemStats(); // とちゅうで やめても、そこまでの せいせきは のこす
     if (grade) selectedHomeGrade = grade;
     applyHomeGradeFilter();
