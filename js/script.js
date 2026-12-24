@@ -4407,6 +4407,24 @@
       : { problem: el.battleProblemBottom, choices: el.battleChoicesBottom, progressFill: el.battleProgressFillBottom, score: el.battleScoreBottom };
   }
 
+  // たいけつは 2人が 同時に ボタンを おす。
+  // click で うけると、2本目の指が ついた しゅんかんに ブラウザが
+  // 「ピンチ（2本指で 拡大）かも」と 考えて、1本目の click を キャンセルして しまう。
+  // （iPhone は user-scalable=no を 無視するので とくに 起きやすい）
+  // pointerdown なら 指ごとに すぐ とどくので、同時に おしても 両方 きく。
+  const SUPPORTS_POINTER = typeof window.PointerEvent === 'function';
+  function onFastTap(btn, handler) {
+    if (!SUPPORTS_POINTER) {           // ふるい ブラウザむけの ほけん
+      btn.addEventListener('click', handler);
+      return;
+    }
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return; // 右クリックは むし
+      e.preventDefault();  // あとから くる click（ダブル発火）を とめる
+      handler();
+    });
+  }
+
   function renderBattleChoicesFor(side, answer) {
     const { choices: grid } = battleSideEls(side);
     const choices = generateChoices(answer);
@@ -4417,7 +4435,7 @@
       if (String(value).length > 2) btn.classList.add('small-text');
       btn.textContent = value;
       btn.dataset.value = value;
-      btn.addEventListener('click', () => handleBattleAnswer(side, value, btn));
+      onFastTap(btn, () => handleBattleAnswer(side, value, btn));
       grid.appendChild(btn);
     });
   }

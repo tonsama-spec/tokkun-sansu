@@ -1636,6 +1636,10 @@ html, body {
   gap: 0;
   min-height: 0;
   overflow: hidden;
+  /* 2人が同時にさわるので、ブラウザに「スクロール／ピンチかも」と
+     まよわせない。まよっている間に かた方のタップが 消されてしまうため。
+     （この画面は もともと スクロールしないので none にして よい） */
+  touch-action: none;
 }
 
 /* たいけつ中だけ、ページ全体をスクロールできないように固定する
@@ -1713,7 +1717,7 @@ body.battle-active #app {
   color: var(--text);
   box-shadow: 0 4px 0 rgba(0,0,0,0.1);
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: none;   /* 同時タップが ジェスチャー あつかいされて 消えないように */
   transition: transform 0.08s ease;
 }
 .battle-choice-btn.small-text { font-size: 1.1rem; }
