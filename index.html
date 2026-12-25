@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="css/style.css?v=202612241712">
+<link rel="stylesheet" href="css/style.css?v=202612251453">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -42,18 +42,23 @@
     <!-- クエスト（もんだいモード） -->
     <div id="quest-list" class="quest-list"></div>
 
-    <!-- がくしゅう（まなびの やかた） -->
-    <div id="home-learn-section" class="home-learn-section hidden">
-      <h3 class="section-heading">🏫 まなびの　やかた</h3>
-      <button id="manabu-kuku-link-btn" class="records-link-btn" data-learn-key="kuku">🔢 九九を　まなぼう</button>
-      <button id="manabu-hissan-link-btn" class="records-link-btn" data-learn-key="hissan">✏️ ひっ算を　まなぼう</button>
-      <button id="manabu-tokei-link-btn" class="records-link-btn" data-learn-key="tokei">🕐 とけいを　まなぼう</button>
-    </div>
-
     <!-- 下の どうせん（きょてんへは 上の ボタンから） -->
     <div class="home-links one">
       <button id="history-link-btn" class="home-link-btn"><span class="ico">📜</span>ぼうけんの　にっし</button>
     </div>
+  </section>
+
+  <!-- まなびのもり（べんきょう だけ する ところ） -->
+  <!-- たたかう モードは 出さない。入口は マイページの「🌲 まなびのもり」ボタンだけ。
+       カードは script.js が #manabi-list に 出す。HTMLに 書かない。 -->
+  <section id="manabi-screen" class="screen">
+    <div class="records-header">
+      <button id="manabi-back-btn" class="icon-btn" aria-label="もどる">←</button>
+      <h2>🌲 まなびのもり</h2>
+    </div>
+    <p class="manabi-intro">ここでは　たたかわないよ。じっくり　べんきょうしよう。</p>
+    <div id="manabi-grade-tabs" class="grade-tab-bar"></div>
+    <div id="manabi-list" class="manabi-list"></div>
   </section>
 
   <!-- りれき画面 -->
@@ -161,6 +166,31 @@
       <div id="tokei-face" class="tokei-face"></div>
       <div id="tokei-readout" class="tokei-readout"></div>
       <div id="tokei-explain" class="tokei-explain"></div>
+    </div>
+  </section>
+
+  <!-- まなびの レッスン（データで つくる 学習ページ） -->
+  <!-- 中みは js/learn-data-g1.js 〜 g6.js。このHTMLは 題材が ふえても さわらなくてよい。 -->
+  <!-- 「まえ／つぎ」は、行数がかわるステージより“上”に置くこと（押しても位置がずれないように） -->
+  <section id="manabu-lesson-screen" class="screen">
+    <div class="records-header">
+      <button id="lesson-back-btn" class="icon-btn" aria-label="もどる">←</button>
+      <h2 id="lesson-title">まなぶ</h2>
+    </div>
+    <div id="lesson-topic-grid" class="hissan-type-grid"></div>
+    <div class="manabu-nav">
+      <button id="lesson-prev-btn" class="manabu-nav-btn" aria-label="まえ">◀ まえ</button>
+      <div id="lesson-step-label" class="manabu-step-label">ステップ 1 / 1</div>
+      <button id="lesson-next-btn" class="manabu-nav-btn" aria-label="つぎ">つぎ ▶</button>
+    </div>
+    <div class="manabu-stage lesson-stage">
+      <div id="lesson-step-view" class="lesson-step-view">
+        <div id="lesson-heading" class="lesson-heading"></div>
+        <div id="lesson-visual" class="lesson-visual"></div>
+        <div id="lesson-body" class="lesson-body"></div>
+        <div id="lesson-point" class="lesson-point hidden"></div>
+      </div>
+      <div id="lesson-quiz" class="lesson-quiz hidden"></div>
     </div>
   </section>
 
@@ -341,6 +371,13 @@
       </div>
     </div>
 
+    <!-- べんきょう だけ したい ときの 入口（クエストとは 別メニュー）。
+         「ぼうけんに でる」より 上に 出す。 -->
+    <button id="manabi-link-btn" class="manabi-link-btn">
+      <span class="manabi-link-label dot">🌲 まなびのもり</span>
+      <span class="manabi-link-sub">たたかわずに　べんきょうする</span>
+    </button>
+
     <!-- ぼうけんに でる -->
     <button id="go-adventure-btn" class="go-adventure-btn"></button>
 
@@ -348,7 +385,6 @@
     <h3 class="section-heading">🎒 ぼうけんの　どうぐ</h3>
     <div class="tool-row">
       <button id="status-link-btn" class="tool-btn"><span class="ico">🎖</span>ステータス</button>
-      <button id="zukan-link-btn" class="tool-btn"><span class="ico">📖</span>かんじずかん</button>
       <button id="kanji-learn-link-btn" class="tool-btn"><span class="ico">📝</span>ならったかんじ</button>
     </div>
 
@@ -398,19 +434,28 @@
 </div>
 <!-- ↓ ?v= の数字は「公開する.bat」が公開のたびに自動で書きかえる（手でさわらなくてよい）。
      古いキャッシュと新しいファイルが混ざって壊れるのをふせぐためのもの。 -->
-<script src="js/kanji-data.js?v=202612241712"></script>
-<script src="js/kanji-data-g2.js?v=202612241712"></script>
-<script src="js/kanji-data-g3.js?v=202612241712"></script>
-<script src="js/kanji-word-data.js?v=202612241712"></script>
-<script src="js/kanji-word-data-g2.js?v=202612241712"></script>
-<script src="js/kanji-word-data-g3.js?v=202612241712"></script>
-<script src="js/kotoba-data.js?v=202612241712"></script>
-<script src="js/kotoba-data-g2.js?v=202612241712"></script>
-<script src="js/dokkai-data.js?v=202612241712"></script>
-<script src="js/dokkai-data-g2.js?v=202612241712"></script>
-<script src="js/kuku-data.js?v=202612241712"></script>
-<script src="js/hissan-data.js?v=202612241712"></script>
-<script src="js/pixel-sprites.js?v=202612241712"></script>
-<script src="js/script.js?v=202612241712"></script>
+<script src="js/kanji-data.js?v=202612251453"></script>
+<script src="js/kanji-data-g2.js?v=202612251453"></script>
+<script src="js/kanji-data-g3.js?v=202612251453"></script>
+<script src="js/kanji-word-data.js?v=202612251453"></script>
+<script src="js/kanji-word-data-g2.js?v=202612251453"></script>
+<script src="js/kanji-word-data-g3.js?v=202612251453"></script>
+<script src="js/kotoba-data.js?v=202612251453"></script>
+<script src="js/kotoba-data-g2.js?v=202612251453"></script>
+<script src="js/dokkai-data.js?v=202612251453"></script>
+<script src="js/dokkai-data-g2.js?v=202612251453"></script>
+<script src="js/kuku-data.js?v=202612251453"></script>
+<script src="js/hissan-data.js?v=202612251453"></script>
+<script src="js/learn-data-g1.js?v=202612251453"></script>
+<script src="js/learn-data-g2.js?v=202612251453"></script>
+<script src="js/learn-data-g3.js?v=202612251453"></script>
+<script src="js/learn-data-g4.js?v=202612251453"></script>
+<script src="js/learn-data-g5.js?v=202612251453"></script>
+<script src="js/learn-data-g6.js?v=202612251453"></script>
+<script src="js/quiz-data-g4.js?v=202612251453"></script>
+<script src="js/quiz-data-g5.js?v=202612251453"></script>
+<script src="js/quiz-data-g6.js?v=202612251453"></script>
+<script src="js/pixel-sprites.js?v=202612251453"></script>
+<script src="js/script.js?v=202612251453"></script>
 </body>
 </html>

@@ -303,7 +303,27 @@
     2: ['kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'kanji2', 'kanjiWord2', 'dokkai2', 'kotoba2'],
     3: ['kanji3', 'kanjiWord3'],
   };
-  const GRADE_STATUS_LABELS = { 1: '1ねんせい', 2: '2ねんせい', 3: '3ねんせい' };
+  // 学年（1〜6）。ここに 足すと 学年タブ・ステータス・まなびのもりの すべてに 出る。
+  const GRADE_STATUS_LABELS = {
+    1: '1ねんせい', 2: '2ねんせい', 3: '3ねんせい',
+    4: '4ねんせい', 5: '5ねんせい', 6: '6ねんせい',
+  };
+  const MAX_GRADE = 6;
+  // クエスト（たたかう モード）が ある 学年だけを 返す。
+  // 学年は 6年まで あるが、たたかう モードは まだ 1〜3年ぶんしか 無いので、
+  // マイページ・ホーム・ステータスの 学年タブは この 一覧に しぼる。
+  //（学習コンテンツ＝まなびのもりは 6年まで あるので、そちらは learnKeysFor を つかう）
+  function questGrades() {
+    return Object.keys(GRADE_STATUS_LABELS).map(Number)
+      .filter(g => (GRADE_STATUS_KEYS[g] || []).length > 0);
+  }
+  // クエストが 無い 学年を えらんで しまった ときは、いちばん 近い 下の 学年に よせる
+  function clampQuestGrade(grade) {
+    const list = questGrades();
+    if (list.indexOf(grade) >= 0) return grade;
+    const lower = list.filter(g => g <= grade);
+    return lower.length ? lower[lower.length - 1] : (list[0] || 1);
+  }
   // ホーム画面の「きょうか」タブ。モードがふえてきたので、さんすう／こくごでサブメニューに分ける。
   // 新しいモードを追加するときはここにも必ず追加する。
   const MODE_GENRE = {
@@ -319,11 +339,73 @@
   };
   const GENRE_ORDER = ['math', 'kokugo'];
   const GENRE_LABELS = { math: '🧮 さんすう', kokugo: '📘 こくご' };
-  // 学年ごとの「がくしゅう」メニュー（ホーム画面＝その学年のメニューの中に出す）。
-  // index.html の data-learn-key とそろえること。
-  const GRADE_LEARN_KEYS = {
-    2: ['kuku', 'hissan', 'tokei'],
+  // ============================================================
+  // まなびのもり（べんきょう だけ する メニュー）
+  // ------------------------------------------------------------
+  // クエスト（たたかう モード）とは 入口を 分けて ある。
+  // 入口は マイページの「🌲 まなびのもり」ボタンだけで、ホーム画面には 出さない
+  //（「きょうは べんきょうだけ」の ときに 敵のカードを 通らずに 行けるように するため）。
+  // 専用の 画面を もつ ものを ふやす ときは LEARN_INFO と GRADE_LEARN_FIXED の 両方に 足すこと。
+  // データで つくる 題材（レッスン）は js/learn-data-g*.js に 書くだけで よい。
+  // ============================================================
+  const LEARN_INFO = {
+    kuku:   { name: '九九を　まなぼう',   sub: 'まるの かずを ならべて、だんごとに たしかめる',   icon: '🔢', sprite: 'abacus' },
+    hissan: { name: 'ひっ算を　まなぼう', sub: 'くり上がり・くり下がりを ステップで 見る',         icon: '✏️', sprite: 'calculator' },
+    tokei:  { name: 'とけいを　まなぼう', sub: 'みじかい はり・ながい はりの よみかた',            icon: '🕐', sprite: 'wallclock' },
+    zukan:  { name: 'かんじずかん',       sub: 'おぼえた かんじを 1字ずつ しらべる（よみ・れいぶん）', icon: '📖', sprite: 'book' },
   };
+  // 学年ごとに 出す「作りこみの」学習コンテンツ（専用の 画面を もつ もの）。
+  const GRADE_LEARN_FIXED = {
+    1: ['zukan'],
+    2: ['kuku', 'hissan', 'tokei', 'zukan'],
+    3: ['zukan'],
+  };
+
+  // ---------- レッスン（データで つくる 学習ページ） ----------
+  // 題材は js/learn-data-g1.js 〜 g6.js に 書く。専用の 画面を 作らなくても、
+  // データを 足すだけで まなびのもりに カードが ふえる。
+  // （書きかたは learn-data-g1.js の あたまの せつめいを 見ること）
+  // データファイルは const で 書いて いる（＝window には のらない）ので、
+  // 既存の KANJI_DATA_G2 などと 同じく 名前で 直せつ うけとる。
+  // ファイルが 読みこまれて いない ときでも こわれないよう typeof で たしかめる。
+  const LEARN_DATA_BY_GRADE = {
+    1: typeof LEARN_DATA_G1 === 'undefined' ? [] : LEARN_DATA_G1,
+    2: typeof LEARN_DATA_G2 === 'undefined' ? [] : LEARN_DATA_G2,
+    3: typeof LEARN_DATA_G3 === 'undefined' ? [] : LEARN_DATA_G3,
+    4: typeof LEARN_DATA_G4 === 'undefined' ? [] : LEARN_DATA_G4,
+    5: typeof LEARN_DATA_G5 === 'undefined' ? [] : LEARN_DATA_G5,
+    6: typeof LEARN_DATA_G6 === 'undefined' ? [] : LEARN_DATA_G6,
+  };
+  const LESSONS = {};
+  const LESSON_KEYS_BY_GRADE = {};
+  for (let g = 1; g <= MAX_GRADE; g++) {
+    const list = LEARN_DATA_BY_GRADE[g];
+    if (!Array.isArray(list)) continue;
+    list.forEach(lesson => {
+      if (!lesson || !lesson.key) return;
+      if (LESSONS[lesson.key]) {
+        console.warn('まなびのもり：題材キーが かぶって います →', lesson.key);
+        return;
+      }
+      LESSONS[lesson.key] = Object.assign({}, lesson, { grade: g });
+      (LESSON_KEYS_BY_GRADE[g] = LESSON_KEYS_BY_GRADE[g] || []).push(lesson.key);
+      // まなびのもりの カードに 出す ための 登録（専用画面の ものと 同じ かたちに そろえる）
+      LEARN_INFO[lesson.key] = {
+        name: lesson.name,
+        sub: lesson.sub || '',
+        icon: lesson.icon || '📘',
+        sprite: lesson.sprite || 'book',
+      };
+    });
+  }
+
+  // その学年で まなびのもりに ならべる キー（かんじずかんは いちばん 下に する）
+  function learnKeysFor(grade) {
+    const fixed = GRADE_LEARN_FIXED[grade] || [];
+    const keys = fixed.filter(k => k !== 'zukan').concat(LESSON_KEYS_BY_GRADE[grade] || []);
+    if (fixed.indexOf('zukan') >= 0) keys.push('zukan');
+    return keys;
+  }
   // たしざん・ひきざん（スピード系モード）で自己ベスト（いちばん速いタイム）を更新したときのボーナス（円）
   const SPEED_BONUS_AMOUNT = 10;
 
@@ -1060,6 +1142,9 @@
   //   たしざん  3 + 9 → 小さい 3 を 2 と 1 に わける（9 + 1 = 10、そこに 2）
   //   ひきざん 14 - 8 → まえの 14 を 10 と 4 に わける（10 - 8 を 先に 計算する「げんかほう」）
   const SAKURANBO_DELAY_MS = 2000;
+  // かんじの「べつのよみ」ヒントを 出すまでの 時間。さくらんぼより 少し 長くして ある
+  //（よみを 思い出す 時間を 先に あげたいため）。
+  const KANJI_HINT_DELAY_MS = 3000;
 
   // この問題に サクランボが いるかどうか。くり上がり・くり下がりの ない 問題（たしざん１・ひきざん１）は null。
   // target は サクランボを ぶら下げる 数字（'a' = まえ、'b' = うしろ）、
@@ -1109,24 +1194,52 @@
     return `${term(q.a, 'a')} ${q.op} ${term(q.b, 'b')} = ?`;
   }
 
-  let sakuranboTimer = null;
+  // 「まよったら そっと出る ヒント」の タイマー。
+  // 問題を 出しなおす ときは かならず clearDelayedHints() で 止める
+  //（前の問題の タイマーが のこっていると、つぎの問題で いきなり ヒントが 出て しまう）。
+  let hintTimers = [];
 
-  function clearSakuranboHint() {
-    if (sakuranboTimer) {
-      clearTimeout(sakuranboTimer);
-      sakuranboTimer = null;
-    }
+  function clearDelayedHints() {
+    hintTimers.forEach(clearTimeout);
+    hintTimers = [];
   }
 
-  // いま出ている問題に サクランボが あれば、2びょう後に フェードインさせる
-  function scheduleSakuranboHint() {
-    clearSakuranboHint();
-    const hint = el.problem.querySelector('.sakuranbo');
-    if (!hint) return;
-    sakuranboTimer = setTimeout(() => {
-      sakuranboTimer = null;
-      hint.classList.add('show');
-    }, SAKURANBO_DELAY_MS);
+  // いま出ている問題に しこんである ヒントを、それぞれの まち時間のあとに フェードインさせる。
+  //   .sakuranbo   … くり上がり・くり下がりの わけかた（2びょう）
+  //   .kanji-hint  … おなじ字の べつのよみ（3びょう）
+  function scheduleDelayedHints() {
+    clearDelayedHints();
+    [['.sakuranbo', SAKURANBO_DELAY_MS], ['.kanji-hint', KANJI_HINT_DELAY_MS]].forEach(([selector, delay]) => {
+      const hint = el.problem.querySelector(selector);
+      if (!hint) return;
+      hintTimers.push(setTimeout(() => hint.classList.add('show'), delay));
+    });
+  }
+
+  // かんじの「べつのよみ」ヒント。おなじ字の ほかの よみを 1つ 出す。
+  // 例：「みぎ」の もんだいで まよったら →「う」とも よむよ！
+  // 音と訓を むすびつけて 字を 思い出せるように するのが ねらい。
+  //
+  // 出さない ばあいが 2つ ある。
+  //   1. よみが 1つしか ない字（円・王 など）＝ 出せる ものが ない
+  //   2. そのよみが、いま ならんでいる せんたくしの ほかの字にも あてはまる とき
+  //      （例：「草」の もんだいで せんたくしに「早」が ある のに「そう」と 出すと、
+  //        どちらでも 合って しまい、かえって まよわせる）
+  function kanjiReadingHintHTML(itemKey, q, choices) {
+    const ds = KANJI_DATASETS[itemKey];
+    const entry = ds && ds.data.find(d => d.kanji === q.kanji);
+    if (!entry) return '';
+    const rivalReadings = new Set();
+    (choices || []).forEach(choice => {
+      if (choice === q.kanji) return;
+      const rival = ds.data.find(d => d.kanji === choice);
+      if (rival) rival.patterns.forEach(pt => rivalReadings.add(pt.reading));
+    });
+    const pick = entry.patterns
+      .map(pt => pt.reading)
+      .find(r => r !== q.reading && !rivalReadings.has(r));
+    if (!pick) return '';
+    return `<span class="kanji-hint">💡「${pick}」とも　よむよ！</span>`;
   }
 
   // ---------- かんじ（1年生でならう80字の穴あき問題） ----------
@@ -1293,6 +1406,15 @@
     kotoba1: typeof KOTOBA_DATA === 'undefined' ? [] : KOTOBA_DATA,
     kotoba2: typeof KOTOBA_DATA_G2 === 'undefined' ? [] : KOTOBA_DATA_G2,
   };
+  // 4〜6年は モードが 多いので、1つの ファイルに 教科ごとの もんだいを まとめて 書いて ある
+  //（js/quiz-data-g4.js 〜 g6.js）。中の キーが そのまま モードキーに なる。
+  [
+    typeof QUIZ_DATA_G4 === 'undefined' ? {} : QUIZ_DATA_G4,
+    typeof QUIZ_DATA_G5 === 'undefined' ? {} : QUIZ_DATA_G5,
+    typeof QUIZ_DATA_G6 === 'undefined' ? {} : QUIZ_DATA_G6,
+  ].forEach(byMode => {
+    Object.keys(byMode).forEach(key => { KOTOBA_DATASETS[key] = byMode[key]; });
+  });
 
   // ---------- かんじ レベル２（じゅくごの読み方を4択でえらぶ） ----------
   const KANJI_WORD_ROUND_LENGTH = 10;
@@ -1691,7 +1813,6 @@
     loadingMessage: document.getElementById('loading-message'),
     loadingRetryBtn: document.getElementById('loading-retry-btn'),
     homeScreen: document.getElementById('home-screen'),
-    homeLearnSection: document.getElementById('home-learn-section'),
     gameScreen: document.getElementById('game-screen'),
     resultScreen: document.getElementById('result-screen'),
     monsterFace: document.getElementById('monster-face'),
@@ -1766,7 +1887,11 @@
     resultQuest: document.getElementById('result-quest'),
     resultRewards: document.getElementById('result-rewards'),
     resultChest: document.getElementById('result-chest'),
-    zukanLinkBtn: document.getElementById('zukan-link-btn'),
+    manabiLinkBtn: document.getElementById('manabi-link-btn'),
+    manabiScreen: document.getElementById('manabi-screen'),
+    manabiBackBtn: document.getElementById('manabi-back-btn'),
+    manabiGradeTabs: document.getElementById('manabi-grade-tabs'),
+    manabiList: document.getElementById('manabi-list'),
     zukanBackBtn: document.getElementById('zukan-back-btn'),
     zukanScreen: document.getElementById('zukan-screen'),
     zukanGradeTabs: document.getElementById('zukan-grade-tabs'),
@@ -1780,7 +1905,6 @@
     kanjiLearnProgress: document.getElementById('kanji-learn-progress'),
     kanjiLearnWarning: document.getElementById('kanji-learn-warning'),
     kanjiLearnGrid: document.getElementById('kanji-learn-grid'),
-    manabuKukuLinkBtn: document.getElementById('manabu-kuku-link-btn'),
     manabuKukuBackBtn: document.getElementById('manabu-kuku-back-btn'),
     manabuKukuScreen: document.getElementById('manabu-kuku-screen'),
     manabuDanGrid: document.getElementById('manabu-dan-grid'),
@@ -1790,7 +1914,6 @@
     manabuPrevBtn: document.getElementById('manabu-prev-btn'),
     manabuNextBtn: document.getElementById('manabu-next-btn'),
     manabuStepLabel: document.getElementById('manabu-step-label'),
-    manabuHissanLinkBtn: document.getElementById('manabu-hissan-link-btn'),
     manabuHissanBackBtn: document.getElementById('manabu-hissan-back-btn'),
     manabuHissanScreen: document.getElementById('manabu-hissan-screen'),
     hissanTypeGrid: document.getElementById('hissan-type-grid'),
@@ -1801,7 +1924,6 @@
     hissanBoard: document.getElementById('hissan-board'),
     hissanExplain: document.getElementById('hissan-explain'),
     hissanNextProblemBtn: document.getElementById('hissan-next-problem-btn'),
-    manabuTokeiLinkBtn: document.getElementById('manabu-tokei-link-btn'),
     manabuTokeiBackBtn: document.getElementById('manabu-tokei-back-btn'),
     manabuTokeiScreen: document.getElementById('manabu-tokei-screen'),
     tokeiTopicGrid: document.getElementById('tokei-topic-grid'),
@@ -1812,6 +1934,19 @@
     tokeiFace: document.getElementById('tokei-face'),
     tokeiReadout: document.getElementById('tokei-readout'),
     tokeiExplain: document.getElementById('tokei-explain'),
+    manabuLessonScreen: document.getElementById('manabu-lesson-screen'),
+    lessonBackBtn: document.getElementById('lesson-back-btn'),
+    lessonTitle: document.getElementById('lesson-title'),
+    lessonTopicGrid: document.getElementById('lesson-topic-grid'),
+    lessonPrevBtn: document.getElementById('lesson-prev-btn'),
+    lessonNextBtn: document.getElementById('lesson-next-btn'),
+    lessonStepLabel: document.getElementById('lesson-step-label'),
+    lessonStepView: document.getElementById('lesson-step-view'),
+    lessonHeading: document.getElementById('lesson-heading'),
+    lessonVisual: document.getElementById('lesson-visual'),
+    lessonBody: document.getElementById('lesson-body'),
+    lessonPoint: document.getElementById('lesson-point'),
+    lessonQuiz: document.getElementById('lesson-quiz'),
     equipmentScreen: document.getElementById('equipment-screen'),
     equipmentBackBtn: document.getElementById('equipment-back-btn'),
     equipmentAvatarWrap: document.getElementById('equipment-avatar-wrap'),
@@ -2014,6 +2149,8 @@
     el.problem.classList.toggle('sentence', kind !== 'number' && kind !== 'kanjiWord' && kind !== 'dokkai');
     // たしざん・ひきざんのときだけ、サクランボの場所を あけておく
     el.problem.classList.toggle('number', kind === 'number');
+    // かんじのときだけ、「べつのよみ」ヒントの ばしょを 下に あけておく
+    el.problem.classList.toggle('kanji', kind === 'kanji');
     el.problem.classList.toggle('dokkai', kind === 'dokkai');
     if (kind !== 'dokkai') delete el.problem.dataset.dokkaiTitle;
     // よみとりは せんたくしが 文に なるので、2れつではなく 1れつに ならべる
@@ -2074,10 +2211,14 @@
     } else if (kind === 'kanji') {
       state.currentAnswer = q.kanji;
       state.currentQuestionLabel = q.sentence.replace('＿＿', q.kanji);
-      el.problem.innerHTML = q.sentence.replace('＿＿', `<span class="kanji-blank">${q.reading}</span>`);
       const kanjiDs = KANJI_DATASETS[itemKey];
       const learnedPool = learnedDatasetFor(itemKey);
       choices = generateKanjiChoices(q.kanji, learnedPool, kanjiDs.confusableMap);
+      // ヒントは 3びょう たつまで 見えない（CSSで opacity:0）。ばしょは 先に とって あるので
+      // あとから 出ても せんたくしボタンの いちは ずれない。
+      // せんたくしが きまってから 作る（せんたくしと かぶる よみは 出さない ため）。
+      el.problem.innerHTML = q.sentence.replace('＿＿', `<span class="kanji-blank">${q.reading}</span>`)
+        + kanjiReadingHintHTML(itemKey, q, choices);
     } else if (kind === 'kotoba') {
       state.currentAnswer = q.answer;
       state.currentQuestionLabel = q.sentence.includes('□') ? q.sentence.replace('□', `（${q.answer}）`) : q.sentence;
@@ -2148,7 +2289,7 @@
     }
 
     state.questionStartTime = Date.now();
-    scheduleSakuranboHint();
+    scheduleDelayedHints();
   }
 
   // ---------- おかねコイン タップUI ----------
@@ -2377,7 +2518,8 @@
   function currentGrade() {
     const anchor = loadGradeAnchor();
     const yearsPassed = schoolYearOf(new Date()) - anchor.schoolYear;
-    return anchor.grade + Math.max(0, yearsPassed);
+    // 6年生より上には しない（卒業しても 画面が こわれないように）
+    return Math.min(MAX_GRADE, anchor.grade + Math.max(0, yearsPassed));
   }
 
   // ---------- きょうのもくひょう（1日10こ・いまレベルが低い＝苦手なモードを優先して出す） ----------
@@ -2628,7 +2770,17 @@
   function loadSpent() {
     return cache.ledger
       .filter(r => r.kind === 'spend')
-      .map(r => ({ date: r.created_at, amount: r.amount, item: r.reason }));
+      .map(r => ({ id: r.id, date: r.created_at, amount: r.amount, item: r.reason }));
+  }
+
+  // まちがえて こうかん（かんきん）した ときに、その1件を なかった ことに する。
+  // もちがね ＝ earn合計 − spend合計 なので、spend の行を 1つ 消せば そのぶん もどる。
+  // ※ きろく自体は 消えて しまう（もとに もどせない）ので、画面では かならず 2回 きく。
+  function undoSpend(id) {
+    if (!cache.ledger.some(r => r.id === id && r.kind === 'spend')) return false;
+    cache.ledger = cache.ledger.filter(r => r.id !== id);
+    cloudDeleteById('tokkun_money_ledger', id, 'かんきんのとりけし');
+    return true;
   }
 
   function recordSpend(amount, itemLabel) {
@@ -2757,7 +2909,7 @@
   let selectedProfileGrade = null;
 
   function renderAvatarGradeTabs() {
-    const grades = Object.keys(GRADE_STATUS_LABELS).map(Number);
+    const grades = questGrades();
     el.avatarGradeTabs.innerHTML = grades.map(g => {
       const isActive = g === selectedProfileGrade;
       return `<button class="avatar-grade-tab-btn ${isActive ? 'active' : ''}" data-grade="${g}">${GRADE_STATUS_LABELS[g]}</button>`;
@@ -2768,6 +2920,7 @@
   function renderProfileScreen() {
     const history = loadHistory();
     if (selectedProfileGrade === null) selectedProfileGrade = currentGrade();
+    selectedProfileGrade = clampQuestGrade(selectedProfileGrade);
     renderAvatarGradeTabs();
 
     const gradeKeys = GRADE_STATUS_KEYS[selectedProfileGrade] || GRADE_STATUS_KEYS[1];
@@ -2946,7 +3099,10 @@
     renderExchangeLog();
   }
 
-  // ショップでこうかん（換金）した履歴を、新しい順にひょうじする
+  // ショップでこうかん（換金）した履歴を、新しい順にひょうじする。
+  // 1件ずつ「↩ もどす」で とりけせる（まちがえて こうかんして しまった とき用）。
+  let pendingUndoSpendId = null;
+
   function renderExchangeLog() {
     const spent = loadSpent();
     if (spent.length === 0) {
@@ -2956,6 +3112,15 @@
     el.shopExchangeList.innerHTML = spent.slice().reverse().map(s => {
       const d = new Date(s.date);
       const dateLabel = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      if (s.id === pendingUndoSpendId) {
+        return `
+          <div class="shop-exchange-row shop-exchange-row-confirm">
+            <span class="shop-exchange-confirm-text">¥${s.amount} を もどす？<br><span class="shop-exchange-confirm-sub">（この きろくは きえるよ）</span></span>
+            <button class="shop-exchange-yes" data-id="${s.id}">はい</button>
+            <button class="shop-exchange-no" data-id="${s.id}">いいえ</button>
+          </div>
+        `;
+      }
       return `
         <div class="shop-exchange-row">
           <div class="shop-exchange-info">
@@ -2963,6 +3128,7 @@
             <div class="shop-exchange-date">${dateLabel}</div>
           </div>
           <div class="shop-exchange-amount">-¥${s.amount}</div>
+          <button class="shop-exchange-undo-btn" data-id="${s.id}" aria-label="このかんきんをもどす">↩ もどす</button>
         </div>
       `;
     }).join('');
@@ -3041,6 +3207,18 @@
   // 軸は6つ＝六角形。学年ごとに「どの軸にどのモードが入るか」を変えられる。
   // ============================================================
   const PARAM_AXIS_ORDER = ['keisan', 'bunsho', 'tokei', 'okane', 'kanji', 'kotoba'];
+  // 4〜6年では「とけい」「おかね」は 単ど くの たんげんとしては 出ないので、
+  // その2つの 軸を その学年で 大じな たんげんに よみかえて つかう。
+  // （軸そのものを ふやすと 六角形が 六角形で なく なるため）
+  const PARAM_AXIS_LABELS_BY_GRADE = {
+    4: { tokei: 'ずけい', okane: 'データ' },
+    5: { tokei: 'ずけい', okane: 'データ' },
+    6: { tokei: 'ずけい', okane: 'データ' },
+  };
+  function paramAxisLabel(grade, axis) {
+    const byGrade = PARAM_AXIS_LABELS_BY_GRADE[grade] || {};
+    return byGrade[axis] || PARAM_AXIS_LABELS[axis];
+  }
   const PARAM_AXIS_LABELS = {
     keisan: 'けいさん',
     bunsho: 'ぶんしょう',
@@ -3071,7 +3249,105 @@
     3: {
       keisan: [], bunsho: [], tokei: [], okane: [], kanji: ['kanji3', 'kanjiWord3'], kotoba: [],
     },
+    4: { keisan: [], bunsho: [], tokei: [], okane: [], kanji: [], kotoba: [] },
+    5: { keisan: [], bunsho: [], tokei: [], okane: [], kanji: [], kotoba: [] },
+    6: { keisan: [], bunsho: [], tokei: [], okane: [], kanji: [], kotoba: [] },
   };
+  // ============================================================
+  // 4〜6年の クエスト（たたかう モード）
+  // ------------------------------------------------------------
+  // 1〜3年は モードごとに 上の 表（MODE_LABELS・QUEST_INFO・MODE_KIND …）に
+  // 直せつ 書いて あるが、4〜6年は モードが 18こ あり、
+  // 10ちかい 表に 手で 書きうつすと かならず 書きもれが 出る。
+  // そこで ここに 1か所 まとめて 書いて、下の ループで 各表に 流しこむ。
+  //
+  // 出しかたは ぜんぶ「4たくクイズ」（kind: 'kotoba'）で そろえて ある。
+  // もんだいは js/quiz-data-g4.js 〜 g6.js に 書く（かたちは kotoba-data.js と 同じ）。
+  //
+  //   key    … モードのID（もんだいデータの キーとも そろえる）
+  //   grade  … 学年
+  //   axis   … 六角形の どの 軸に ポイントを 入れるか
+  //   label  … ステータス画面などに 出る みじかい 名まえ
+  //   name   … クエストカードの 大きい字（ぼうけんっぽい よび名）
+  //   sub    … クエストカードの 小さい字（中みの せつめい）
+  //   sec    … 1問あたりの 目安の 秒数（これより 速いと ボーナス）
+  // ============================================================
+  const UPPER_QUESTS = [
+    // ---------- 4年 ----------
+    { key: 'keisan4', grade: 4, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
+      color: '#42A5F5', sec: 14, label: 'けいさん',
+      name: '大きな数の　とりで', sub: 'けいさん｜大きな数・がい数・わり算' },
+    { key: 'zukei4', grade: 4, axis: 'tokei', genre: 'math', icon: '📐', sprite: 'triangle_ruler',
+      color: '#26A69A', sec: 16, label: 'ずけい',
+      name: '角の　やかた', sub: 'ずけい｜角度・すいちょく・面積' },
+    { key: 'bunsho4', grade: 4, axis: 'bunsho', genre: 'math', icon: '📝', sprite: 'pencil',
+      color: '#AB47BC', sec: 22, label: 'ぶんしょう',
+      name: 'かわりかたの　もり', sub: 'ぶんしょうもんだい｜4年の　たんげん' },
+    { key: 'data4', grade: 4, axis: 'okane', genre: 'math', icon: '📈', sprite: 'chart',
+      color: '#FFA726', sec: 18, label: 'データ',
+      name: 'グラフの　とう', sub: 'データ｜折れ線グラフ・表' },
+    { key: 'kanjiq4', grade: 4, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'book',
+      color: '#795548', sec: 12, label: 'かんじ',
+      name: 'じゅくごの　いずみ', sub: 'かんじ｜同じ読みの　漢字・熟語' },
+    { key: 'kotoba4', grade: 4, axis: 'kotoba', genre: 'kokugo', icon: '📗', sprite: 'book',
+      color: '#66BB6A', sec: 14, label: 'ことば',
+      name: 'ことばの　こみち', sub: 'ことば｜つなぎことば・慣用句・敬語' },
+
+    // ---------- 5年 ----------
+    { key: 'keisan5', grade: 5, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
+      color: '#1E88E5', sec: 16, label: 'けいさん',
+      name: 'わりきる　だいち', sub: 'けいさん｜倍数約数・小数・分数' },
+    { key: 'zukei5', grade: 5, axis: 'tokei', genre: 'math', icon: '📐', sprite: 'triangle_ruler',
+      color: '#00897B', sec: 18, label: 'ずけい',
+      name: '面積の　しんでん', sub: 'ずけい｜面積・体積・円周' },
+    { key: 'wariai5', grade: 5, axis: 'bunsho', genre: 'math', icon: '💯', sprite: 'chart',
+      color: '#8E24AA', sec: 22, label: 'わりあい',
+      name: 'わりあいの　いずみ', sub: 'わりあい｜速さ・単位量・百分率' },
+    { key: 'data5', grade: 5, axis: 'okane', genre: 'math', icon: '🥧', sprite: 'chart',
+      color: '#FB8C00', sec: 18, label: 'データ',
+      name: 'まるい　グラフの　まち', sub: 'データ｜平均・帯グラフ・円グラフ' },
+    { key: 'kanjiq5', grade: 5, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'book',
+      color: '#6D4C41', sec: 12, label: 'かんじ',
+      name: 'ことばの　くら', sub: 'かんじ｜和語漢語外来語・複合語' },
+    { key: 'kotoba5', grade: 5, axis: 'kotoba', genre: 'kokugo', icon: '🙇', sprite: 'book',
+      color: '#43A047', sec: 14, label: 'ことば',
+      name: 'けいごの　ひろま', sub: 'ことば｜敬語・文の組み立て' },
+
+    // ---------- 6年 ----------
+    { key: 'keisan6', grade: 6, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
+      color: '#1565C0', sec: 16, label: 'けいさん',
+      name: '分数の　みやこ', sub: 'けいさん｜分数のかけわり・比・文字と式' },
+    { key: 'zukei6', grade: 6, axis: 'tokei', genre: 'math', icon: '🦋', sprite: 'triangle_ruler',
+      color: '#00695C', sec: 18, label: 'ずけい',
+      name: '対称の　きゅうでん', sub: 'ずけい｜対称・円の面積・体積' },
+    { key: 'hirei6', grade: 6, axis: 'bunsho', genre: 'math', icon: '📈', sprite: 'chart',
+      color: '#6A1B9A', sec: 22, label: 'ひれい',
+      name: '比例の　かいどう', sub: 'ぶんしょう｜比例・反比例・拡大図' },
+    { key: 'data6', grade: 6, axis: 'okane', genre: 'math', icon: '🎲', sprite: 'dice',
+      color: '#EF6C00', sec: 20, label: 'データ',
+      name: 'データの　てんぼうだい', sub: 'データ｜場合の数・代表値' },
+    { key: 'kanjiq6', grade: 6, axis: 'kanji', genre: 'kokugo', icon: '🈴', sprite: 'book',
+      color: '#5D4037', sec: 12, label: 'かんじ',
+      name: 'じゅくごの　とう', sub: 'かんじ｜熟語の成り立ち・打ち消し' },
+    { key: 'kotoba6', grade: 6, axis: 'kotoba', genre: 'kokugo', icon: '📜', sprite: 'scroll',
+      color: '#2E7D32', sec: 16, label: 'ことば',
+      name: '古典の　もん', sub: 'ことば｜古文・漢文・敬語' },
+  ];
+
+  // 上の 定義を、1〜3年と 同じ 表に 流しこむ。
+  // ここで 流しこんで おけば、画面がわは 1〜3年の モードと まったく 同じに あつかえる。
+  UPPER_QUESTS.forEach(q => {
+    MODE_LABELS[q.key] = q.label;
+    MODE_COLORS[q.key] = q.color;
+    MODE_KIND[q.key] = 'kotoba';            // 出しかたは 4たくクイズ
+    MODE_GENRE[q.key] = q.genre;
+    QUEST_SPRITES[q.key] = q.sprite;
+    QUEST_INFO[q.key] = { icon: q.icon, name: q.name, sub: q.sub };
+    (GRADE_STATUS_KEYS[q.grade] = GRADE_STATUS_KEYS[q.grade] || []).push(q.key);
+    const axes = (PARAM_AXIS_MODES[q.grade] = PARAM_AXIS_MODES[q.grade] || {});
+    (axes[q.axis] = axes[q.axis] || []).push(q.key);
+  });
+
   // モードキー → { grade, axis }（どの学年のどの軸にポイントを入れるか）
   const PARAM_MODE_INDEX = (() => {
     const index = {};
@@ -3106,6 +3382,9 @@
     kanjiWord1: 8, kanjiWord2: 8, kanjiWord3: 8,
     dokkai1: 30, dokkai2: 45,
   };
+  // 4〜6年ぶんは UPPER_QUESTS から 足す（この表の 定義より 前では まだ 書けないため）
+  UPPER_QUESTS.forEach(q => { PARAM_TARGET_SECONDS[q.key] = q.sec; });
+
   const PARAM_RANKS = [
     { min: 100, label: 'SS' },
     { min: 90, label: 'S' },
@@ -3224,7 +3503,7 @@
     return PARAM_AXIS_ORDER.map(axis => {
       const modes = (PARAM_AXIS_MODES[grade] || {})[axis] || [];
       const info = paramInfo(paramPointsOf(grade, axis));
-      return { axis, label: PARAM_AXIS_LABELS[axis], ready: modes.length > 0, ...info };
+      return { axis, label: paramAxisLabel(grade, axis), ready: modes.length > 0, ...info };
     });
   }
 
@@ -3315,7 +3594,7 @@
     if (!axis) {
       return '<p class="param-breakdown-hint">六角形の　なまえを　タップすると、うちわけが　みれるよ。</p>';
     }
-    const label = PARAM_AXIS_LABELS[axis];
+    const label = paramAxisLabel(grade, axis);
     const rows = paramBreakdownOf(grade, axis);
     if (rows.length === 0) {
       return `<p class="param-breakdown-hint">「${label}」は　まだ　じゅんびちゅう。もんだいが　できたら　ここに　でるよ。</p>`;
@@ -3396,7 +3675,7 @@
   }
 
   function renderStatusGradeTabs() {
-    const grades = Object.keys(GRADE_STATUS_LABELS).map(Number);
+    const grades = questGrades();
     el.statusGradeTabs.innerHTML = grades.map(g => {
       const hasContent = !!GRADE_STATUS_KEYS[g];
       const isActive = g === selectedStatusGrade;
@@ -3412,6 +3691,7 @@
   function renderStatusScreen() {
     const history = loadHistory();
     if (selectedStatusGrade === null) selectedStatusGrade = currentGrade();
+    selectedStatusGrade = clampQuestGrade(selectedStatusGrade);
     renderStatusGradeTabs();
     const keys = GRADE_STATUS_KEYS[selectedStatusGrade] || GRADE_STATUS_KEYS[1];
     el.statusList.innerHTML = keys.map(key => {
@@ -3432,6 +3712,440 @@
         </div>
       `;
     }).join('');
+  }
+
+  // ---------- まなびのもり（べんきょう だけ する メニュー） ----------
+  // 学年タブで きりかえて、その学年の 学習コンテンツだけを カードで ならべる。
+  let selectedManabiGrade = null;
+
+  function renderManabiGradeTabs() {
+    const grades = Object.keys(GRADE_STATUS_LABELS).map(Number);
+    el.manabiGradeTabs.innerHTML = grades.map(g => {
+      const hasContent = learnKeysFor(g).length > 0;
+      const isActive = g === selectedManabiGrade;
+      return `
+        <button class="grade-tab-btn ${isActive ? 'active' : ''} ${hasContent ? '' : 'disabled'}"
+          data-grade="${g}" ${hasContent ? '' : 'disabled'}>
+          ${GRADE_STATUS_LABELS[g]}${hasContent ? '' : '（じゅんびちゅう）'}
+        </button>
+      `;
+    }).join('');
+  }
+
+  function renderManabiScreen() {
+    if (selectedManabiGrade === null) selectedManabiGrade = selectedProfileGrade || currentGrade();
+    // その学年に まだ 学習コンテンツが 無い ときは、ある 学年に よせる
+    if (!learnKeysFor(selectedManabiGrade).length) {
+      const fallback = Object.keys(GRADE_STATUS_LABELS).map(Number).find(g => learnKeysFor(g).length);
+      if (fallback) selectedManabiGrade = fallback;
+    }
+    renderManabiGradeTabs();
+
+    const keys = learnKeysFor(selectedManabiGrade);
+    if (keys.length === 0) {
+      el.manabiList.innerHTML = '<p class="manabi-empty">この がくねんの まなびは じゅんびちゅう。</p>';
+      return;
+    }
+    el.manabiList.innerHTML = keys.map(key => {
+      const info = LEARN_INFO[key];
+      if (!info) return '';
+      return `
+        <button class="manabi-card" data-learn-key="${key}">
+          <span class="manabi-icon">${spriteHTML(info.sprite, info.icon)}</span>
+          <span class="manabi-body">
+            <span class="manabi-name">${info.name}</span>
+            <span class="manabi-sub">${info.sub}</span>
+          </span>
+          <span class="manabi-go">まなぶ ▶</span>
+        </button>`;
+    }).join('');
+    paintSprites();
+  }
+
+  // まなびのもりへ（マイページ＝きょてん からの 入口）
+  function goToManabiScreen(grade) {
+    if (grade) selectedManabiGrade = grade;
+    renderManabiScreen();
+    showScreen(el.manabiScreen);
+  }
+
+  // まなびのもりの カードから それぞれの 学習画面を ひらく
+  function openLearnScreen(key) {
+    if (key === 'kuku') return openManabuKukuScreen();
+    if (key === 'hissan') return openManabuHissanScreen();
+    if (key === 'tokei') return openManabuTokeiScreen();
+    if (key === 'zukan') {
+      selectedZukanKanji = null;
+      selectedZukanGrade = selectedManabiGrade;
+      renderZukanScreen();
+      showScreen(el.zukanScreen);
+      return;
+    }
+    // のこりは データで つくる レッスン（js/learn-data-g*.js）
+    if (LESSONS[key]) openLessonScreen(key);
+  }
+
+  // ============================================================
+  // レッスン（データで つくる 学習ページ）
+  // ------------------------------------------------------------
+  // js/learn-data-g1.js 〜 g6.js に 書いた 題材を、そのまま 画面に する しくみ。
+  // 1ページ＝1ステップで、トピックに quiz が あれば さいごに たしかめページが 1つ つく。
+  // ここは「どの題材でも 同じ」ところだけを もつ。題材の 中みは データ側に 書く。
+  // ============================================================
+  let lessonKey = null;        // いま ひらいて いる 題材のキー
+  let lessonTopicIndex = 0;    // 上の タブ（小トピック）
+  let lessonPage = 0;          // 0はじまり。steps の あとが たしかめページ
+  let lessonQuizIndex = 0;     // たしかめの 何問め
+  let lessonQuizPicked = null; // えらんだ 番ごう（まだ こたえて いなければ null）
+
+  // データは 自分で 書く ものだが、「<」などを そのまま 出すと 画面が こわれるので にがす
+  function lessonEsc(text) {
+    return String(text == null ? '' : text)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  // 本文だけ \n を 改行に する
+  function lessonText(text) {
+    return lessonEsc(text).replace(/\n/g, '<br>');
+  }
+  // 0.30000000000000004 のような 見た目を ふせぐ
+  function lessonNum(val) {
+    return Math.round(Number(val) * 1000) / 1000;
+  }
+
+  function currentLessonTopic() {
+    const lesson = LESSONS[lessonKey];
+    if (!lesson || !Array.isArray(lesson.topics) || !lesson.topics.length) return null;
+    if (lessonTopicIndex >= lesson.topics.length) lessonTopicIndex = 0;
+    return lesson.topics[lessonTopicIndex];
+  }
+
+  // そのトピックの ページ数（ステップ ＋ たしかめ1ページ）
+  function lessonPageCount(topic) {
+    if (!topic) return 0;
+    return (topic.steps || []).length + ((topic.quiz || []).length ? 1 : 0);
+  }
+
+  // ---------- 図（visual）を HTMLに する ----------
+  function lessonVisualHTML(v) {
+    if (!v) return '';
+    if (typeof v === 'string') return `<div class="lv-text">${lessonText(v)}</div>`;
+    switch (v.type) {
+      case 'text':
+        // mono: true は ひっ算など「けたを たてに そろえたい」とき（はんかくスペースを のこす）
+        return `<div class="lv-text ${v.mono ? 'lv-mono' : ''}">${lessonText(v.text)}</div>` +
+          (v.sub ? `<div class="lv-text-sub">${lessonText(v.sub)}</div>` : '');
+
+      case 'sentence':
+        return `<div class="lv-sentence">${(v.words || []).map(w =>
+          `<span class="lv-w ${w.kind ? 'lv-' + w.kind : ''}">${lessonEsc(w.text)}</span>`
+        ).join('')}</div>`;
+
+      case 'cards':
+        return `<div class="lv-cards">${(v.items || []).map(it => `
+          <span class="lv-card ${it.kind ? 'lv-' + it.kind : ''}">
+            <span class="lv-card-label">${lessonEsc(it.label)}</span>
+            ${it.sub ? `<span class="lv-card-sub">${lessonEsc(it.sub)}</span>` : ''}
+          </span>`).join('')}</div>`;
+
+      case 'table':
+        return `<div class="lv-table-wrap"><table class="lv-table">
+          ${v.head ? `<thead><tr>${v.head.map(h => `<th>${lessonEsc(h)}</th>`).join('')}</tr></thead>` : ''}
+          <tbody>${(v.rows || []).map(r =>
+            `<tr>${r.map(c => `<td>${lessonEsc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table></div>`;
+
+      case 'hissan':     return lessonHissanHTML(v);
+      case 'numberline': return lessonNumberlineHTML(v);
+      case 'fraction':   return lessonFractionHTML(v);
+      case 'blocks':     return lessonBlocksHTML(v);
+      case 'html':       return v.html || '';
+      default:           return '';
+    }
+  }
+
+  // 数直線
+  function lessonNumberlineHTML(v) {
+    const min = Number(v.min || 0);
+    const max = Number(v.max != null ? v.max : 10);
+    const step = Number(v.step || 1);
+    if (!(max > min) || !(step > 0)) return '';
+    const W = 320, H = 70, padX = 20, axisY = 38;
+    const x = (val) => padX + (W - padX * 2) * ((val - min) / (max - min));
+    let ticks = '';
+    // けた落ちで 目もりが ずれないよう、かけ算で 位置を 出す
+    const count = Math.round((max - min) / step);
+    for (let i = 0; i <= count; i++) {
+      const val = lessonNum(min + step * i);
+      const px = x(val).toFixed(1);
+      ticks += `<line x1="${px}" y1="${axisY - 5}" x2="${px}" y2="${axisY + 5}" class="lv-nl-tick"/>`;
+      ticks += `<text x="${px}" y="${axisY + 22}" class="lv-nl-num">${lessonEsc(val)}</text>`;
+    }
+    const marks = (v.marks || []).map(m => {
+      const px = x(Number(m.at)).toFixed(1);
+      return `<circle cx="${px}" cy="${axisY}" r="6" class="lv-nl-dot ${m.kind ? 'lv-' + m.kind : ''}"/>` +
+        (m.label ? `<text x="${px}" y="${axisY - 14}" class="lv-nl-label">${lessonEsc(m.label)}</text>` : '');
+    }).join('');
+    return `<svg class="lv-numberline" viewBox="0 0 ${W} ${H}" role="img" aria-label="すうちょくせん">
+      <line x1="${padX}" y1="${axisY}" x2="${W - padX}" y2="${axisY}" class="lv-nl-axis"/>
+      ${ticks}${marks}
+    </svg>`;
+  }
+
+  // 分数（帯分数は whole を つける）
+  function lessonFractionHTML(v) {
+    const one = (n, d) => `
+      <span class="lv-frac">
+        <span class="lv-frac-n">${lessonEsc(n)}</span>
+        <span class="lv-frac-bar"></span>
+        <span class="lv-frac-d">${lessonEsc(d)}</span>
+      </span>`;
+    return `<div class="lv-frac-wrap">
+      ${v.whole != null ? `<span class="lv-frac-whole">${lessonEsc(v.whole)}</span>` : ''}
+      ${one(v.n, v.d)}
+      ${v.label ? `<span class="lv-frac-label">${lessonEsc(v.label)}</span>` : ''}
+    </div>`;
+  }
+
+  // マス（かけ算・面積・分数の いくつぶん など）
+  function lessonBlocksHTML(v) {
+    const rows = Math.max(1, Math.min(12, Number(v.rows || 1)));
+    const cols = Math.max(1, Math.min(12, Number(v.cols || 1)));
+    const filled = v.filled == null ? rows * cols : Number(v.filled);
+    let cells = '';
+    for (let i = 0; i < rows * cols; i++) {
+      cells += `<span class="lv-block ${i < filled ? 'on' : ''}"></span>`;
+    }
+    return `<div class="lv-blocks-wrap">
+      <div class="lv-blocks" style="grid-template-columns: repeat(${cols}, 1fr);">${cells}</div>
+      ${v.label ? `<div class="lv-blocks-label">${lessonEsc(v.label)}</div>` : ''}
+    </div>`;
+  }
+
+
+  // ひっ算のマス目（レッスン用）。
+  // 2年の「ひっ算をまなぼう」は 2けた 専用なので、こちらは けた数を 数から きめて
+  // 3けた・4けたでも 出せるように して ある。見た目の CSS は 2年のものを そのまま つかう。
+  //   a, b  … 上の数・下の数
+  //   op    … '+' か '-'
+  //   step  … どこまで 計算ずみに するか。0＝くらいを そろえただけ、
+  //           1＝一のくらいまで、2＝十のくらいまで… 省略すると ぜんぶ 出す
+  //   focus … 色を つける くらい（0＝一のくらい）。省略すると step から きめる
+  const LESSON_PLACE_LABELS = ['一', '十', '百', '千', '万'];
+
+  function lessonHissanHTML(v) {
+    const a = Math.abs(Number(v.a));
+    const b = Math.abs(Number(v.b));
+    const op = v.op || '+';
+    const isSub = op === '-';
+    const isMul = op === '×' || op === '*';
+    const isAdd = !isSub && !isMul;
+    const answer = isSub ? a - b : (isMul ? a * b : a + b);
+    const width = Math.max(String(a).length, String(b).length, String(Math.abs(answer)).length);
+    const step = v.step == null ? width : Number(v.step);
+    const focus = v.focus == null ? step - 1 : Number(v.focus);
+
+    // くらい i（0＝一のくらい）の 数字。その くらいが 無い ときは 空マスに する
+    const digitAt = (n, i) => Math.floor(n / Math.pow(10, i)) % 10;
+    const cellDigit = (n, i) => (i === 0 || Math.pow(10, i) <= n ? String(digitAt(n, i)) : '');
+
+    // くり上がり・くり下がりを くらいごとに 先に 出して おく
+    const carry = [];   // carry[i] … i のくらいから 1つ 上へ くり上げた 1
+    const borrow = [];  // borrow[i] … i のくらいが 1つ 上から かりた 1
+    if (isMul) {
+      // かけ算は くり上がりが 2 や 7 に なる ことも ある（8 × 9 ＝ 72 など）ので 数ごと もつ
+      let c = 0;
+      for (let i = 0; i < width; i++) {
+        c = Math.floor((digitAt(a, i) * b + c) / 10);
+        carry[i] = c;
+      }
+    } else if (isAdd) {
+      let c = 0;
+      for (let i = 0; i < width; i++) {
+        c = digitAt(a, i) + digitAt(b, i) + c >= 10 ? 1 : 0;
+        carry[i] = c;
+      }
+    } else {
+      let brw = 0;
+      for (let i = 0; i < width; i++) {
+        brw = digitAt(a, i) - brw < digitAt(b, i) ? 1 : 0;
+        borrow[i] = brw;
+      }
+    }
+
+    // くらいを 高い ほうから ならべる（見出し・メモ・上の数・下の数・こたえ の 5だん）
+    const places = [];
+    for (let i = width - 1; i >= 0; i--) places.push(i);
+
+    const colCls = (i) => (i === focus && step > 0 ? ' hissan-col-active' : '');
+    const heads = places.map(i =>
+      `<div class="hissan-cell hissan-head${colCls(i)}">${LESSON_PLACE_LABELS[i] || ''}の<br>くらい</div>`).join('');
+
+    // メモが 見えはじめる step。
+    // くり上がりは「1つ下の くらいを 計算した とき」に 上へ 書く（2年の 画面と 同じ 見せかた）。
+    // くり下がりは れんさして いっぺんに きまる（0を またぐ とき）ので、
+    // れんさの 出どころの くらいを 計算した ときに まとめて 出す。
+    const memoFrom = (i) => {
+      if (!isSub) return i;
+      let j = i;
+      while (j > 0 && borrow[j - 1]) j--;
+      return j + 1;
+    };
+
+    // メモ（くり上がりの1／くり下がりで へらした 数）
+    const memos = places.map(i => {
+      const shown = step >= memoFrom(i);
+      let memo = '';
+      if (shown && !isSub && i > 0 && carry[i - 1]) {
+        memo = `<span class="hissan-carry hissan-pop">${carry[i - 1]}</span>`;
+      } else if (shown && isSub) {
+        if (i === 0 && borrow[0]) {
+          memo = '<span class="hissan-borrow hissan-pop">1</span>';
+        } else if (i > 0 && (borrow[i - 1] || borrow[i])) {
+          const real = digitAt(a, i) + (borrow[i] ? 10 : 0) - (borrow[i - 1] ? 1 : 0);
+          memo = `<span class="hissan-borrow hissan-pop">${real}</span>`;
+        }
+      }
+      return `<div class="hissan-cell hissan-memo${colCls(i)}">${memo}</div>`;
+    }).join('');
+
+    // くり下がりで 下に 1 かした くらいは、もとの 数字に ななめ線を ひく
+    const tops = places.map(i => {
+      const struck = isSub && i > 0 && borrow[i - 1] && step >= memoFrom(i) ? ' hissan-struck' : '';
+      return `<div class="hissan-cell${colCls(i)}${struck}">${cellDigit(a, i)}</div>`;
+    }).join('');
+    const bottoms = places.map(i =>
+      `<div class="hissan-cell${colCls(i)}">${isMul ? (i === 0 ? String(b) : '') : cellDigit(b, i)}</div>`).join('');
+
+    const answers = places.map(i => {
+      if (step < i + 1) return `<div class="hissan-cell hissan-ans${colCls(i)}"></div>`;
+      const d = cellDigit(answer, i);
+      const pop = step === i + 1 ? ' class="hissan-pop"' : '';
+      return `<div class="hissan-cell hissan-ans${colCls(i)}"><span${pop}>${d}</span></div>`;
+    }).join('');
+
+    // けた数が ふえても 画面から はみ出さないように、列の はばを 少し せまく する
+    const cw = width >= 4 ? 44 : 54;
+    const cols = `40px repeat(${width}, ${cw}px)`;
+
+    return `<div class="lv-hissan${step >= width ? ' done' : ''}" style="grid-template-columns: ${cols};">
+      <div class="hissan-cell hissan-head"></div>${heads}
+      <div class="hissan-cell hissan-memo"></div>${memos}
+      <div class="hissan-cell hissan-sign"></div>${tops}
+      <div class="hissan-cell hissan-sign">${isSub ? '－' : (isMul ? '×' : '＋')}</div>${bottoms}
+      <div class="hissan-rule"></div>
+      <div class="hissan-cell hissan-sign"></div>${answers}
+    </div>`;
+  }
+
+  // ---------- 画面を 出す ----------
+  function renderLessonTopicGrid() {
+    const lesson = LESSONS[lessonKey];
+    const topics = (lesson && lesson.topics) || [];
+    // トピックが 1つだけの ときは タブを 出さない（おしても 変わらない ボタンは まぎらわしい）
+    if (topics.length <= 1) {
+      el.lessonTopicGrid.innerHTML = '';
+      el.lessonTopicGrid.classList.add('hidden');
+      return;
+    }
+    el.lessonTopicGrid.classList.remove('hidden');
+    el.lessonTopicGrid.innerHTML = topics.map((t, i) => `
+      <button class="hissan-type-btn ${i === lessonTopicIndex ? 'active' : ''}" data-index="${i}">
+        <span class="hissan-type-main">${lessonEsc(t.main || '')}</span>
+        <span class="hissan-type-sub">${lessonEsc(t.sub || '')}</span>
+      </button>`).join('');
+  }
+
+  function renderLessonStage() {
+    const topic = currentLessonTopic();
+    if (!topic) return;
+    const pages = lessonPageCount(topic);
+    if (lessonPage > pages - 1) lessonPage = Math.max(0, pages - 1);
+
+    el.lessonPrevBtn.disabled = lessonPage <= 0;
+    el.lessonNextBtn.disabled = lessonPage >= pages - 1;
+    el.lessonStepLabel.textContent = `ステップ ${lessonPage + 1} / ${pages}`;
+
+    const steps = topic.steps || [];
+    const isQuizPage = lessonPage >= steps.length;
+    el.lessonStepView.classList.toggle('hidden', isQuizPage);
+    el.lessonQuiz.classList.toggle('hidden', !isQuizPage);
+    if (isQuizPage) {
+      renderLessonQuiz();
+      return;
+    }
+
+    const step = steps[lessonPage] || {};
+    el.lessonHeading.innerHTML = lessonText(step.heading);
+    el.lessonVisual.innerHTML = lessonVisualHTML(step.visual);
+    el.lessonBody.innerHTML = lessonText(step.body);
+    el.lessonPoint.innerHTML = step.point ? `<span class="lesson-point-mark">💡</span>${lessonText(step.point)}` : '';
+    el.lessonPoint.classList.toggle('hidden', !step.point);
+  }
+
+  // たしかめ（1問ずつ。こたえると 正かいと わけが 出る）
+  function renderLessonQuiz() {
+    const topic = currentLessonTopic();
+    const quiz = (topic && topic.quiz) || [];
+    if (!quiz.length) {
+      el.lessonQuiz.innerHTML = '';
+      return;
+    }
+    if (lessonQuizIndex >= quiz.length) {
+      el.lessonQuiz.innerHTML = `
+        <div class="lesson-quiz-done">
+          <div class="lesson-quiz-done-emoji">🎉</div>
+          <p class="lesson-quiz-done-msg">たしかめ　おわり！　よく　がんばったね。</p>
+          <button class="lesson-quiz-again" data-lesson-quiz-again="1">🔄 もういちど</button>
+        </div>`;
+      return;
+    }
+
+    const q = quiz[lessonQuizIndex];
+    const picked = lessonQuizPicked;
+    const answered = picked !== null;
+    const choices = (q.choices || []).map((c, i) => {
+      let cls = '';
+      if (answered) {
+        if (i === q.answer) cls = 'correct';
+        else if (i === picked) cls = 'wrong';
+        else cls = 'dim';
+      }
+      return `<button class="lesson-quiz-choice ${cls}" data-choice="${i}" ${answered ? 'disabled' : ''}>${lessonEsc(c)}</button>`;
+    }).join('');
+
+    let feedback = '';
+    if (answered) {
+      feedback = picked === q.answer
+        ? '<p class="lesson-quiz-judge ok">⭕ せいかい！</p>'
+        : `<p class="lesson-quiz-judge ng">❌ こたえは「${lessonEsc(q.choices[q.answer])}」</p>`;
+      if (q.explain) feedback += `<p class="lesson-quiz-explain">${lessonText(q.explain)}</p>`;
+      const last = lessonQuizIndex + 1 >= quiz.length;
+      feedback += `<button class="lesson-quiz-next" data-lesson-quiz-next="1">${last ? 'おわる ▶' : 'つぎの もんだい ▶'}</button>`;
+    }
+
+    el.lessonQuiz.innerHTML = `
+      <div class="lesson-quiz-head">たしかめ　${lessonQuizIndex + 1} / ${quiz.length}</div>
+      <p class="lesson-quiz-q">${lessonText(q.q)}</p>
+      ${q.visual ? `<div class="lesson-quiz-visual">${lessonVisualHTML(q.visual)}</div>` : ''}
+      <div class="lesson-quiz-choices">${choices}</div>
+      <div class="lesson-quiz-feedback">${feedback}</div>`;
+  }
+
+  function openLessonScreen(key) {
+    const lesson = LESSONS[key];
+    if (!lesson) return;
+    lessonKey = key;
+    lessonTopicIndex = 0;
+    lessonPage = 0;
+    lessonQuizIndex = 0;
+    lessonQuizPicked = null;
+    // 前に ひらいて いた 題材の たしかめが のこらないように まっさらに する
+    // （とちゅうで もどった ときに、つぎの 題材で 前の もんだいが 出て しまうのを ふせぐ）
+    el.lessonQuiz.innerHTML = '';
+    el.lessonTitle.textContent = `${lesson.icon || '📘'} ${lesson.name}`;
+    renderLessonTopicGrid();
+    renderLessonStage();
+    showScreen(el.manabuLessonScreen);
   }
 
   // ---------- かんじずかん ----------
@@ -4126,7 +4840,7 @@
   }
 
   function endGame() {
-    clearSakuranboHint();
+    clearDelayedHints();
     if (state.key === 'review') {
       endReviewGame();
       return;
@@ -4313,7 +5027,7 @@
     const axes = paramAxesFor(paramResult.grade);
     const beforeInfo = paramInfo(paramResult.before);
     const afterInfo = paramInfo(paramResult.after);
-    const axisLabel = PARAM_AXIS_LABELS[paramResult.axis];
+    const axisLabel = paramAxisLabel(paramResult.grade, paramResult.axis);
     const prevValues = axes.map(a => (a.axis === paramResult.axis ? beforeInfo.value : a.value));
 
     el.resultParam.classList.remove('hidden');
@@ -4337,7 +5051,7 @@
       openKanjiLearnScreenForMode(key);
       return;
     }
-    clearSakuranboHint();
+    clearDelayedHints();
     state.key = key;
     const built = buildQueueItems(key);
     // よみとりは、本文の ながれに そって 問題が ならべて あるので、じゅんばんを かえない
@@ -4363,7 +5077,7 @@
   function startReview() {
     const items = todaysMistakes();
     if (items.length === 0) return;
-    clearSakuranboHint();
+    clearDelayedHints();
     consumeTodaysMistakes(items); // 出しなおした以上、このぶんはいったん消費ずみにする
     state.key = 'review';
     // q自体はどのモードの形（{a,b,op}や{hour,minute}など）でも、元のモードキーを__srcKeyに持たせておく
@@ -4496,7 +5210,7 @@
   }
 
   function startBattle(key) {
-    clearSakuranboHint();
+    clearDelayedHints();
     battleState.key = key;
     battleState.queue = shuffle(buildQueueItems(key));
     battleState.total = battleState.queue.length;
@@ -4594,7 +5308,6 @@
     renderHomeGenreTabs();
     el.homeAreaLabel.textContent = AREA_LABELS[selectedHomeGrade] || AREA_LABELS[1];
     renderQuestList();
-    applyHomeLearnFilter();
   }
 
   el.homeGenreTabs.addEventListener('click', (e) => {
@@ -4603,18 +5316,6 @@
     selectedHomeGenre = btn.dataset.genre;
     applyHomeGradeFilter();
   });
-
-  // 「がくしゅう」はその学年のぶんだけ出す。1つも無い学年では見出しごとかくす。
-  function applyHomeLearnFilter() {
-    const allowed = GRADE_LEARN_KEYS[selectedHomeGrade] || [];
-    let shown = 0;
-    el.homeLearnSection.querySelectorAll('[data-learn-key]').forEach(btn => {
-      const on = allowed.includes(btn.dataset.learnKey);
-      btn.style.display = on ? '' : 'none';
-      if (on) shown++;
-    });
-    el.homeLearnSection.classList.toggle('hidden', shown === 0);
-  }
 
   // 何日 つづけて 遊んだか。きょう まだ 遊んで いない ときは、きのうまでの れんぞく日数を 出す
   // （「きょう やれば つづく」ことが わかるように、0には しない）。
@@ -4698,9 +5399,11 @@
   }
 
   function goToHomeScreen(grade) {
-    clearSakuranboHint();
+    clearDelayedHints();
     flushItemStats(); // とちゅうで やめても、そこまでの せいせきは のこす
     if (grade) selectedHomeGrade = grade;
+    // たたかう モードが まだ 無い 学年（4〜6年）に 入っても 空に ならないように よせる
+    selectedHomeGrade = clampQuestGrade(selectedHomeGrade);
     applyHomeGradeFilter();
     showScreen(el.homeScreen);
   }
@@ -4753,6 +5456,30 @@
     goToHomeScreen(selectedProfileGrade || currentGrade());
   });
 
+  // 拠点の「🌲 まなびのもり」→ べんきょう だけの メニューへ
+  el.manabiLinkBtn.addEventListener('click', () => {
+    goToManabiScreen(selectedProfileGrade || currentGrade());
+  });
+
+  el.manabiBackBtn.addEventListener('click', () => {
+    renderProfileScreen();
+    showScreen(el.recordsScreen);
+  });
+
+  el.manabiGradeTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('.grade-tab-btn');
+    if (!btn || btn.disabled) return;
+    selectedManabiGrade = Number(btn.dataset.grade);
+    renderManabiScreen();
+  });
+
+  el.manabiList.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-learn-key]');
+    if (!card) return;
+    ensureAudio();
+    openLearnScreen(card.dataset.learnKey);
+  });
+
   el.dailyTaskList.addEventListener('click', (e) => {
     const row = e.target.closest('.daily-task-row');
     if (!row) return;
@@ -4769,14 +5496,44 @@
 
   el.shopLinkBtn.addEventListener('click', () => {
     pendingShopId = null;
+    pendingUndoSpendId = null;
     el.shopMessage.classList.add('hidden');
     renderShopScreen();
     showScreen(el.shopScreen);
   });
 
   el.shopBackBtn.addEventListener('click', () => {
+    pendingUndoSpendId = null;
     renderProfileScreen();
     showScreen(el.recordsScreen);
+  });
+
+  // かんきんの とりけし。1回目で きき、2回目（はい）で やっと もどす。
+  el.shopExchangeList.addEventListener('click', (e) => {
+    const undoBtn = e.target.closest('.shop-exchange-undo-btn');
+    if (undoBtn) {
+      pendingUndoSpendId = undoBtn.dataset.id;
+      el.shopMessage.classList.add('hidden');
+      renderShopScreen();
+      return;
+    }
+    const yesBtn = e.target.closest('.shop-exchange-yes');
+    if (yesBtn) {
+      const spent = loadSpent().find(s => s.id === yesBtn.dataset.id);
+      if (spent && undoSpend(spent.id)) {
+        el.shopMessage.textContent = `↩ ¥${spent.amount} もどしたよ（もちがね ¥${getMoneyBalance()}）`;
+        el.shopMessage.classList.remove('hidden');
+      }
+      pendingUndoSpendId = null;
+      pendingShopId = null;
+      renderShopScreen();
+      return;
+    }
+    const noBtn = e.target.closest('.shop-exchange-no');
+    if (noBtn) {
+      pendingUndoSpendId = null;
+      renderShopScreen();
+    }
   });
 
   el.shopItems.addEventListener('click', (e) => {
@@ -4865,16 +5622,8 @@
     renderStatusScreen();
   });
 
-  el.zukanLinkBtn.addEventListener('click', () => {
-    selectedZukanKanji = null;
-    selectedZukanGrade = null;
-    renderZukanScreen();
-    showScreen(el.zukanScreen);
-  });
-
   el.zukanBackBtn.addEventListener('click', () => {
-    renderProfileScreen();
-    showScreen(el.recordsScreen);
+    goToManabiScreen();
   });
 
   el.zukanGradeTabs.addEventListener('click', (e) => {
@@ -4919,12 +5668,8 @@
     renderKanjiLearnScreen();
   });
 
-  el.manabuKukuLinkBtn.addEventListener('click', () => {
-    openManabuKukuScreen();
-  });
-
   el.manabuKukuBackBtn.addEventListener('click', () => {
-    goToHomeScreen();
+    goToManabiScreen();
   });
 
   el.manabuDanGrid.addEventListener('click', (e) => {
@@ -4948,12 +5693,8 @@
     renderManabuKukuStage();
   });
 
-  el.manabuHissanLinkBtn.addEventListener('click', () => {
-    openManabuHissanScreen();
-  });
-
   el.manabuHissanBackBtn.addEventListener('click', () => {
-    goToHomeScreen();
+    goToManabiScreen();
   });
 
   el.hissanTypeGrid.addEventListener('click', (e) => {
@@ -4984,13 +5725,9 @@
     renderHissanStage();
   });
 
-  el.manabuTokeiLinkBtn.addEventListener('click', () => {
-    openManabuTokeiScreen();
-  });
-
   el.manabuTokeiBackBtn.addEventListener('click', () => {
     stopTokeiAnim();
-    goToHomeScreen();
+    goToManabiScreen();
   });
 
   el.tokeiTopicGrid.addEventListener('click', (e) => {
@@ -5013,6 +5750,62 @@
     tokeiStep++;
     renderTokeiStage();
   });
+
+  // ---------- レッスン（データで つくる 学習ページ） ----------
+  el.lessonBackBtn.addEventListener('click', () => {
+    goToManabiScreen();
+  });
+
+  el.lessonTopicGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.hissan-type-btn');
+    if (!btn) return;
+    lessonTopicIndex = Number(btn.dataset.index);
+    lessonPage = 0;
+    lessonQuizIndex = 0;
+    lessonQuizPicked = null;
+    renderLessonTopicGrid();
+    renderLessonStage();
+  });
+
+  el.lessonPrevBtn.addEventListener('click', () => {
+    if (lessonPage <= 0) return;
+    lessonPage--;
+    renderLessonStage();
+  });
+
+  el.lessonNextBtn.addEventListener('click', () => {
+    const topic = currentLessonTopic();
+    if (lessonPage >= lessonPageCount(topic) - 1) return;
+    lessonPage++;
+    // たしかめページに 入る ときは 1問めから やりなおす
+    if (lessonPage === (topic.steps || []).length) {
+      lessonQuizIndex = 0;
+      lessonQuizPicked = null;
+    }
+    renderLessonStage();
+  });
+
+  el.lessonQuiz.addEventListener('click', (e) => {
+    const choice = e.target.closest('.lesson-quiz-choice');
+    if (choice) {
+      if (lessonQuizPicked !== null) return; // 2回おしても 変わらない
+      lessonQuizPicked = Number(choice.dataset.choice);
+      renderLessonQuiz();
+      return;
+    }
+    if (e.target.closest('[data-lesson-quiz-next]')) {
+      lessonQuizIndex++;
+      lessonQuizPicked = null;
+      renderLessonQuiz();
+      return;
+    }
+    if (e.target.closest('[data-lesson-quiz-again]')) {
+      lessonQuizIndex = 0;
+      lessonQuizPicked = null;
+      renderLessonQuiz();
+    }
+  });
+
 
   el.avatarIconWrap.addEventListener('click', () => {
     renderEquipmentScreen();
