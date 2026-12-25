@@ -297,6 +297,9 @@
   const KANJI_LEVEL_THRESHOLDS = [9, 18, 27, 36, 44, 53, 62, 71, 80];
   const KANJI_LEVEL_THRESHOLDS_G2 = [18, 36, 53, 71, 89, 107, 124, 142, 160];
   const KANJI_LEVEL_THRESHOLDS_G3 = [22, 44, 67, 89, 111, 133, 156, 178, 200];
+  const KANJI_LEVEL_THRESHOLDS_G4 = [22, 45, 67, 90, 112, 135, 157, 180, 202];
+  const KANJI_LEVEL_THRESHOLDS_G5 = [21, 43, 64, 86, 107, 129, 150, 172, 193];
+  const KANJI_LEVEL_THRESHOLDS_G6 = [21, 42, 64, 85, 106, 127, 149, 170, 191];
   // ステータス画面の学年タブ。学年ごとに出すモードを分ける（合計レベル・とっくんの見た目はSTATUS_MODE_KEYS全体で計算）。
   const GRADE_STATUS_KEYS = {
     1: ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanjiWord1', 'dokkai1'],
@@ -1248,7 +1251,7 @@
   const KANJI_DONT_KNOW = '__dontknow__'; // 「わからない」ボタンの値。どの漢字とも一致しない
   // 学校でならった（ので問題に出していい）かんじの登録は tokkun_kanji_learned テーブルで持つ
   const KANJI_LEARN_MIN_REQUIRED = 10; // とうろくがこの数以下だと「まずかんじをおぼえよう！」でれんしゅうできない
-  const KANJI_KEY_TO_GRADE = { kanji1: 1, kanji2: 2, kanji3: 3 };
+  const KANJI_KEY_TO_GRADE = { kanji1: 1, kanji2: 2, kanji3: 3, kanji4: 4, kanji5: 5, kanji6: 6 };
 
   // 似ている字のグループ（kanji-data.js／kanji-data-g2.js）から「この字に対する似た字リスト」を作る
   function buildConfusableMap(groups) {
@@ -1259,15 +1262,21 @@
   const KANJI_CONFUSABLE_MAP = buildConfusableMap(KANJI_CONFUSABLE_GROUPS);
   const KANJI_CONFUSABLE_MAP_G2 = buildConfusableMap(KANJI_CONFUSABLE_GROUPS_G2);
   const KANJI_CONFUSABLE_MAP_G3 = buildConfusableMap(KANJI_CONFUSABLE_GROUPS_G3);
+  const KANJI_CONFUSABLE_MAP_G4 = buildConfusableMap(KANJI_CONFUSABLE_GROUPS_G4);
+  const KANJI_CONFUSABLE_MAP_G5 = buildConfusableMap(KANJI_CONFUSABLE_GROUPS_G5);
+  const KANJI_CONFUSABLE_MAP_G6 = buildConfusableMap(KANJI_CONFUSABLE_GROUPS_G6);
   // 学年ごとのかんじデータ一式。新しい学年のかんじモードを追加するときはここに登録する。
   // 字そのものは学年間で重複しない前提なので、tokkun_kanji_statsは共通で使える。
   const KANJI_DATASETS = {
     kanji1: { data: KANJI_DATA, confusableMap: KANJI_CONFUSABLE_MAP, thresholds: KANJI_LEVEL_THRESHOLDS },
     kanji2: { data: KANJI_DATA_G2, confusableMap: KANJI_CONFUSABLE_MAP_G2, thresholds: KANJI_LEVEL_THRESHOLDS_G2 },
     kanji3: { data: KANJI_DATA_G3, confusableMap: KANJI_CONFUSABLE_MAP_G3, thresholds: KANJI_LEVEL_THRESHOLDS_G3 },
+    kanji4: { data: KANJI_DATA_G4, confusableMap: KANJI_CONFUSABLE_MAP_G4, thresholds: KANJI_LEVEL_THRESHOLDS_G4 },
+    kanji5: { data: KANJI_DATA_G5, confusableMap: KANJI_CONFUSABLE_MAP_G5, thresholds: KANJI_LEVEL_THRESHOLDS_G5 },
+    kanji6: { data: KANJI_DATA_G6, confusableMap: KANJI_CONFUSABLE_MAP_G6, thresholds: KANJI_LEVEL_THRESHOLDS_G6 },
   };
   // かんじずかんの学年タブ→かんじモードキーの対応
-  const ZUKAN_GRADE_KEY = { 1: 'kanji1', 2: 'kanji2', 3: 'kanji3' };
+  const ZUKAN_GRADE_KEY = { 1: 'kanji1', 2: 'kanji2', 3: 'kanji3', 4: 'kanji4', 5: 'kanji5', 6: 'kanji6' };
 
   function loadKanjiStats() {
     return cache.kanjiStats;
@@ -1423,6 +1432,9 @@
     kanjiWord1: typeof KANJI_WORD_DATA === 'undefined' ? [] : KANJI_WORD_DATA,
     kanjiWord2: typeof KANJI_WORD_DATA_G2 === 'undefined' ? [] : KANJI_WORD_DATA_G2,
     kanjiWord3: typeof KANJI_WORD_DATA_G3 === 'undefined' ? [] : KANJI_WORD_DATA_G3,
+    kanjiWord4: typeof KANJI_WORD_DATA_G4 === 'undefined' ? [] : KANJI_WORD_DATA_G4,
+    kanjiWord5: typeof KANJI_WORD_DATA_G5 === 'undefined' ? [] : KANJI_WORD_DATA_G5,
+    kanjiWord6: typeof KANJI_WORD_DATA_G6 === 'undefined' ? [] : KANJI_WORD_DATA_G6,
   };
 
   // まちがいの選択肢は、同じ学年のプールの中から他のじゅくごをランダムに3つえらぶ。
@@ -3287,8 +3299,8 @@
       color: '#FFA726', sec: 18, label: 'データ',
       name: 'グラフの　とう', sub: 'データ｜折れ線グラフ・表' },
     { key: 'kanjiq4', grade: 4, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'book',
-      color: '#795548', sec: 12, label: 'かんじ',
-      name: 'じゅくごの　いずみ', sub: 'かんじ｜同じ読みの　漢字・熟語' },
+      color: '#795548', sec: 12, label: 'ちしき',
+      name: '同じ読みの　ほこら', sub: 'ちしき｜同じ読みの　漢字・部首' },
     { key: 'kotoba4', grade: 4, axis: 'kotoba', genre: 'kokugo', icon: '📗', sprite: 'book',
       color: '#66BB6A', sec: 14, label: 'ことば',
       name: 'ことばの　こみち', sub: 'ことば｜つなぎことば・慣用句・敬語' },
@@ -3307,8 +3319,8 @@
       color: '#FB8C00', sec: 18, label: 'データ',
       name: 'まるい　グラフの　まち', sub: 'データ｜平均・帯グラフ・円グラフ' },
     { key: 'kanjiq5', grade: 5, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'book',
-      color: '#6D4C41', sec: 12, label: 'かんじ',
-      name: 'ことばの　くら', sub: 'かんじ｜和語漢語外来語・複合語' },
+      color: '#6D4C41', sec: 12, label: 'ちしき',
+      name: 'ことばの　くら', sub: 'ちしき｜和語漢語外来語・複合語' },
     { key: 'kotoba5', grade: 5, axis: 'kotoba', genre: 'kokugo', icon: '🙇', sprite: 'book',
       color: '#43A047', sec: 14, label: 'ことば',
       name: 'けいごの　ひろま', sub: 'ことば｜敬語・文の組み立て' },
@@ -3327,11 +3339,33 @@
       color: '#EF6C00', sec: 20, label: 'データ',
       name: 'データの　てんぼうだい', sub: 'データ｜場合の数・代表値' },
     { key: 'kanjiq6', grade: 6, axis: 'kanji', genre: 'kokugo', icon: '🈴', sprite: 'book',
-      color: '#5D4037', sec: 12, label: 'かんじ',
-      name: 'じゅくごの　とう', sub: 'かんじ｜熟語の成り立ち・打ち消し' },
+      color: '#5D4037', sec: 12, label: 'ちしき',
+      name: '成り立ちの　やかた', sub: 'ちしき｜熟語の成り立ち・打ち消し' },
     { key: 'kotoba6', grade: 6, axis: 'kotoba', genre: 'kokugo', icon: '📜', sprite: 'scroll',
       color: '#2E7D32', sec: 16, label: 'ことば',
       name: '古典の　もん', sub: 'ことば｜古文・漢文・敬語' },
+
+    // ---------- 1字ずつ 出す かんじ（1〜3年と 同じ しくみ。ならった 字だけから 出る） ----------
+    { key: 'kanji4', grade: 4, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'book',
+      color: '#8D6E63', sec: 7, label: 'かんじ', kind: 'kanji',
+      name: 'かんじの　とびら', sub: 'かんじ｜4年生の　漢字（202字）' },
+    { key: 'kanji5', grade: 5, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'notebook',
+      color: '#795548', sec: 7, label: 'かんじ', kind: 'kanji',
+      name: 'かんじの　こかん', sub: 'かんじ｜5年生の　漢字（193字）' },
+    { key: 'kanji6', grade: 6, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'open_textbook',
+      color: '#6D4C41', sec: 7, label: 'かんじ', kind: 'kanji',
+      name: 'かんじの　おくのま', sub: 'かんじ｜6年生の　漢字（191字）' },
+
+    // ---------- じゅくご（よみ⇔かんじを 4たくで えらぶ。1〜3年と 同じ しくみ） ----------
+    { key: 'kanjiWord4', grade: 4, axis: 'kanji', genre: 'kokugo', icon: '📖', sprite: 'bookshelf',
+      color: '#A1887F', sec: 9, label: 'じゅくご', kind: 'kanjiWord',
+      name: 'じゅくごの　いずみ', sub: 'じゅくご｜よみと　かんじ（4年）' },
+    { key: 'kanjiWord5', grade: 5, axis: 'kanji', genre: 'kokugo', icon: '📖', sprite: 'bookshelf',
+      color: '#8D6E63', sec: 9, label: 'じゅくご', kind: 'kanjiWord',
+      name: 'じゅくごの　たき', sub: 'じゅくご｜よみと　かんじ（5年）' },
+    { key: 'kanjiWord6', grade: 6, axis: 'kanji', genre: 'kokugo', icon: '📖', sprite: 'bookshelf',
+      color: '#795548', sec: 9, label: 'じゅくご', kind: 'kanjiWord',
+      name: 'じゅくごの　とう', sub: 'じゅくご｜よみと　かんじ（6年）' },
   ];
 
   // 上の 定義を、1〜3年と 同じ 表に 流しこむ。
@@ -3339,7 +3373,7 @@
   UPPER_QUESTS.forEach(q => {
     MODE_LABELS[q.key] = q.label;
     MODE_COLORS[q.key] = q.color;
-    MODE_KIND[q.key] = 'kotoba';            // 出しかたは 4たくクイズ
+    MODE_KIND[q.key] = q.kind || 'kotoba';   // とくに 書かなければ 4たくクイズ
     MODE_GENRE[q.key] = q.genre;
     QUEST_SPRITES[q.key] = q.sprite;
     QUEST_INFO[q.key] = { icon: q.icon, name: q.name, sub: q.sub };
