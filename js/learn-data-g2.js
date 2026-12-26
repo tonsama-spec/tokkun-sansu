@@ -243,7 +243,7 @@ const LEARN_DATA_G2 = [
         ],
       },
     ],
-  },,
+  },
 
   // ============ さんすう ============
   {
@@ -267,23 +267,32 @@ const LEARN_DATA_G2 = [
           },
           {
             heading: '1cm ＝ 10mm',
-            visual: { type: 'text', text: '1cm ＝ 10mm' },
+            visual: { type: 'stack', items: [
+              { type: 'ruler', cm: 1, bars: [{ from: 0, to: 0.1, kind: 'b', label: '1mm' }] },
+              { type: 'text', text: '1cm ＝ 10mm' },
+            ] },
             body: '1cmを　10こに　わけた　1つぶんが　1mm（ミリメートル）。\ncmより　みじかい　ものを　はかる　ときに　つかう。',
             point: '1cmの　中に　mmが　10こ。',
           },
           {
             heading: 'たんいを　なおす',
-            visual: { type: 'table', head: ['ながさ', 'mmで　いうと'], rows: [
-              ['3cm', '30mm'],
-              ['5cm 2mm', '52mm'],
-              ['10cm', '100mm'],
+            visual: { type: 'stack', items: [
+              { type: 'ruler', cm: 6, bars: [{ from: 0, to: 5.2, label: '5cm　2mm ＝ 52mm' }] },
+              { type: 'table', head: ['ながさ', 'mmで　いうと'], rows: [
+                ['3cm', '30mm'],
+                ['5cm 2mm', '52mm'],
+                ['10cm', '100mm'],
+              ] },
             ] },
             body: 'cmを　mmに　するには　10を　かける。\nmmを　cmに　するには　10で　わるよ。',
             point: '10ばい・10分の1で　いきき　する。',
           },
           {
             heading: 'たんいを　そろえて　けいさん',
-            visual: { type: 'text', text: '4cm 5mm ＋ 3cm ＝ 7cm 5mm' },
+            visual: { type: 'stack', items: [
+              { type: 'ruler', cm: 8, bars: [{ from: 0, to: 4.5, label: '4cm　5mm' }, { from: 4.5, to: 7.5, kind: 'b', label: '3cm' }] },
+              { type: 'text', text: '4cm 5mm ＋ 3cm ＝ 7cm 5mm' },
+            ] },
             body: 'おなじ　たんいどうしを　たす。\ncmは　cmと、mmは　mmと　たすのが　きまり。',
             point: 'おなじ　たんいどうしで　けいさんする。',
           },
@@ -291,12 +300,14 @@ const LEARN_DATA_G2 = [
         quiz: [
           {
             q: '1cmは　何mm？',
+            visual: { type: 'ruler', cm: 1 },
             choices: ['5mm', '10mm', '100mm'],
             answer: 1,
             explain: '1cm ＝ 10mm。',
           },
           {
             q: '7cmは　何mm？',
+            visual: { type: 'ruler', cm: 8, bars: [{ from: 0, to: 7, label: '7cm' }] },
             choices: ['17mm', '70mm', '700mm'],
             answer: 1,
             explain: '7 × 10 ＝ 70mm。',
@@ -422,31 +433,82 @@ const LEARN_DATA_G2 = [
         steps: [
           {
             heading: '三角形と　四角形',
-            visual: { type: 'table', head: ['かたち', 'へん', 'ちょう点'], rows: [
-              ['三角形', '3本', '3つ'],
-              ['四角形', '4本', '4つ'],
+            visual: { type: 'stack', items: [
+              { type: 'geo', w: 280, h: 110, items: [
+                ['p', [[55, 14], [100, 80], [12, 80]], 'a'],
+                ['p', [[170, 20], [245, 12], [262, 80], [158, 74]], 'g'],
+                ['c', 55, 14, 4, 'b'],
+                ['c', 100, 80, 4, 'b'],
+                ['c', 12, 80, 4, 'b'],
+                ['c', 170, 20, 4, 'b'],
+                ['c', 245, 12, 4, 'b'],
+                ['c', 262, 80, 4, 'b'],
+                ['c', 158, 74, 4, 'b'],
+                ['t', 56, 100, '三角形'],
+                ['t', 210, 100, '四角形'],
+              ] },
+              { type: 'table', head: ['かたち', 'へん', 'ちょう点'], rows: [
+                ['三角形', '3本', '3つ'],
+                ['四角形', '4本', '4つ'],
+              ] },
             ] },
             body: 'まっすぐな　線（へん）で　かこまれた　かたち。\nへんが　3本なら　三角形、4本なら　四角形と　いう。',
             point: 'まっすぐな　線で　かこまれて　いる　ことが　じょうけん。',
           },
           {
             heading: 'かこまれて　いないと　だめ',
-            visual: { type: 'text', text: 'すきまが　あいて　いたら　三角形では　ない' },
+            visual: { type: 'stack', items: [
+              { type: 'geo', w: 320, h: 110, items: [
+                ['p', [[55, 12], [96, 76], [14, 76]], 'a'],
+                ['t', 55, 98, '○', 'big'],
+                ['l', 160, 12, 125, 76, 'bold'],
+                ['l', 125, 76, 195, 76, 'bold'],
+                ['l', 195, 76, 172, 34, 'bold'],
+                ['t', 160, 98, '× すきま'],
+                ['d', 'M265 12Q318 40 306 76H226Z', 'none'],
+                ['t', 265, 98, '× まるい線'],
+              ] },
+              { type: 'text', text: 'すきまが　あいて　いたら　三角形では　ない' },
+            ] },
             body: 'へんが　3本　あっても、すきまが　あいて　いたら　三角形では　ない。\nまるい　線が　まざって　いても　だめ。',
             point: 'とじて　いる　ことが　大じ。',
           },
           {
             heading: '直角（ちょっかく）',
-            visual: { type: 'text', text: '┐', sub: 'かどが　きっちり　かくばって　いる' },
+            visual: { type: 'geo', w: 200, h: 110, items: [
+              ['p', [[40, 95], [40, 12], [165, 95]], 'b'],
+              ['r', 40, 95, 0],
+              ['t', 150, 34, '三角じょうぎ', 'small'],
+              ['t', 72, 78, '直角', 'hot'],
+            ] },
             body: '三角じょうぎの　かどの　かたちを　直角と　いう。\nかみを　2回　おると　つくれるよ。',
             point: '直角は　きっちり　かくばった　かど。',
           },
           {
             heading: '長方形と　正方形',
-            visual: { type: 'table', head: ['かたち', 'とくちょう'], rows: [
-              ['長方形', 'かどが　ぜんぶ　直角'],
-              ['正方形', 'かどが　ぜんぶ　直角で　へんも　ぜんぶ　おなじ　長さ'],
-              ['直角三角形', '直角の　かどが　1つ　ある　三角形'],
+            visual: { type: 'stack', items: [
+              { type: 'geo', w: 320, h: 100, items: [
+                ['p', [[8, 18], [112, 18], [112, 74], [8, 74]], 'a'],
+                ['r', 8, 74, 0],
+                ['r', 112, 74, 90],
+                ['r', 112, 18, 180],
+                ['r', 8, 18, 270],
+                ['p', [[144, 18], [200, 18], [200, 74], [144, 74]], 'g'],
+                ['r', 144, 74, 0],
+                ['r', 200, 74, 90],
+                ['r', 200, 18, 180],
+                ['r', 144, 18, 270],
+                ['p', [[232, 18], [232, 74], [308, 74]], 'b'],
+                ['r', 232, 74, 0],
+                ['t', 60, 90, '長方形', 'small'],
+                ['t', 172, 90, '正方形', 'small'],
+                ['t', 270, 90, '直角三角形', 'small'],
+              ] },
+              { type: 'table', head: ['かたち', 'とくちょう'], rows: [
+                ['長方形', 'かどが　ぜんぶ　直角'],
+                ['正方形', 'かどが　ぜんぶ　直角で　へんも　ぜんぶ　おなじ　長さ'],
+                ['直角三角形', '直角の　かどが　1つ　ある　三角形'],
+              ] },
             ] },
             body: '直角が　あるかどうかで　よび名が　かわる。\n正方形は　長方形の　なかまでも　あるよ。',
             point: '直角が　かたちの　名まえを　きめる。',
@@ -455,18 +517,32 @@ const LEARN_DATA_G2 = [
         quiz: [
           {
             q: '四角形の　へんは　何本？',
+            visual: { type: 'geo', w: 140, h: 90, items: [['p', [[25, 15], [105, 8], [125, 78], [12, 72]], 'g']] },
             choices: ['3本', '4本', '5本'],
             answer: 1,
             explain: '四角形は　へんが　4本、ちょう点が　4つ。',
           },
           {
             q: 'かどが　ぜんぶ　直角で、へんも　ぜんぶ　おなじ　長さの　かたちは？',
+            visual: { type: 'geo', w: 120, h: 90, items: [
+              ['p', [[30, 12], [94, 12], [94, 76], [30, 76]], 'g'],
+              ['r', 30, 76, 0],
+              ['r', 94, 76, 90],
+              ['r', 94, 12, 180],
+              ['r', 30, 12, 270],
+            ] },
             choices: ['長方形', '正方形'],
             answer: 1,
             explain: 'へんの　長さも　ぜんぶ　おなじなら　正方形。',
           },
           {
             q: '三角形と　いえないのは　どれ？',
+            visual: { type: 'geo', w: 260, h: 100, items: [
+              ['p', [[60, 10], [104, 72], [14, 72]], 'a'],
+              ['l', 190, 10, 150, 72, 'bold'],
+              ['l', 150, 72, 235, 72, 'bold'],
+              ['l', 235, 72, 205, 28, 'bold'],
+            ] },
             choices: ['へんが　3本で　とじて　いる', 'すきまが　あいて　いる'],
             answer: 1,
             explain: 'とじて　いないと　三角形には　ならない。',
@@ -490,22 +566,31 @@ const LEARN_DATA_G2 = [
         steps: [
           {
             heading: '100の　まとまり',
-            visual: { type: 'table', head: ['かず', '100が', '10が', 'ばらが'], rows: [
-              ['234', '2つ', '3つ', '4こ'],
-              ['506', '5つ', '0', '6こ'],
+            visual: { type: 'stack', items: [
+              { type: 'tens', rows: [[{ h: 2, t: 3, o: 4, label: '234' }]] },
+              { type: 'table', head: ['かず', '100が', '10が', 'ばらが'], rows: [
+                ['234', '2つ', '3つ', '4こ'],
+                ['506', '5つ', '0', '6こ'],
+              ] },
             ] },
             body: '10が　10こ　あつまると　100。\n100が　いくつ、10が　いくつ、ばらが　いくつで　かずを　あらわすよ。',
             point: '10が10こで100、100が10こで1000。',
           },
           {
             heading: '0の　あつかい',
-            visual: { type: 'text', text: '506　←　十のくらいは　0' },
+            visual: { type: 'stack', items: [
+              { type: 'tens', rows: [[{ h: 5, o: 6, label: '506' }]] },
+              { type: 'text', text: '506　←　十のくらいは　0' },
+            ] },
             body: '何も　ない　くらいには　0を　書く。\n0を　書かないと　56に　なって　しまうので　とても　大じ。',
             point: '0は「ない」ことを　しめす　しるし。',
           },
           {
             heading: 'かずの　大小',
-            visual: { type: 'text', text: '上の　くらいから　くらべる' },
+            visual: { type: 'stack', items: [
+              { type: 'tens', rows: [[{ h: 2, t: 9, o: 8, label: '298' }], [{ h: 3, t: 1, o: 2, label: '312　←　大きい' }]] },
+              { type: 'text', text: '上の　くらいから　くらべる' },
+            ] },
             body: 'けた数が　おなじ　ときは、いちばん　上の　くらいから　じゅんに　くらべる。\n百のくらいが　大きい　ほうが　大きい　かず。',
             point: '上の　くらいから　くらべる。',
           },
@@ -513,6 +598,7 @@ const LEARN_DATA_G2 = [
         quiz: [
           {
             q: '100が　3つと　10が　5つと　ばらが　2こ。いくつ？',
+            visual: { type: 'tens', rows: [[{ h: 3, t: 5, o: 2 }]] },
             choices: ['352', '325', '3052'],
             answer: 0,
             explain: '百のくらい3、十のくらい5、一のくらい2　で　352。',
@@ -522,6 +608,7 @@ const LEARN_DATA_G2 = [
             choices: ['489', '512'],
             answer: 1,
             explain: '百のくらいを　くらべると　5　＞　4。',
+            explainVisual: { type: 'tens', rows: [[{ h: 4, t: 8, o: 9, label: '489' }], [{ h: 5, t: 1, o: 2, label: '512　←　大きい' }]] },
           },
         ],
       },
@@ -542,19 +629,31 @@ const LEARN_DATA_G2 = [
         steps: [
           {
             heading: 'はんぶんこ　＝　2分の1',
-            visual: { type: 'fraction', n: 1, d: 2, label: 'はんぶん' },
+            visual: { type: 'stack', items: [
+              { type: 'pie', items: [{ n: 1, d: 2 }] },
+              { type: 'fraction', n: 1, d: 2, label: 'はんぶん' },
+            ] },
             body: '1まいの　ピザを　おなじ　大きさに　2つに　わけた　1つぶんを\n2分の1（1/2）と　いう。',
             point: '「おなじ　大きさに」わけるのが　やくそく。',
           },
           {
             heading: '4つに　わけると　4分の1',
-            visual: { type: 'fraction', n: 1, d: 4, label: '4つに　わけた　1つぶん' },
+            visual: { type: 'stack', items: [
+              { type: 'pie', items: [{ n: 1, d: 4 }] },
+              { type: 'fraction', n: 1, d: 4, label: '4つに　わけた　1つぶん' },
+            ] },
             body: 'もう　いちど　はんぶんに　すると　4つに　なる。\nその　1つぶんが　4分の1（1/4）。',
             point: 'わける　数が　ふえると　1つぶんは　小さく　なる。',
           },
           {
             heading: 'ちがう　大きさに　わけたら　分数では　ない',
-            visual: { type: 'text', text: '大きさが　ちがう　→　2分の1とは　いえない' },
+            visual: { type: 'stack', items: [
+              { type: 'pie', items: [
+                { segs: [{ p: 50, kind: 'a' }, { p: 50, kind: 'dim' }], label: '○　おなじ' },
+                { segs: [{ p: 28, kind: 'a' }, { p: 72, kind: 'dim' }], label: '×　ちがう' },
+              ] },
+              { type: 'text', text: '大きさが　ちがう　→　2分の1とは　いえない' },
+            ] },
             body: 'ただ　2つに　わけただけでは　2分の1に　ならない。\nかならず　おなじ　大きさに　わける　ことが　ひつよう。',
             point: 'おなじ　大きさかを　たしかめる。',
           },
@@ -562,6 +661,7 @@ const LEARN_DATA_G2 = [
         quiz: [
           {
             q: 'おなじ　大きさに　4つに　わけた　1つぶんは？',
+            visual: { type: 'pie', items: [{ n: 1, d: 4 }] },
             choices: ['2分の1', '4分の1'],
             answer: 1,
             explain: '4つに　わけた　1つぶんなので　4分の1。',
@@ -571,6 +671,7 @@ const LEARN_DATA_G2 = [
             choices: ['2分の1', '4分の1'],
             answer: 0,
             explain: 'わける　数が　少ない　ほうが　1つぶんは　大きい。',
+            explainVisual: { type: 'pie', items: [{ n: 1, d: 2, label: '2分の1' }, { n: 1, d: 4, label: '4分の1' }] },
           },
         ],
       },

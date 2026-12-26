@@ -504,21 +504,40 @@ const LEARN_DATA_G3 = [
         steps: [
           {
             heading: '同じ　数ずつ　分ける',
-            visual: { type: 'blocks', rows: 3, cols: 4, filled: 12, label: '12こを 3人で 分ける' },
+            visual: { type: 'dots', rows: [
+              [{ n: 12, per: 6, label: '12こ' }],
+              ['▼'],
+              [{ n: 4, per: 2, label: '1人ぶん' }, { n: 4, per: 2, label: '1人ぶん' }, { n: 4, per: 2, label: '1人ぶん' }],
+            ] },
             body: 'クッキーが　12こ。3人で　同じ　数ずつ　分けると、1人ぶんは　何こに　なるかな。\nこれを　しきで　12 ÷ 3 と　書くよ。',
             point: 'わり算の　きごうは「÷」。',
           },
           {
             heading: 'こたえは　かけ算で　見つける',
-            visual: { type: 'text', text: '3 × □ = 12', sub: '□に 入るのが こたえ' },
+            visual: { type: 'stack', items: [
+              { type: 'blocks', rows: 3, cols: 4, filled: 12, label: '3 × 4 ＝ 12' },
+              { type: 'text', text: '3 × □ = 12', sub: '□に 入るのが こたえ' },
+            ] },
             body: '12 ÷ 3 の　こたえは、「3に　何を　かけると　12に　なるか」を　考えれば　わかる。\n3 × 4 = 12　だから、12 ÷ 3 = 4。',
             point: 'わり算は　九九を　さかさまに　つかう。',
           },
           {
             heading: '分けかたは　2しゅるい',
-            visual: { type: 'table', head: ['しゅるい', '聞きかた', 'れい'], rows: [
-              ['等分（とうぶん）', '1人ぶんは　いくつ？', '12このあめを3人に'],
-              ['包含（ほうがん）', '何人に　分けられる？', '12このあめを3こずつ'],
+            visual: { type: 'stack', items: [
+              { type: 'dots', rows: [
+                ['3人に', { n: 4, per: 2, label: '4こ' }, { n: 4, per: 2, label: '4こ' }, { n: 4, per: 2, label: '4こ' }],
+                [
+                  '3こずつ',
+                  { n: 3, per: 2, label: '1人' },
+                  { n: 3, per: 2, label: '1人' },
+                  { n: 3, per: 2, label: '1人' },
+                  { n: 3, per: 2, label: '1人' },
+                ],
+              ] },
+              { type: 'table', head: ['しゅるい', '聞きかた', 'れい'], rows: [
+                ['等分（とうぶん）', '1人ぶんは　いくつ？', '12このあめを3人に'],
+                ['包含（ほうがん）', '何人に　分けられる？', '12このあめを3こずつ'],
+              ] },
             ] },
             body: '同じ　12 ÷ 3 でも、ばめんは　2つ　ある。\nどちらも　しきは　同じ。こたえの　いみだけが　ちがうよ。',
             point: 'しきは　同じでも、こたえの　たんいが　ちがう（4こ／4人）。',
@@ -537,12 +556,14 @@ const LEARN_DATA_G3 = [
         quiz: [
           {
             q: '18このあめを　6人で　同じ数ずつ　分けると、1人ぶんは？',
+            visual: { type: 'dots', rows: [[{ n: 18, per: 6 }]] },
             choices: ['2こ', '3こ', '4こ'],
             answer: 1,
             explain: '6 × 3 = 18　だから　18 ÷ 6 = 3。',
           },
           {
             q: '24 ÷ 8 の　こたえは？',
+            visual: { type: 'dots', rows: [[{ n: 24, per: 8 }]] },
             choices: ['2', '3', '4'],
             answer: 1,
             explain: '8 × 3 = 24　なので　3。',
@@ -572,7 +593,16 @@ const LEARN_DATA_G3 = [
         steps: [
           {
             heading: 'ぴったり　分けられない　とき',
-            visual: { type: 'blocks', rows: 2, cols: 7, filled: 14, label: '14こを 3人で 分けると…' },
+            visual: { type: 'dots', rows: [
+              [{ n: 14, per: 7, label: '14こ' }],
+              ['▼'],
+              [
+                { n: 4, per: 2, label: '1人ぶん' },
+                { n: 4, per: 2, label: '1人ぶん' },
+                { n: 4, per: 2, label: '1人ぶん' },
+                { n: 2, per: 2, kind: 'b', label: 'あまり' },
+              ],
+            ] },
             body: '14こを　3人で　分けると、1人　4こずつで　2こ　のこる。\nこれを　14 ÷ 3 = 4 あまり 2　と　書くよ。',
             point: 'のこった　数が「あまり」。',
           },
@@ -588,15 +618,37 @@ const LEARN_DATA_G3 = [
           },
           {
             heading: 'たしかめの　しかた',
-            visual: { type: 'text', text: '3 × 4 + 2 = 14', sub: 'わる数 × こたえ ＋ あまり' },
+            visual: { type: 'stack', items: [
+              { type: 'dots', rows: [
+                [
+                  { n: 4, per: 2, label: '4' },
+                  { n: 4, per: 2, label: '4' },
+                  { n: 4, per: 2, label: '4' },
+                  '＋',
+                  { n: 2, per: 2, kind: 'b', label: '2' },
+                ],
+              ] },
+              { type: 'text', text: '3 × 4 + 2 = 14', sub: 'わる数 × こたえ ＋ あまり' },
+            ] },
             body: '「わる数　×　こたえ　＋　あまり」が　もとの　数に　もどれば　せいかい。\nまちがいに　気づける　べんりな　方ほうだよ。',
             point: 'たしかめ算で　ミスが　へる。',
           },
           {
             heading: 'あまりを　どう　するか　考える',
-            visual: { type: 'table', head: ['もんだい', 'こたえ'], rows: [
-              ['14人が　3人乗りの　車に　乗る', '5だい（あまりの2人にも　車がいる）'],
-              ['14cmの　リボンから　3cmを　何本', '4本（あまりは　つかえない）'],
+            visual: { type: 'stack', items: [
+              { type: 'dots', rows: [
+                [
+                  { n: 3, per: 3 },
+                  { n: 3, per: 3 },
+                  { n: 3, per: 3 },
+                  { n: 3, per: 3 },
+                  { n: 2, frame: 3, per: 3, kind: 'b', label: 'のこりの　2人' },
+                ],
+              ] },
+              { type: 'table', head: ['もんだい', 'こたえ'], rows: [
+                ['14人が　3人乗りの　車に　乗る', '5だい（あまりの2人にも　車がいる）'],
+                ['14cmの　リボンから　3cmを　何本', '4本（あまりは　つかえない）'],
+              ] },
             ] },
             body: 'おなじ「14 ÷ 3 ＝ 4 あまり 2」でも、ばめんに　よって　こたえかたが　かわる。\nあまりを　切りあげるか　すてるかを　考えよう。',
             point: '文しょうもんだいは、あまりの　あつかいに　気を　つける。',
@@ -605,9 +657,21 @@ const LEARN_DATA_G3 = [
         quiz: [
           {
             q: '25 ÷ 4 の　こたえは？',
+            visual: { type: 'dots', rows: [[{ n: 25, per: 10 }]] },
             choices: ['6 あまり 1', '6 あまり 2', '5 あまり 5'],
             answer: 0,
             explain: '4 × 6 = 24、のこりは 1。あまりは わる数4より 小さい。',
+            explainVisual: { type: 'dots', rows: [
+              [
+                { n: 4, per: 2, label: undefined },
+                { n: 4, per: 2, label: undefined },
+                { n: 4, per: 2, label: undefined },
+                { n: 4, per: 2, label: undefined },
+                { n: 4, per: 2, label: undefined },
+                { n: 4, per: 2, label: undefined },
+                { n: 1, per: 1, kind: 'b', label: 'あまり' },
+              ],
+            ] },
           },
           {
             q: '「□ ÷ 5」の　あまりに　ならない　数は？',
@@ -617,9 +681,20 @@ const LEARN_DATA_G3 = [
           },
           {
             q: '23人が　4人乗りの　車で　出かけます。車は　何だい　いる？',
+            visual: { type: 'dots', rows: [[{ n: 23, per: 8, label: '23人' }]] },
             choices: ['5だい', '6だい', '7だい'],
             answer: 1,
             explain: '23 ÷ 4 = 5 あまり 3。のこりの3人にも　車が　いるので　6だい。',
+            explainVisual: { type: 'dots', rows: [
+              [
+                { n: 4, per: 2 },
+                { n: 4, per: 2 },
+                { n: 4, per: 2 },
+                { n: 4, per: 2 },
+                { n: 4, per: 2 },
+                { n: 3, frame: 4, per: 2, kind: 'b', label: '6だいめ' },
+              ],
+            ] },
           },
         ],
       },
@@ -672,18 +747,22 @@ const LEARN_DATA_G3 = [
         quiz: [
           {
             q: '365 + 278 は？',
+            visual: { type: 'hissan', a: 365, b: 278, op: '+', step: 0 },
             choices: ['633', '643', '533'],
             answer: 1,
             explain: '一のくらい13、十のくらい14、百のくらい6 → 643。',
           },
           {
             q: '958 + 647 は　何けたの　数に　なる？',
+            visual: { type: 'hissan', a: 958, b: 647, op: '+', step: 0 },
             choices: ['3けた', '4けた'],
             answer: 1,
             explain: '1605 で　4けた。百のくらいから　くり上がる。',
+            explainVisual: { type: 'hissan', a: 958, b: 647, op: '+' },
           },
           {
             q: '十のくらいを　計算する　とき、わすれやすいのは？',
+            visual: { type: 'hissan', a: 365, b: 278, op: '+', step: 1 },
             choices: ['くり上がりの　1を　たす　こと', 'こたえを　2でわる　こと'],
             answer: 0,
             explain: '下から　上がって　きた　1を　わすれずに　たす。',
@@ -729,6 +808,7 @@ const LEARN_DATA_G3 = [
         quiz: [
           {
             q: '502 − 268 は？',
+            visual: { type: 'hissan', a: 502, b: 268, op: '-', step: 0 },
             choices: ['234', '244', '334'],
             answer: 0,
             explain: '0を　またいで　くり下がる。234 + 268 = 502 で　たしかめられる。',
@@ -738,6 +818,7 @@ const LEARN_DATA_G3 = [
             choices: ['そのまま　計算する', 'もう　ひとつ　上の　くらいから　かりる'],
             answer: 1,
             explain: '百のくらいから　かりて、十のくらいを　10に　してから　わたす。',
+            explainVisual: { type: 'hissan', a: 502, b: 268, op: '-', step: 1 },
           },
           {
             q: 'ひき算の　たしかめに　つかうのは？',
@@ -796,12 +877,22 @@ const LEARN_DATA_G3 = [
         quiz: [
           {
             q: '23 × 4 は？',
+            visual: { type: 'hissan', a: 23, b: 4, op: '×', step: 0 },
             choices: ['82', '92', '96'],
             answer: 1,
             explain: '3×4=12（2を書き1くり上げ）、2×4=8、8+1=9　→　92。',
+            explainVisual: { type: 'tens', rows: [
+              [
+                { t: 2, o: 3, label: '23' },
+                { t: 2, o: 3, label: '23' },
+                { t: 2, o: 3, label: '23' },
+                { t: 2, o: 3, label: '23' },
+              ],
+            ] },
           },
           {
             q: '214 × 3 は？',
+            visual: { type: 'hissan', a: 214, b: 3, op: '×', step: 0 },
             choices: ['642', '632', '742'],
             answer: 0,
             explain: '4×3=12、1×3=3に1をたして4、2×3=6　→　642。',
@@ -817,6 +908,7 @@ const LEARN_DATA_G3 = [
             choices: ['1', '2', '0'],
             answer: 1,
             explain: '20に　なるので　くり上がりは　2。かけ算では　1とは　かぎらない。',
+            explainVisual: { type: 'hissan', a: 305, b: 4, op: '×', step: 1 },
           },
         ],
       },
@@ -837,17 +929,40 @@ const LEARN_DATA_G3 = [
         steps: [
           {
             heading: '1を　10に　分けた　1つぶん',
-            visual: { type: 'numberline', min: 0, max: 1, step: 0.1,
-              marks: [{ at: 0.1, label: '0.1', kind: 'key' }] },
+            visual: { type: 'stack', items: [
+              { type: 'kasa', rows: [[{ v: 'L', fill: 1, label: '0.1L', marks: { "10": '1L' } }]] },
+              { type: 'numberline', min: 0, max: 1, step: 0.1,
+                marks: [{ at: 0.1, label: '0.1', kind: 'key' }] },
+            ] },
             body: '1Lを　10に　分けた　1つぶんが　0.1L。\n「0.1」は「れいてんいち」と　読むよ。点は「小数点（しょうすうてん）」。',
             point: '0.1 ＝ 1を10こに　分けた　1こぶん。',
           },
           {
             heading: '0.1 が　いくつぶん　かで　読む',
-            visual: { type: 'table', head: ['数', '0.1の　いくつぶん'], rows: [
-              ['0.3', '3こぶん'],
-              ['0.8', '8こぶん'],
-              ['1.2', '12こぶん'],
+            visual: { type: 'stack', items: [
+              { type: 'tape', max: 20, rows: [
+                { label: '0.3', segs: [{ w: 1 }, { w: 1 }, { w: 1 }] },
+                { label: '0.8', segs: [{ w: 1 }, { w: 1 }, { w: 1 }, { w: 1 }, { w: 1 }, { w: 1 }, { w: 1 }, { w: 1 }] },
+                { label: '1.2', segs: [
+                  { w: 1 },
+                  { w: 1 },
+                  { w: 1 },
+                  { w: 1 },
+                  { w: 1 },
+                  { w: 1 },
+                  { w: 1 },
+                  { w: 1 },
+                  { w: 1 },
+                  { w: 1 },
+                  { w: 1, kind: 'b' },
+                  { w: 1, kind: 'b' },
+                ] },
+              ] },
+              { type: 'table', head: ['数', '0.1の　いくつぶん'], rows: [
+                ['0.3', '3こぶん'],
+                ['0.8', '8こぶん'],
+                ['1.2', '12こぶん'],
+              ] },
             ] },
             body: '小数は「0.1が　いくつぶん　あるか」で　考えると　わかりやすい。\n1.2 なら、1と　0.2　＝　0.1が　12こぶん。',
             point: '0.1の　いくつぶん　で　考える。',
@@ -861,7 +976,18 @@ const LEARN_DATA_G3 = [
           },
           {
             heading: 'たし算・ひき算は　小数点を　そろえる',
-            visual: { type: 'text', text: '  1.4\n+ 0.3\n=  1.7', mono: true },
+            visual: { type: 'stack', items: [
+              { type: 'kasa', rows: [
+                [
+                  { v: 'L', size: 64, fill: 10, label: '　' },
+                  { v: 'L', size: 64, fill: 4, label: '1.4L' },
+                  '＋',
+                  { v: 'L', size: 64, fill: 3, label: '0.3L' },
+                ],
+                ['＝', { v: 'L', size: 64, fill: 10, label: '　' }, { v: 'L', size: 64, fill: 7, label: '1.7L' }],
+              ] },
+              { type: 'text', text: '  1.4\n+ 0.3\n=  1.7', mono: true },
+            ] },
             body: 'ひっ算に　する　ときは、小数点を　たてに　そろえる。\nあとは　ふつうの　たし算・ひき算と　同じ。',
             point: '小数点を　そろえて　書くのが　いちばんの　コツ。',
           },
@@ -869,6 +995,7 @@ const LEARN_DATA_G3 = [
         quiz: [
           {
             q: '0.1が　7こぶんの　数は？',
+            visual: { type: 'tape', rows: [{ top: '1', d: 10, n: 7 }] },
             choices: ['0.7', '7.0', '0.07'],
             answer: 0,
             explain: '0.1 × 7 ＝ 0.7。',
@@ -878,9 +1005,18 @@ const LEARN_DATA_G3 = [
             choices: ['0.9', '1.2'],
             answer: 1,
             explain: '1.2 は　1より　大きい。0.9 は　1より　小さい。',
+            explainVisual: { type: 'numberline', min: 0, max: 2, step: 0.5, marks: [{ at: 0.9, label: '0.9' }, { at: 1.2, label: '1.2', kind: 'key' }] },
           },
           {
             q: '2.5 + 1.3 は？',
+            visual: { type: 'kasa', rows: [
+              [
+                { v: 'L', size: 48, fill: 10, label: '　' },
+                { v: 'L', size: 48, fill: 10, label: '　' },
+                { v: 'L', size: 48, fill: 5, label: '2.5L' },
+              ],
+              ['＋', { v: 'L', size: 48, fill: 10, label: '　' }, { v: 'L', size: 48, fill: 3, label: '1.3L' }],
+            ] },
             choices: ['3.8', '3.5', '38'],
             answer: 0,
             explain: '小数点を　そろえて　たす。2.5 + 1.3 = 3.8。',
@@ -904,29 +1040,41 @@ const LEARN_DATA_G3 = [
         steps: [
           {
             heading: '同じ　大きさに　分ける',
-            visual: { type: 'fraction', n: 1, d: 4, label: '4つに 分けた 1つぶん' },
+            visual: { type: 'stack', items: [
+              { type: 'pie', items: [{ n: 1, d: 4 }] },
+              { type: 'fraction', n: 1, d: 4, label: '4つに 分けた 1つぶん' },
+            ] },
             body: '1まいの　ピザを　同じ　大きさに　4つに　分けた　1つぶんを\n4分の1（1/4）と　いうよ。',
             point: '「同じ　大きさに」が　大じ。',
           },
           {
             heading: '分母と　分子',
-            visual: { type: 'table', head: ['よび名', 'ばしょ', 'いみ'], rows: [
-              ['分母（ぶんぼ）', '下', 'いくつに　分けたか'],
-              ['分子（ぶんし）', '上', 'そのうち　いくつぶんか'],
+            visual: { type: 'stack', items: [
+              { type: 'tape', rows: [{ label: '3/5', d: 5, n: 3 }] },
+              { type: 'table', head: ['よび名', 'ばしょ', 'いみ'], rows: [
+                ['分母（ぶんぼ）', '下', 'いくつに　分けたか'],
+                ['分子（ぶんし）', '上', 'そのうち　いくつぶんか'],
+              ] },
             ] },
             body: '下の　数が　分母、上の　数が　分子。\n3/5　なら「5つに　分けた　3つぶん」と　いう　いみ。',
             point: '下が　分母、上が　分子。',
           },
           {
             heading: '1に　なる　分数',
-            visual: { type: 'fraction', n: 4, d: 4, label: '＝ 1' },
+            visual: { type: 'stack', items: [
+              { type: 'pie', items: [{ n: 4, d: 4 }] },
+              { type: 'fraction', n: 4, d: 4, label: '＝ 1' },
+            ] },
             body: '分母と　分子が　同じ　ときは、ぜんぶ　そろった　ということ。\nつまり　1に　なる。',
             point: '分母＝分子　なら　1。',
           },
           {
             heading: '分母が　同じ　分数の　くらべかた',
-            visual: { type: 'numberline', min: 0, max: 1, step: 0.2,
-              marks: [{ at: 0.4, label: '2/5' }, { at: 0.8, label: '4/5', kind: 'key' }] },
+            visual: { type: 'stack', items: [
+              { type: 'tape', rows: [{ label: '2/5', d: 5, n: 2 }, { label: '4/5', d: 5, n: 4 }] },
+              { type: 'numberline', min: 0, max: 1, step: 0.2,
+                marks: [{ at: 0.4, label: '2/5' }, { at: 0.8, label: '4/5', kind: 'key' }] },
+            ] },
             body: '分母が　同じ　ときは、分子が　大きい　ほうが　大きい。\n2/5　と　4/5　なら　4/5　の　ほうが　大きいね。',
             point: '分母が　同じなら　分子くらべ。',
           },
@@ -934,6 +1082,7 @@ const LEARN_DATA_G3 = [
         quiz: [
           {
             q: '「5つに　分けた　2つぶん」を　あらわす　分数は？',
+            visual: { type: 'tape', rows: [{ d: 5, n: 2 }] },
             choices: ['2/5', '5/2'],
             answer: 0,
             explain: '下（分母）が　分けた　数、上（分子）が　いくつぶん。',
@@ -943,12 +1092,14 @@ const LEARN_DATA_G3 = [
             choices: ['3/4', '4/4', '4/3'],
             answer: 1,
             explain: '分母と　分子が　同じ　ときは　1。',
+            explainVisual: { type: 'pie', items: [{ n: 3, d: 4, label: '3/4' }, { n: 4, d: 4, label: '4/4 ＝ 1' }, { n: 4, d: 3, label: '4/3' }] },
           },
           {
             q: '大きいのは　どっち？',
             choices: ['3/7', '5/7'],
             answer: 1,
             explain: '分母が　同じなら　分子が　大きい　ほうが　大きい。',
+            explainVisual: { type: 'tape', rows: [{ label: '3/7', d: 7, n: 3 }, { label: '5/7', d: 7, n: 5 }] },
           },
         ],
       },
@@ -979,20 +1130,38 @@ const LEARN_DATA_G3 = [
           },
           {
             heading: 'たんいの　かんけい',
-            visual: { type: 'text', text: '1kg = 1000g\n1t = 1000kg' },
+            visual: { type: 'stack', items: [
+              { type: 'tape', rows: [
+                { top: '1kg ＝ 1000g', segs: [
+                  { w: 1, label: '100' },
+                  { w: 1, label: '100' },
+                  { w: 1, label: '100' },
+                  { w: 1, label: '100' },
+                  { w: 1, label: '100' },
+                  { w: 1, label: '100' },
+                  { w: 1, label: '100' },
+                  { w: 1, label: '100' },
+                  { w: 1, label: '100' },
+                  { w: 1, label: '100' },
+                ] },
+              ] },
+              { type: 'text', text: '1kg = 1000g\n1t = 1000kg' },
+            ] },
             body: 'どちらも　1000ばい。\nkgを　gに　なおす　ときは　1000を　かける、gを　kgに　するときは　1000で　わる。',
             point: '1000ばいで　つぎの　たんいに　なる。',
           },
           {
             heading: 'はかりの　目もりを　読む',
-            visual: { type: 'numberline', min: 0, max: 1000, step: 200,
-              marks: [{ at: 600, label: '600g', kind: 'key' }] },
+            visual: { type: 'scale', max: 1000, step: 200, minor: 100, at: 600, unit: 'g', label: '600g' },
             body: 'はかりは　1目もりが　何gかを　先に　たしかめる。\n大きい　目もりを　数えてから、小さい　目もりを　たすと　まちがえにくい。',
             point: 'まず　1目もりの　大きさを　見る。',
           },
           {
             heading: '重さの　計算',
-            visual: { type: 'text', text: '1kg 200g + 800g = 2kg' },
+            visual: { type: 'stack', items: [
+              { type: 'tape', rows: [{ top: '2000g ＝ 2kg', segs: [{ w: 1200, label: '1200g' }, { w: 800, label: '800g', kind: 'b' }] }] },
+              { type: 'text', text: '1kg 200g + 800g = 2kg' },
+            ] },
             body: 'たんいを　そろえてから　計算する。\n1200g + 800g = 2000g　＝　2kg　だね。',
             point: 'たんいを　そろえてから　たす・ひく。',
           },
@@ -1003,12 +1172,15 @@ const LEARN_DATA_G3 = [
             choices: ['100g', '1000g', '10000g'],
             answer: 1,
             explain: '1kg = 1000g。',
+            explainVisual: { type: 'scale', max: 1000, step: 200, minor: 100, at: 1000, unit: 'g', label: '1kg ＝ 1000g' },
           },
           {
             q: '2kg 500g は　何g？',
+            visual: { type: 'tape', rows: [{ segs: [{ w: 1000, label: '1kg' }, { w: 1000, label: '1kg' }, { w: 500, label: '500g', kind: 'b' }] }] },
             choices: ['250g', '2500g', '2050g'],
             answer: 1,
             explain: '2kg = 2000g。それに 500g を たして 2500g。',
+            explainVisual: { type: 'tape', rows: [{ segs: [{ w: 1000, label: '1000g' }, { w: 1000, label: '1000g' }, { w: 500, label: '500g', kind: 'b' }] }] },
           },
           {
             q: '自動車の　重さを　あらわすのに　ちょうど　よい　たんいは？',
@@ -1035,28 +1207,73 @@ const LEARN_DATA_G3 = [
         steps: [
           {
             heading: '円は　どんな　形？',
-            visual: { type: 'text', text: '⭕', sub: '中心から　同じ　きょりの　点の　あつまり' },
+            visual: { type: 'geo', w: 150, h: 140, items: [
+              ['c', 75, 70, 62, 'pale'],
+              ['l', 75, 70, 137, 70, 'dash'],
+              ['l', 75, 70, 106, 124, 'dash'],
+              ['l', 75, 70, 44, 124, 'dash'],
+              ['l', 75, 70, 13, 70, 'dash'],
+              ['l', 75, 70, 44, 16, 'dash'],
+              ['l', 75, 70, 106, 16, 'dash'],
+              ['c', 75, 70, 3, 'dark'],
+              ['t', 75, 53, '中心', 'hot halo'],
+            ] },
             body: '1つの　点から　同じ　きょりに　ある　点を　ぜんぶ　つないだ　形が　円。\nまん中の　点を「中心」と　いうよ。',
             point: '中心から　どこまでも　同じ　きょり。',
           },
           {
             heading: '半径と　直径',
-            visual: { type: 'table', head: ['よび名', 'いみ'], rows: [
-              ['半径（はんけい）', '中心から　円の　線まで'],
-              ['直径（ちょっけい）', '中心を　通って　はしから　はしまで'],
+            visual: { type: 'stack', items: [
+              { type: 'geo', w: 260, h: 140, items: [
+                ['c', 66, 66, 56, 'pale'],
+                ['l', 66, 66, 122, 66, 'hot'],
+                ['c', 66, 66, 3, 'dark'],
+                ['t', 94, 54, '半径', 'small'],
+                ['c', 192, 66, 56, 'pale'],
+                ['l', 136, 66, 248, 66, 'hot'],
+                ['c', 192, 66, 3, 'dark'],
+                ['t', 192, 52, '直径', 'small'],
+                ['t', 192, 134, '半径の　2ばい', 'small'],
+                ['t', 66, 134, '中心から　線まで', 'small'],
+              ] },
+              { type: 'table', head: ['よび名', 'いみ'], rows: [
+                ['半径（はんけい）', '中心から　円の　線まで'],
+                ['直径（ちょっけい）', '中心を　通って　はしから　はしまで'],
+              ] },
             ] },
             body: '直径は　半径の　2ばい。\n半径が　3cmなら　直径は　6cm　だね。',
             point: '直径　＝　半径　×　2。',
           },
           {
             heading: 'コンパスで　かく',
-            visual: { type: 'text', text: '針を　中心に　さす　→　半径だけ　ひらく　→　まわす' },
+            visual: { type: 'stack', items: [
+              { type: 'geo', w: 196, h: 150, items: [
+                ['c', 80, 86, 56, 'pale'],
+                ['l', 84, 14, 80, 86, 'bold'],
+                ['l', 84, 14, 136, 86, 'bold'],
+                ['c', 84, 14, 5, 'dark'],
+                ['c', 80, 86, 3, 'dark'],
+                ['l', 80, 86, 136, 86, 'dash'],
+                ['t', 108, 100, '半径', 'small'],
+                ['t', 62, 98, '針', 'small'],
+                ['t', 168, 80, 'えんぴつ', 'small'],
+              ] },
+              { type: 'text', text: '針を　中心に　さす　→　半径だけ　ひらく　→　まわす' },
+            ] },
             body: 'コンパスは　針を　中心に　さして、えんぴつを　半径ぶん　ひらいて　まわす。\n半径を　かえると　大きさの　ちがう　円が　かけるよ。',
             point: 'コンパスの　ひらきが　半径。',
           },
           {
             heading: '球（きゅう）',
-            visual: { type: 'text', text: '⚽', sub: 'どこから　見ても　円' },
+            visual: { type: 'geo', w: 300, h: 130, items: [
+              ['c', 66, 56, 48, 'a'],
+              ['d', 'M18 56A48 14.399999999999999 0 0 0 114 56', 'none'],
+              ['t', 66, 120, '球', 'small'],
+              ['t', 150, 56, '→', 'big'],
+              ['c', 228, 56, 48, 'b'],
+              ['c', 228, 56, 3, 'dark'],
+              ['t', 228, 120, 'まん中の　切り口', 'small'],
+            ] },
             body: 'ボールの　ような　形を　球と　いう。\nどこで　切っても　切り口は　円に　なり、まん中で　切った　ときが　いちばん　大きい　円。',
             point: '球は　どこから　見ても　円に　見える。',
           },
@@ -1064,18 +1281,21 @@ const LEARN_DATA_G3 = [
         quiz: [
           {
             q: '半径が　4cmの　円の　直径は？',
+            visual: { type: 'geo', w: 150, h: 140, items: [['c', 75, 70, 60, 'pale'], ['l', 75, 70, 135, 70, 'hot'], ['c', 75, 70, 3, 'dark'], ['t', 105, 56, '4cm']] },
             choices: ['2cm', '8cm', '16cm'],
             answer: 1,
             explain: '直径は　半径の　2ばい。4 × 2 = 8cm。',
           },
           {
             q: '直径が　10cmの　円の　半径は？',
+            visual: { type: 'geo', w: 150, h: 140, items: [['c', 75, 70, 60, 'pale'], ['l', 15, 70, 135, 70, 'hot'], ['c', 75, 70, 3, 'dark'], ['t', 75, 54, '10cm']] },
             choices: ['5cm', '20cm'],
             answer: 0,
             explain: '半径は　直径の　半分。10 ÷ 2 = 5cm。',
           },
           {
             q: '球を　まん中で　切った　ときの　切り口は？',
+            visual: { type: 'geo', w: 130, h: 120, items: [['c', 65, 58, 50, 'a'], ['d', 'M15 58A50 15 0 0 0 115 58', 'none'], ['l', 2, 58, 128, 58, 'hot dash']] },
             choices: ['いちばん　小さい　円', 'いちばん　大きい　円', '四角'],
             answer: 1,
             explain: 'まん中（中心を　通る）で　切った　ときが　いちばん　大きい　円に　なる。',
@@ -1099,29 +1319,48 @@ const LEARN_DATA_G3 = [
         steps: [
           {
             heading: 'わからない　数を　□に　する',
-            visual: { type: 'text', text: '□ + 5 = 12' },
+            visual: { type: 'stack', items: [
+              { type: 'tape', rows: [{ top: '12', segs: [{ w: 7, label: '□', kind: 'x' }, { w: 5, label: '5' }] }] },
+              { type: 'text', text: '□ + 5 = 12' },
+            ] },
             body: 'わからない　数が　あっても、□と　して　式に　書ける。\nあとから　□に　入る　数を　もとめれば　よい。',
             point: 'まず　ばめんを　式に　する。',
           },
           {
             heading: 'たし算の　□は　ひき算で',
-            visual: { type: 'text', text: '□ = 12 − 5 = 7' },
+            visual: { type: 'stack', items: [
+              { type: 'tape', rows: [{ top: '12', segs: [{ w: 7, label: '7', kind: 'b' }, { w: 5, label: '5' }] }] },
+              { type: 'text', text: '□ = 12 − 5 = 7' },
+            ] },
             body: '「□ + 5 = 12」なら、12から　5を　ひけば　□が　わかる。\nたし算の　ぎゃくは　ひき算だね。',
             point: '＋の　□　→　ひき算で　もとめる。',
           },
           {
             heading: 'かけ算の　□は　わり算で',
-            visual: { type: 'table', head: ['式', '□の　もとめかた'], rows: [
-              ['□ × 4 = 20', '20 ÷ 4 = 5'],
-              ['6 × □ = 42', '42 ÷ 6 = 7'],
-              ['□ ÷ 3 = 8', '8 × 3 = 24'],
+            visual: { type: 'stack', items: [
+              { type: 'tape', rows: [
+                { top: '20', segs: [
+                  { w: 1, label: '□', kind: 'x' },
+                  { w: 1, label: '□', kind: 'x' },
+                  { w: 1, label: '□', kind: 'x' },
+                  { w: 1, label: '□', kind: 'x' },
+                ] },
+              ] },
+              { type: 'table', head: ['式', '□の　もとめかた'], rows: [
+                ['□ × 4 = 20', '20 ÷ 4 = 5'],
+                ['6 × □ = 42', '42 ÷ 6 = 7'],
+                ['□ ÷ 3 = 8', '8 × 3 = 24'],
+              ] },
             ] },
             body: 'かけ算の　ぎゃくは　わり算、わり算の　ぎゃくは　かけ算。\n「もとに　もどす」　と　おぼえよう。',
             point: 'ぎゃくの　計算で　□が　出る。',
           },
           {
             heading: 'たしかめる',
-            visual: { type: 'text', text: '7 + 5 = 12　⭕' },
+            visual: { type: 'stack', items: [
+              { type: 'tape', rows: [{ top: '12', segs: [{ w: 7, label: '7', kind: 'b' }, { w: 5, label: '5' }] }] },
+              { type: 'text', text: '7 + 5 = 12　⭕' },
+            ] },
             body: 'もとめた　数を　□に　入れて　計算し、合って　いれば　せいかい。\nかならず　たしかめよう。',
             point: '□に　入れて　たしかめる　まで　が　1セット。',
           },
@@ -1129,18 +1368,32 @@ const LEARN_DATA_G3 = [
         quiz: [
           {
             q: '□ + 8 = 15 の　□は？',
+            visual: { type: 'tape', rows: [{ top: '15', segs: [{ w: 7, label: '□', kind: 'x' }, { w: 8, label: '8' }] }] },
             choices: ['7', '23', '8'],
             answer: 0,
             explain: '15 − 8 = 7。',
           },
           {
             q: '□ × 6 = 42 の　□は？',
+            visual: { type: 'tape', rows: [
+              { top: '42', segs: [
+                { w: 1, label: '□', kind: 'x' },
+                { w: 1, label: '□', kind: 'x' },
+                { w: 1, label: '□', kind: 'x' },
+                { w: 1, label: '□', kind: 'x' },
+                { w: 1, label: '□', kind: 'x' },
+                { w: 1, label: '□', kind: 'x' },
+              ] },
+            ] },
             choices: ['6', '7', '8'],
             answer: 1,
             explain: '42 ÷ 6 = 7。',
           },
           {
             q: '□ ÷ 4 = 9 の　□は？',
+            visual: { type: 'tape', rows: [
+              { top: '□', segs: [{ w: 1, label: '9' }, { w: 1, label: '9' }, { w: 1, label: '9' }, { w: 1, label: '9' }] },
+            ] },
             choices: ['36', '13', '2'],
             answer: 0,
             explain: 'わり算の　ぎゃくは　かけ算。9 × 4 = 36。',
@@ -1175,24 +1428,26 @@ const LEARN_DATA_G3 = [
           },
           {
             heading: 'ぼうグラフに　する',
-            visual: { type: 'text', text: 'りんご ████████\nみかん █████\nぶどう ███', mono: true },
+            visual: { type: 'chart', kind: 'bar', labels: ['りんご', 'みかん', 'ぶどう'], values: [8, 5, 3], max: 10, step: 2, unit: '人' },
             body: 'ぼうの　長さで　数の　大きさを　あらわすのが　ぼうグラフ。\nどれが　多いか　ひとめで　わかる。',
             point: '多い・少ないを　くらべるなら　ぼうグラフ。',
           },
           {
             heading: '1目もりの　大きさを　たしかめる',
-            visual: { type: 'numberline', min: 0, max: 50, step: 10,
-              marks: [{ at: 30, label: '30', kind: 'key' }] },
+            visual: { type: 'chart', kind: 'bar', labels: ['1ぱん', '2はん', '3ぱん'], values: [20, 30, 45], mark: 1, max: 50, step: 10, unit: 'こ', label: '1目もりは　10こ。2はんは　30こ' },
             body: 'グラフを　読む　ときは、まず　1目もりが　いくつかを　見る。\n1目もりが　2や　5の　ことも　あるので　気を　つけよう。',
             point: 'さいしょに　1目もりの　大きさを　見る。',
           },
           {
             heading: 'グラフを　かく　じゅんばん',
-            visual: { type: 'table', head: ['じゅん', 'すること'], rows: [
-              ['①', '表題（なんの　グラフか）を　書く'],
-              ['②', 'たんいと　目もりを　きめる'],
-              ['③', 'ぼうを　かく'],
-              ['④', '多い　じゅんに　ならべると　見やすい'],
+            visual: { type: 'stack', items: [
+              { type: 'chart', kind: 'bar', labels: ['りんご', 'みかん', 'ぶどう'], values: [8, 5, 3], max: 10, step: 2, unit: '人', label: 'すきな　くだもの' },
+              { type: 'table', head: ['じゅん', 'すること'], rows: [
+                ['①', '表題（なんの　グラフか）を　書く'],
+                ['②', 'たんいと　目もりを　きめる'],
+                ['③', 'ぼうを　かく'],
+                ['④', '多い　じゅんに　ならべると　見やすい'],
+              ] },
             ] },
             body: 'グラフには　かならず　表題と　たんいを　書く。\nこれが　ないと　なんの　数か　わからなく　なるよ。',
             point: '表題と　たんいは　わすれずに。',
@@ -1204,9 +1459,11 @@ const LEARN_DATA_G3 = [
             choices: ['ぼうグラフ', '文しょう', '絵'],
             answer: 0,
             explain: 'ぼうの　長さで　大きさを　くらべられる。',
+            explainVisual: { type: 'chart', kind: 'bar', labels: ['りんご', 'みかん', 'ぶどう'], values: [8, 5, 3], max: 10, step: 2, unit: '人' },
           },
           {
             q: 'グラフを　読む　とき、さいしょに　たしかめる　ことは？',
+            visual: { type: 'chart', kind: 'bar', labels: ['りんご', 'みかん', 'ぶどう'], values: [80, 50, 30], max: 100, step: 20, unit: 'こ' },
             choices: ['色', '1目もりの　大きさ', 'ぼうの　はば'],
             answer: 1,
             explain: '1目もりが　いくつかで　読みとる　数が　かわる。',
@@ -1230,31 +1487,46 @@ const LEARN_DATA_G3 = [
         steps: [
           {
             heading: '1分　＝　60秒',
-            visual: { type: 'text', text: '1分 = 60秒\n1時間 = 60分' },
+            visual: { type: 'stack', items: [
+              { type: 'clock', items: [{ s: 60, label: '秒しんが　1しゅう ＝ 60秒' }] },
+              { type: 'text', text: '1分 = 60秒\n1時間 = 60分' },
+            ] },
             body: '分より　みじかい　時間を　あらわす　たんいが「秒」。\n時計の　いちばん　細い　はりが　秒しんだよ。',
             point: '60で　つぎの　たんいに　なる。',
           },
           {
             heading: '時間の　たし算',
-            visual: { type: 'table', head: ['しき', 'こたえ'], rows: [
-              ['40秒 + 30秒', '70秒 ＝ 1分10秒'],
-              ['45分 + 30分', '75分 ＝ 1時間15分'],
+            visual: { type: 'stack', items: [
+              { type: 'tape', rows: [
+                { label: 'たす', segs: [{ w: 40, label: '40秒' }, { w: 30, label: '30秒', kind: 'b' }] },
+                { label: 'なおす', segs: [{ w: 60, label: '1分（60秒）', kind: 'g' }, { w: 10, label: '10秒', kind: 'b' }] },
+              ] },
+              { type: 'table', head: ['しき', 'こたえ'], rows: [
+                ['40秒 + 30秒', '70秒 ＝ 1分10秒'],
+                ['45分 + 30分', '75分 ＝ 1時間15分'],
+              ] },
             ] },
             body: '60を　こえたら　つぎの　たんいに　くり上げる。\nふだんの　計算と　ちがって　10ではなく　60で　くり上がるよ。',
             point: '時間の　くり上がりは　60。',
           },
           {
             heading: 'かかった　時間を　もとめる',
-            visual: { type: 'numberline', min: 0, max: 60, step: 15,
-              marks: [{ at: 15, label: '出発' }, { at: 50, label: 'とうちゃく', kind: 'key' }] },
+            visual: { type: 'stack', items: [
+              { type: 'clock', items: [{ h: 9, m: 15, label: '9時15分' }, '→', { h: 9, m: 50, from: 15, label: '9時50分' }] },
+              { type: 'numberline', min: 0, max: 60, step: 15,
+                marks: [{ at: 15, label: '出発' }, { at: 50, label: 'とうちゃく', kind: 'key' }] },
+            ] },
             body: '9時15分に　出て　9時50分に　ついた　なら、かかった　時間は　35分。\n数直線に　かくと　わかりやすい。',
             point: 'とうちゃく　−　出発　＝　かかった　時間。',
           },
           {
             heading: '時こくと　時間の　ちがい',
-            visual: { type: 'table', head: ['ことば', 'いみ'], rows: [
-              ['時こく', 'その　しゅんかん（9時15分）'],
-              ['時間', 'どれだけ　つづいたか（35分間）'],
+            visual: { type: 'stack', items: [
+              { type: 'clock', items: [{ h: 9, m: 15, label: '時こく' }, { h: 9, m: 50, from: 15, label: '時間（あいだ）' }] },
+              { type: 'table', head: ['ことば', 'いみ'], rows: [
+                ['時こく', 'その　しゅんかん（9時15分）'],
+                ['時間', 'どれだけ　つづいたか（35分間）'],
+              ] },
             ] },
             body: '「時こく」は　時計が　さして　いる　その　とき。\n「時間」は　その　あいだの　長さ。ことばを　使いわけよう。',
             point: '時こく＝点、時間＝長さ。',
@@ -1266,18 +1538,23 @@ const LEARN_DATA_G3 = [
             choices: ['30秒', '60秒', '100秒'],
             answer: 1,
             explain: '1分 = 60秒。',
+            explainVisual: { type: 'clock', items: [{ s: 60, label: '1しゅうで　60秒' }] },
           },
           {
             q: '90秒は　何分何秒？',
+            visual: { type: 'tape', rows: [{ segs: [{ w: 90, label: '90秒' }] }] },
             choices: ['1分30秒', '9分', '1分9秒'],
             answer: 0,
             explain: '60秒で　1分。のこり　30秒。',
+            explainVisual: { type: 'tape', rows: [{ segs: [{ w: 60, label: '1分（60秒）', kind: 'g' }, { w: 30, label: '30秒', kind: 'b' }] }] },
           },
           {
             q: '3時20分から　3時55分までは　何分間？',
+            visual: { type: 'clock', items: [{ h: 3, m: 20, label: '3時20分' }, '→', { h: 3, m: 55, label: '3時55分' }] },
             choices: ['25分間', '35分間', '45分間'],
             answer: 1,
             explain: '55 − 20 = 35。35分間。',
+            explainVisual: { type: 'clock', items: [{ h: 3, m: 55, from: 20, label: 'オレンジの　ところが　35分間' }] },
           },
         ],
       },

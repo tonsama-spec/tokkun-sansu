@@ -2908,6 +2908,70 @@ body.battle-active #app {
 @keyframes lv-kasa-pour { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .lv-kasa-water.pour { animation: none; } }
 
+/* ---------- 図の 部品（js/lesson-figures.js） ----------
+   a=青 / b=オレンジ / g=みどり / dim=グレー / x=なし（点線） */
+.lv-stack-item + .lv-stack-item { margin-top: 12px; }
+.fg { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.fg-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; max-width: 100%; }
+.fg-item { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.fg-svg { display: block; max-width: 100%; height: auto; }
+.fg-op { font-size: 1.3rem; font-weight: bold; }
+.fg-label { font-size: 0.9rem; font-weight: bold; color: #0277bd; line-height: 1.4; }
+.fg-s { stroke: #546e7a; stroke-width: 1.5; stroke-linejoin: round; fill: none; }
+.fg-s.a { fill: #81d4fa; }
+.fg-s.b { fill: #ffb74d; }
+.fg-s.g { fill: #c5e1a5; }
+.fg-s.dim { fill: #cfd8dc; }
+.fg-s.pale { fill: #e1f5fe; }
+.fg-s.top { fill: #b3e5fc; }
+.fg-s.side { fill: #4fc3f7; }
+.fg-s.face { fill: #fff; }
+.fg-s.ruler { fill: #fff3cd; }
+.fg-s.dark { fill: #37474f; }
+.fg-s.x { fill: none; stroke: #b0bec5; stroke-dasharray: 3 2; }
+.fg-l { stroke: #546e7a; stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.fg-l.thin { stroke-width: 0.8; }
+.fg-l.grid { stroke: #dfe5e8; stroke-width: 1; }
+.fg-l.bold { stroke: #37474f; stroke-width: 3; }
+.fg-l.hot, .fg-l.cross { stroke: #e53935; stroke-width: 2.5; }
+.fg-l.dash { stroke-dasharray: 5 4; }
+.fg-l.hand { stroke: #37474f; stroke-width: 5; }
+.fg-l.hand.m { stroke-width: 3; }
+.fg-t { font-size: 14px; font-weight: bold; fill: #37474f; text-anchor: middle; dominant-baseline: central; }
+.fg-t.small { font-size: 12px; }
+.fg-t.big { font-size: 18px; }
+.fg-t.start { text-anchor: start; }
+.fg-t.end { text-anchor: end; }
+.fg-t.hot { fill: #d84315; }
+.fg-t.pale { fill: #78909c; }
+.fg-t.halo { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.fg-right { fill: none; stroke: #e53935; stroke-width: 2; }
+.fg-plot { fill: none; stroke: #0288d1; stroke-width: 3; stroke-linejoin: round; }
+.fg-wave { fill: none; stroke: #e53935; stroke-width: 2; }
+/* テープ図 */
+.fg-tape { align-items: stretch; width: 100%; max-width: 340px; margin: 0 auto; }
+.fg-tape-row { display: flex; align-items: flex-end; gap: 8px; }
+.fg-tape-name { flex: none; width: var(--name); font-size: 0.8rem; font-weight: bold; line-height: 34px; text-align: right; white-space: nowrap; }
+.fg-tape-body { flex: 1; min-width: 0; }
+.fg-tape-body > span { display: block; }
+.fg-tape-top {
+  display: block; text-align: center; font-size: 0.85rem; font-weight: bold; line-height: 1.5; margin-bottom: 3px;
+  border-bottom: 2px solid #78909c; color: #37474f; white-space: nowrap;
+}
+.fg-tape-bar { display: flex; height: 34px; }
+.fg-seg {
+  min-width: 0; border: 1.5px solid #546e7a; margin-left: -1.5px; font-size: 0.85rem; font-weight: bold;
+  display: flex; align-items: center; justify-content: center; white-space: nowrap;
+}
+.fg-seg:first-child { margin-left: 0; }
+.fg-seg.a { background: #81d4fa; }
+.fg-seg.b { background: #ffcc80; }
+.fg-seg.g { background: #c5e1a5; }
+.fg-seg.dim { background: #cfd8dc; }
+.fg-seg.x { background: #fff; border-style: dashed; }
+.fg-tape-under { display: flex; font-size: 0.75rem; font-weight: bold; color: #607d8b; text-align: center; }
+.fg-tape-under > span { min-width: 0; white-space: nowrap; }
+
 /* 水を 入れて みる。文字の らんは 高さを 固定して、ボタンも ますも 動かない ように する */
 .lv-pour { max-width: 340px; margin: 0 auto; }
 .lv-pour-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -2967,6 +3031,9 @@ body.battle-active #app {
   margin: 0 0 10px;
   line-height: 1.6;
 }
+.lesson-quiz { position: relative; }
+.lesson-quiz-top { display: flow-root; }
+.lesson-quiz-measure { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; }
 .lesson-quiz-visual { text-align: center; margin-bottom: 12px; }
 .lesson-quiz-choices { display: flex; flex-direction: column; gap: 8px; }
 .lesson-quiz-choice {
@@ -2995,7 +3062,7 @@ body.battle-active #app {
 .lesson-quiz-explain {
   font-size: 0.88rem;
   line-height: 1.7;
-  margin: 0 0 10px;
+  margin: 14px 0 10px;
   padding: 10px 12px;
   border-radius: 12px;
   background: #f5f5f5;

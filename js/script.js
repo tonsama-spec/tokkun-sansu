@@ -4013,8 +4013,14 @@
       case 'blocks':     return lessonBlocksHTML(v);
       case 'kasa':       return lessonKasaHTML(v);
       case 'pour':       return lessonPourHTML(v);
+      // いくつかの 図を たてに ならべる（図 ＋ 式 など）
+      case 'stack':      return (v.items || []).map(it => `<div class="lv-stack-item">${lessonVisualHTML(it)}</div>`).join('');
       case 'html':       return v.html || '';
-      default:           return '';
+      default: {
+        // のこりは 図の 部品（js/lesson-figures.js）
+        const figure = typeof LESSON_FIGURES === 'undefined' ? null : LESSON_FIGURES[v.type];
+        return figure ? figure(v) : '';
+      }
     }
   }
 
@@ -4404,6 +4410,27 @@
   }
 
   // たしかめ（1問ずつ。こたえると 正かいと わけが 出る）
+  // もんだい文と 図（えらぶ ボタンより 上の ぶぶん）
+  function lessonQuizTopHTML(q) {
+    return `<p class="lesson-quiz-q">${lessonText(q.q)}</p>
+      ${q.visual ? `<div class="lesson-quiz-visual">${lessonVisualHTML(q.visual)}</div>` : ''}`;
+  }
+
+  // 図の 高さや えらぶ 数は 問題ごとに ちがう。その たびに ボタンが 上下しないように、
+  // この トピックで いちばん 高い 問題に 合わせて 場所を とって おく
+  function reserveLessonQuizSpace(quiz) {
+    const box = document.createElement('div');
+    box.className = 'lesson-quiz-measure';
+    box.innerHTML = quiz.map(q => `<div class="lesson-quiz-top">${lessonQuizTopHTML(q)}</div>
+      <div class="lesson-quiz-choices">${q.choices.map(c => `<button class="lesson-quiz-choice">${lessonEsc(c)}</button>`).join('')}</div>`).join('');
+    el.lessonQuiz.appendChild(box);
+    ['.lesson-quiz-top', '.lesson-quiz-choices'].forEach(sel => {
+      const tallest = Math.max(...[...box.querySelectorAll(sel)].map(n => n.offsetHeight));
+      el.lessonQuiz.querySelector(sel).style.minHeight = `${tallest}px`;
+    });
+    box.remove();
+  }
+
   function renderLessonQuiz() {
     const topic = currentLessonTopic();
     const quiz = (topic && topic.quiz) || [];
@@ -4439,17 +4466,19 @@
       feedback = picked === q.answer
         ? '<p class="lesson-quiz-judge ok">⭕ せいかい！</p>'
         : `<p class="lesson-quiz-judge ng">❌ こたえは「${lessonEsc(q.choices[q.answer])}」</p>`;
-      if (q.explain) feedback += `<p class="lesson-quiz-explain">${lessonText(q.explain)}</p>`;
+      // せつめいや 図は 問題ごとに 高さが ちがうので、「つぎ」ボタンは その上に 置く
       const last = lessonQuizIndex + 1 >= quiz.length;
       feedback += `<button class="lesson-quiz-next" data-lesson-quiz-next="1">${last ? 'おわる ▶' : 'つぎの もんだい ▶'}</button>`;
+      if (q.explain) feedback += `<p class="lesson-quiz-explain">${lessonText(q.explain)}</p>`;
+      if (q.explainVisual) feedback += `<div class="lesson-quiz-visual">${lessonVisualHTML(q.explainVisual)}</div>`;
     }
 
     el.lessonQuiz.innerHTML = `
       <div class="lesson-quiz-head">たしかめ　${lessonQuizIndex + 1} / ${quiz.length}</div>
-      <p class="lesson-quiz-q">${lessonText(q.q)}</p>
-      ${q.visual ? `<div class="lesson-quiz-visual">${lessonVisualHTML(q.visual)}</div>` : ''}
+      <div class="lesson-quiz-top">${lessonQuizTopHTML(q)}</div>
       <div class="lesson-quiz-choices">${choices}</div>
       <div class="lesson-quiz-feedback">${feedback}</div>`;
+    reserveLessonQuizSpace(quiz);
   }
 
   function openLessonScreen(key) {
