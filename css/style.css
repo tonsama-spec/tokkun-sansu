@@ -242,7 +242,7 @@ body.game-active #app {
   line-height: 1.6;
 }
 /* せんたくしが 文に なるので、2れつではなく 1れつで 左ぞろえにする */
-.choices-grid.dokkai { grid-template-columns: 1fr; gap: 10px; }
+.choices-grid.dokkai { grid-template-columns: 1fr; gap: 18px; }
 .choices-grid.dokkai .choice-btn {
   font-size: clamp(0.95rem, 4vw, 1.15rem);
   font-weight: normal;
@@ -250,6 +250,58 @@ body.game-active #app {
   line-height: 1.5;
   padding: 12px 14px;
   border-radius: 14px;
+}
+
+/* ---------- ヒントの チェックと ボタン ---------- */
+.hint-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  align-self: center;
+  min-height: 40px;
+  padding: 0 14px;
+  margin-bottom: 14px;
+  font-size: 0.95rem;
+  font-weight: bold;
+  color: #ad1457;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hint-toggle.hidden { display: none; }
+.hint-toggle input { width: 24px; height: 24px; margin: 0; accent-color: #ec407a; }
+/* ヒントの 文は あとから 出るので、3行ぶんの 高さを さきに とって おく
+   （下の せんたくしボタンの いちを うごかさないため） */
+.hint-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 64px;
+  flex-shrink: 0;
+  margin-bottom: 14px;
+}
+.hint-row.hidden { display: none; }
+.hint-btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 14px;
+  background: #ffca28;
+  color: #5d4037;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: bold;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.12);
+  cursor: pointer;
+}
+.hint-btn:disabled { opacity: 0.5; cursor: default; }
+.hint-msg { flex: 1; min-width: 0; margin: 0; font-size: 0.85rem; line-height: 1.45; color: #757575; }
+.hint-msg.show { font-weight: bold; color: #bf360c; }
+.hint-mark.show {
+  background: linear-gradient(transparent 45%, #ffe082 45%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 /* ---------- サクランボ式のヒント（くり上がり・くり下がり） ----------
@@ -446,14 +498,15 @@ body.game-active #app {
 .clock-face-wrap.hidden { display: none; }
 .clock-face-wrap svg { width: 170px; height: 170px; }
 /* 2年生の「なんじなんぷん」は分の目もりを1つずつ数えるので、文字ばんを大きく出す */
-.clock-face-wrap.detailed svg { width: min(230px, 72vw); height: min(230px, 72vw); }
+/* たてが みじかい スマホでは、ボタンまで 1画面に おさまるように すこし 小さくする */
+.clock-face-wrap.detailed svg { width: min(230px, 72vw, 30vh); height: min(230px, 72vw, 30vh); }
 
 .choice-btn.small-text { font-size: 1.3rem; }
 
 .choices-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
+  gap: 24px; /* となりの こたえを おしまちがえない よう、ひろめに あける */
 }
 .choices-grid.hidden { display: none; }
 
@@ -577,7 +630,7 @@ body.game-active #app {
 .coin-btn[data-value="100"] { background: radial-gradient(circle at 35% 30%, #fdfdfd, #d9d9d9 70%, #adadad); color: #444; }
 .coin-btn[data-value="500"] { background: radial-gradient(circle at 35% 30%, #fff3d6, #d9b668 70%, #a9842f); color: #5a4300; }
 
-.coin-actions { display: flex; gap: 12px; margin-bottom: 10px; }
+.coin-actions { display: flex; gap: 24px; margin-bottom: 10px; }
 .coin-reset-btn, .coin-confirm-btn {
   flex: 1;
   border: none;
@@ -1948,7 +2001,7 @@ body.battle-active #app {
   #game-screen #problem { margin-top: 4px; }
   #game-screen .clock-face-wrap { margin: 4px 0 10px; }
   #game-screen .clock-face-wrap:not(.detailed) svg { width: 140px; height: 140px; }
-  #game-screen .choices-grid { gap: 10px; }
+  #game-screen .choices-grid { gap: 18px; }
   #game-screen .choices-grid:not(.dokkai) .choice-btn { padding: 12px 0; }
 }
 
@@ -3035,7 +3088,7 @@ body.battle-active #app {
 .lesson-quiz-top { display: flow-root; }
 .lesson-quiz-measure { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; }
 .lesson-quiz-visual { text-align: center; margin-bottom: 12px; }
-.lesson-quiz-choices { display: flex; flex-direction: column; gap: 8px; }
+.lesson-quiz-choices { display: flex; flex-direction: column; gap: 16px; }
 .lesson-quiz-choice {
   font-family: inherit;
   font-size: 1rem;

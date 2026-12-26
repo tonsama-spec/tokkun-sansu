@@ -837,16 +837,23 @@
   const WORD_ITEMS_FOOD = ['りんご', 'あめ', 'クッキー'];
   const WORD_ITEMS_OBJECT = ['えんぴつ', 'おりがみ', 'シール'];
   const WORD_ITEMS_ANY = [...WORD_ITEMS_FOOD, ...WORD_ITEMS_OBJECT];
+  // [ ] で かこんだ ところは、ヒントを おした ときに マーカーを 引く ところ（画面には [ ] は 出ない）
   const WORD_TEMPLATES = {
     '+': [
-      { items: WORD_ITEMS_ANY, text: '{name}くんは　{item}を　{a}こ　もっていました。あとから　{b}こ　もらいました。ぜんぶで　なんこに　なったでしょう？' },
-      { items: WORD_ITEMS_ANY, text: '{name}さんは　{item}を　{a}こ　もっていました。{b}こ　ふえました。あわせて　なんこでしょう？' },
-      { items: WORD_ITEMS_ANY, text: 'はこの中に　{item}が　{a}こ　ありました。{b}こ　たしました。ぜんぶで　なんこでしょう？' },
+      { items: WORD_ITEMS_ANY, text: '{name}くんは　{item}を　[{a}こ]　もっていました。あとから　[{b}こ　もらいました]。[ぜんぶで]　なんこに　なったでしょう？',
+        hint: '「もらいました」で　ふえるよ。ふえるのは　なにざん　かな？' },
+      { items: WORD_ITEMS_ANY, text: '{name}さんは　{item}を　[{a}こ]　もっていました。[{b}こ　ふえました]。[あわせて]　なんこでしょう？',
+        hint: '「ふえました」と「あわせて」は　なにざん　かな？' },
+      { items: WORD_ITEMS_ANY, text: 'はこの中に　{item}が　[{a}こ]　ありました。[{b}こ　たしました]。[ぜんぶで]　なんこでしょう？',
+        hint: '「たしました」と「ぜんぶで」は　なにざん　かな？' },
     ],
     '-': [
-      { items: WORD_ITEMS_FOOD, text: '{name}くんは　{item}を　{a}こ　もっていました。{b}こ　たべました。のこりは　なんこでしょう？' },
-      { items: WORD_ITEMS_ANY, text: '{name}さんは　{item}を　{a}こ　もっていました。ともだちに　{b}こ　あげました。のこりは　なんこでしょう？' },
-      { items: WORD_ITEMS_OBJECT, text: 'はこの中に　{item}が　{a}こ　ありました。{b}こ　つかいました。のこりは　なんこでしょう？' },
+      { items: WORD_ITEMS_FOOD, text: '{name}くんは　{item}を　[{a}こ]　もっていました。[{b}こ　たべました]。[のこりは]　なんこでしょう？',
+        hint: '「たべました」で　へるよ。へるのは　なにざん　かな？' },
+      { items: WORD_ITEMS_ANY, text: '{name}さんは　{item}を　[{a}こ]　もっていました。ともだちに　[{b}こ　あげました]。[のこりは]　なんこでしょう？',
+        hint: '「あげました」で　へるよ。へるのは　なにざん　かな？' },
+      { items: WORD_ITEMS_OBJECT, text: 'はこの中に　{item}が　[{a}こ]　ありました。[{b}こ　つかいました]。[のこりは]　なんこでしょう？',
+        hint: '「つかいました」で　へるよ。へるのは　なにざん　かな？' },
     ],
   };
 
@@ -855,7 +862,8 @@
     const template = templates[randInt(0, templates.length - 1)];
     const name = WORD_NAMES[randInt(0, WORD_NAMES.length - 1)];
     const item = template.items[randInt(0, template.items.length - 1)];
-    return template.text.replace('{name}', name).replace('{item}', item).replace('{a}', a).replace('{b}', b);
+    const text = template.text.replace('{name}', name).replace('{item}', item).replace('{a}', a).replace('{b}', b);
+    return { html: text.replace(/\[(.+?)\]/g, '<span class="hint-mark">$1</span>'), hint: template.hint };
   }
 
   // ---------- とけい ----------
@@ -1251,11 +1259,74 @@
       ['.sakuranbo', SAKURANBO_DELAY_MS],
       ['.sakuranbo-step2', SAKURANBO_STEP2_DELAY_MS],
       ['.kanji-hint', KANJI_HINT_DELAY_MS],
-    ].forEach(([selector, delay]) => {
+    ].forEach(([selector, wait]) => {
       const hints = Array.from(el.problem.querySelectorAll(selector));
       if (hints.length === 0) return;
+      if (selector !== '.kanji-hint' && !sakuranboHintOn()) return;
+      // 問題の とちゅうで チェックを 入れた ときは、もう たった 時間の ぶんだけ 早く 出す
+      const delay = Math.max(0, wait - (Date.now() - state.questionStartTime));
       hintTimers.push(setTimeout(() => hints.forEach(h => h.classList.add('show')), delay));
     });
+  }
+
+  // ---------- 「ヒントを 出す」チェック（さくらんぼ） ----------
+  // スタート前と 問題の 下の 2か所に 出るが、設定は 1つ（クラウドに のこる）。
+  // はじめて つかう ときは これまでどおり「出す」。
+  function sakuranboHintOn() {
+    return getState('sakuranbo_hint', true) !== false;
+  }
+
+  // たしざん１など、さくらんぼが 1問も 出ない ラウンドには チェックを 出さない
+  function roundHasSakuranbo() {
+    return state.queue.some(q => MODE_KIND[state.key === 'review' ? q.__srcKey : state.key] === 'number' && sakuranboSplit(q));
+  }
+
+  function syncHintToggles() {
+    [el.startHintToggle, el.gameHintToggle].forEach(label => {
+      label.querySelector('input').checked = sakuranboHintOn();
+    });
+  }
+
+  // スタート画面に もどす とき（ラウンドの はじめ）の じゅんび
+  function resetHintUI() {
+    syncHintToggles();
+    el.startHintToggle.classList.toggle('hidden', !roundHasSakuranbo());
+    el.gameHintToggle.classList.add('hidden');
+    el.hintRow.classList.add('hidden');
+  }
+
+  // ---------- 文章の 問題の「ヒント」ボタン ----------
+  // よみとりの ヒントは お題の データから さがす
+  //（まえに まちがえて ほぞんされた 問題には、ヒントが 入って いないため）。
+  function dokkaiHint(itemKey, q) {
+    const topic = (DOKKAI_DATASETS[itemKey] || []).find(t => t.title === q.title);
+    return topic && topic.questions.find(item => item.q === q.q);
+  }
+
+  // 文の 中の ことばに、あとから マーカーを 引けるように しるしを つける
+  function withHintMarks(html, words) {
+    return (words || []).reduce((s, w) => s.replace(w, `<span class="hint-mark">${w}</span>`), html);
+  }
+
+  function prepareHintButton(hint) {
+    el.hintRow.classList.toggle('hidden', !hint);
+    el.hintBtn.disabled = false;
+    el.hintMsg.textContent = 'こまったら　おしてね';
+    el.hintMsg.classList.remove('show');
+    el.hintMsg.dataset.hint = hint || '';
+  }
+
+  function showSentenceHint() {
+    el.hintBtn.disabled = true;
+    el.hintMsg.textContent = el.hintMsg.dataset.hint;
+    el.hintMsg.classList.add('show');
+    const marks = Array.from(el.problem.querySelectorAll('.hint-mark'));
+    marks.forEach(m => m.classList.add('show'));
+    // よみとりの 本文は 中で スクロールするので、マーカーの ところまで うごかす
+    const box = el.problem.querySelector('.dokkai-text');
+    if (box && marks[0]) {
+      box.scrollTop += marks[0].getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
+    }
   }
 
   // かんじの「べつのよみ」ヒント。おなじ字の ほかの よみを 1つ 出す。
@@ -1916,6 +1987,11 @@
     gameStart: document.getElementById('game-start'),
     gameStartLabel: document.getElementById('game-start-label'),
     gameStartBtn: document.getElementById('game-start-btn'),
+    startHintToggle: document.getElementById('start-hint-toggle'),
+    gameHintToggle: document.getElementById('game-hint-toggle'),
+    hintRow: document.getElementById('hint-row'),
+    hintBtn: document.getElementById('hint-btn'),
+    hintMsg: document.getElementById('hint-msg'),
     battleStartBtn: document.getElementById('battle-start-btn'),
     clockFace: document.getElementById('clock-face'),
     choices: document.getElementById('choices'),
@@ -2237,6 +2313,7 @@
     const itemKey = state.key === 'review' ? q.__srcKey : state.key;
     const kind = MODE_KIND[itemKey];
     let choices;
+    let hint = '';
 
     el.clockFace.classList.add('hidden');
     el.clockFace.classList.remove('detailed'); // 分の目もりつき（2年生）の大きい文字ばんはここでいったん解除する
@@ -2257,7 +2334,9 @@
       state.currentAnswer = answer;
       state.currentQuestionLabel = `${q.a} ${q.op} ${q.b}`;
       if (kind === 'sentence') {
-        el.problem.textContent = buildWordSentence(q.a, q.b, q.op);
+        const sentence = buildWordSentence(q.a, q.b, q.op);
+        el.problem.innerHTML = sentence.html;
+        hint = sentence.hint;
       } else {
         // くり上がり・くり下がりがある問題には、この中に サクランボが しこまれている
         el.problem.innerHTML = renderNumberFormulaHTML(q);
@@ -2327,7 +2406,8 @@
       const body = q.sentence.includes('□')
         ? q.sentence.replace('□', '<span class="kotoba-blank">□</span>')
         : q.sentence;
-      el.problem.innerHTML = `<span class="kotoba-type">${q.type}</span>${body}`;
+      el.problem.innerHTML = `<span class="kotoba-type">${q.type}</span>${withHintMarks(body, q.mark)}`;
+      hint = q.hint;
       choices = shuffle(q.choices);
     } else if (kind === 'kanjiWord') {
       // むきが ついていない 古い（復習の）問題は、これまでどおり「よみを えらぶ」あつかい
@@ -2350,11 +2430,18 @@
       } else {
         el.problem.innerHTML = `
           <div class="dokkai-head"><span class="dokkai-type">${q.type}</span>${q.title}</div>
-          <div class="dokkai-text">${q.text.map(line => `<p>${line}</p>`).join('')}</div>
+          <div class="dokkai-text">${q.text.map(line => `<p><span>${line}</span></p>`).join('')}</div>
           <div class="dokkai-q">${q.q}</div>
         `;
         el.problem.dataset.dokkaiTitle = q.title;
       }
+      const info = dokkaiHint(itemKey, q);
+      const marks = (info && info.mark) || [];
+      hint = info && info.hint;
+      // 本文は つかいまわすので、まえの 問題の マーカーは ここで けす
+      el.problem.querySelectorAll('.dokkai-text p > span').forEach((line, i) => {
+        line.className = marks.includes(i) ? 'hint-mark' : '';
+      });
       choices = shuffle(q.choices);
     } else if (kind === 'coin') {
       state.currentAnswer = q.target;
@@ -2390,6 +2477,8 @@
       }
     }
 
+    prepareHintButton(hint);
+    el.gameHintToggle.classList.toggle('hidden', kind !== 'number' || !roundHasSakuranbo());
     state.questionStartTime = Date.now();
     scheduleDelayedHints();
   }
@@ -5415,6 +5504,7 @@
     resetMonster(key);
     el.gameStartLabel.textContent = `${modeLabel(key)}　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.toggle('hidden', MODE_KIND[key] !== 'number');
+    resetHintUI();
     el.gameStart.classList.remove('hidden');
     el.problem.classList.add('hidden');
     el.clockFace.classList.add('hidden');
@@ -5441,6 +5531,7 @@
     resetMonster('review');
     el.gameStartLabel.textContent = `🔁 復習　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.add('hidden');
+    resetHintUI();
     el.gameStart.classList.remove('hidden');
     el.problem.classList.add('hidden');
     el.clockFace.classList.add('hidden');
@@ -5780,6 +5871,20 @@
       goToHomeScreen();
     }
   });
+
+  [el.startHintToggle, el.gameHintToggle].forEach(label => {
+    label.querySelector('input').addEventListener('change', (e) => {
+      setState('sakuranbo_hint', e.target.checked);
+      syncHintToggles();
+      if (label !== el.gameHintToggle) return;
+      // といて いる とちゅうの 問題にも すぐ きかせる
+      if (!sakuranboHintOn()) {
+        el.problem.querySelectorAll('.sakuranbo, .sakuranbo-step2').forEach(h => h.classList.remove('show'));
+      }
+      scheduleDelayedHints();
+    });
+  });
+  el.hintBtn.addEventListener('click', showSentenceHint);
 
   el.battleStartBtn.addEventListener('click', () => {
     ensureAudio();

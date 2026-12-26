@@ -235,9 +235,19 @@
       <p id="game-start-label" class="game-start-label"></p>
       <button id="game-start-btn" class="big-btn">▶ スタート</button>
       <button id="battle-start-btn" class="big-btn battle-btn hidden">⚔️ たいけつ！</button>
+      <label id="start-hint-toggle" class="hint-toggle hidden"><input type="checkbox">💡 ヒントを　出す</label>
     </div>
 
     <div id="problem" class="hidden"></div>
+
+    <!-- たしざん・ひきざん：さくらんぼの ヒントを 出すか どうか（スタート前の チェックと おなじ 設定） -->
+    <label id="game-hint-toggle" class="hint-toggle hidden"><input type="checkbox">💡 ヒントを　出す</label>
+
+    <!-- 文章の 問題：おすと 本文に マーカーを 引いて、どこを 見れば よいかを 出す -->
+    <div id="hint-row" class="hint-row hidden">
+      <button id="hint-btn" class="hint-btn">💡 ヒント</button>
+      <p id="hint-msg" class="hint-msg" aria-live="polite"></p>
+    </div>
 
     <div id="clock-face" class="clock-face-wrap hidden"></div>
 
