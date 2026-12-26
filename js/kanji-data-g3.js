@@ -103,7 +103,7 @@ const KANJI_DATA_G3 = [
     { reading: 'き', sentence: '＿＿りつして　あいさつします。' },
   ] },
   { kanji: '期', patterns: [
-    { reading: 'き', sentence: '一＿＿の　せいせきです。' },
+    { reading: 'き', sentence: '一学＿＿の　せいせきです。' },
   ] },
   { kanji: '客', patterns: [
     { reading: 'きゃく', sentence: 'お＿＿さんが　きます。' },
@@ -116,7 +116,7 @@ const KANJI_DATA_G3 = [
     { reading: 'きゅう', sentence: '＿＿行電しゃに　のります。' },
   ] },
   { kanji: '級', patterns: [
-    { reading: 'きゅう', sentence: '１年１＿＿です。' },
+    { reading: 'きゅう', sentence: '同＿＿生と　あそびます。' },
   ] },
   { kanji: '宮', patterns: [
     { reading: 'みや', sentence: '＿＿まいりに　いきます。' },
@@ -161,7 +161,7 @@ const KANJI_DATA_G3 = [
     { reading: 'くん', sentence: 'たなか＿＿と　あそびます。' },
   ] },
   { kanji: '係', patterns: [
-    { reading: 'かかり', sentence: '当番＿＿を　やります。' },
+    { reading: 'かかり', sentence: '＿＿の　人に　聞きます。' },
     { reading: 'けい', sentence: 'ともだちとの　かん＿＿を　たいせつにします。' },
   ] },
   { kanji: '軽', patterns: [
@@ -185,7 +185,7 @@ const KANJI_DATA_G3 = [
     { reading: 'こ', sentence: 'しゃ＿＿に　車を　とめます。' },
   ] },
   { kanji: '湖', patterns: [
-    { reading: 'みずうみ', sentence: '大きな　＿＿で　つります。' },
+    { reading: 'みずうみ', sentence: '大きな　＿＿で　つりを　します。' },
   ] },
   { kanji: '向', patterns: [
     { reading: 'む', sentence: '前を　＿＿いて　あるきます。' },
@@ -536,7 +536,7 @@ const KANJI_DATA_G3 = [
   ] },
   { kanji: '配', patterns: [
     { reading: 'くば', sentence: 'プリントを　＿＿ります。' },
-    { reading: 'はい', sentence: 'ともだちのことが　心＿＿です。' },
+    { reading: 'はい', sentence: '新聞を　＿＿たつします。' },
   ] },
   { kanji: '倍', patterns: [
     { reading: 'ばい', sentence: '二＿＿に　なりました。' },
@@ -548,7 +548,7 @@ const KANJI_DATA_G3 = [
     { reading: 'はたけ', sentence: '＿＿で　やさいを　つくります。' },
   ] },
   { kanji: '発', patterns: [
-    { reading: 'はつ', sentence: 'しゅっ＿＿します。' },
+    { reading: 'はつ', sentence: 'えい語の　＿＿音を　れんしゅうします。' },
   ] },
   { kanji: '反', patterns: [
     { reading: 'はん', sentence: '＿＿たいの　いけんです。' },
@@ -616,7 +616,7 @@ const KANJI_DATA_G3 = [
     { reading: 'ぶつ', sentence: 'どう＿＿えんに　いきます。' },
   ] },
   { kanji: '平', patterns: [
-    { reading: 'ひら', sentence: '＿＿やな　みちです。' },
+    { reading: 'たい', sentence: '＿＿らな　みちです。' },
     { reading: 'へい', sentence: 'せかいの　＿＿わを　ねがいます。' },
   ] },
   { kanji: '返', patterns: [
@@ -707,7 +707,7 @@ const KANJI_DATA_G3 = [
     { reading: 'みどり', sentence: '＿＿色の　はっぱです。' },
   ] },
   { kanji: '礼', patterns: [
-    { reading: 'れい', sentence: 'お＿＿いを　いいます。' },
+    { reading: 'れい', sentence: 'お＿＿を　いいます。' },
   ] },
   { kanji: '列', patterns: [
     { reading: 'れつ', sentence: '一＿＿に　ならびます。' },

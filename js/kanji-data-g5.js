@@ -40,7 +40,7 @@ const KANJI_DATA_G5 = [
     { reading: 'えき', sentence: '＿＿体を　ビーカーに　入れる。' },
   ] },
   { kanji: '演', patterns: [
-    { reading: 'えん', sentence: 'げき を　＿＿じる。' },
+    { reading: 'えん', sentence: 'げきの　主役を　＿＿じる。' },
   ] },
   { kanji: '応', patterns: [
     { reading: 'おう', sentence: '手を　あげて　＿＿えんする。' },
@@ -101,7 +101,7 @@ const KANJI_DATA_G5 = [
     { reading: 'かん', sentence: '早おきの　しゅう＿＿を　つける。' },
   ] },
   { kanji: '眼', patterns: [
-    { reading: 'め', sentence: '＿＿を　こらして　見る。' },
+    { reading: 'まなこ', sentence: 'ねぼけ＿＿で　おきて　くる。' },
     { reading: 'がん', sentence: '＿＿かで　目を　みてもらう。' },
   ] },
   { kanji: '紀', patterns: [
@@ -131,7 +131,7 @@ const KANJI_DATA_G5 = [
   ] },
   { kanji: '逆', patterns: [
     { reading: 'ぎゃく', sentence: '＿＿の　むきに　すすむ。' },
-    { reading: 'さか', sentence: '川を　＿＿のぼる。' },
+    { reading: 'さか', sentence: '＿＿立ちの　れんしゅうを　する。' },
   ] },
   { kanji: '久', patterns: [
     { reading: 'ひさ', sentence: '＿＿しぶりに　会う。' },
@@ -180,7 +180,7 @@ const KANJI_DATA_G5 = [
     { reading: 'けん', sentence: 'その　＿＿に　ついて　話し合う。' },
   ] },
   { kanji: '険', patterns: [
-    { reading: 'けん', sentence: '＿＿しい　山道を　のぼる。' },
+    { reading: 'けわ', sentence: '＿＿しい　山道を　のぼる。' },
     { reading: 'けん', sentence: 'き＿＿な　ばしょに　近づかない。' },
   ] },
   { kanji: '検', patterns: [
@@ -191,7 +191,7 @@ const KANJI_DATA_G5 = [
     { reading: 'げん', sentence: 'せい＿＿じかんを　まもる。' },
   ] },
   { kanji: '現', patterns: [
-    { reading: 'あらわ', sentence: '気もちを　ことばで　＿＿す。' },
+    { reading: 'あらわ', sentence: '雲間から　太陽が　すがたを　＿＿す。' },
     { reading: 'げん', sentence: '＿＿ざいの　時こくを　たしかめる。' },
   ] },
   { kanji: '減', patterns: [
@@ -263,7 +263,7 @@ const KANJI_DATA_G5 = [
   ] },
   { kanji: '際', patterns: [
     { reading: 'さい', sentence: '国＿＿てきな　行事に　さんかする。' },
-    { reading: 'きわ', sentence: 'まど＿＿に　花を　おく。' },
+    { reading: 'きわ', sentence: 'がけの　＿＿に　近づかない。' },
   ] },
   { kanji: '在', patterns: [
     { reading: 'ざい', sentence: 'げん＿＿の　時こくを　しらべる。' },
@@ -275,10 +275,10 @@ const KANJI_DATA_G5 = [
     { reading: 'つみ', sentence: '＿＿を　みとめて　あやまる。' },
   ] },
   { kanji: '殺', patterns: [
-    { reading: 'さつ', sentence: '虫を　ころす　＿＿虫ざいを　つかう。' },
+    { reading: 'さっ', sentence: '＿＿虫ざいで　虫を　たいじする。' },
   ] },
   { kanji: '雑', patterns: [
-    { reading: 'ざつ', sentence: '＿＿草を　ぬく。' },
+    { reading: 'ざつ', sentence: 'テレビに　＿＿音が　入る。' },
     { reading: 'ざっ', sentence: '＿＿しを　読む。' },
   ] },
   { kanji: '酸', patterns: [
@@ -373,14 +373,14 @@ const KANJI_DATA_G5 = [
     { reading: 'じょう', sentence: 'やくそくの　＿＿けんを　たしかめる。' },
   ] },
   { kanji: '状', patterns: [
-    { reading: 'じょう', sentence: 'ねん＿＿を　書いて　おくる。' },
+    { reading: 'じょう', sentence: 'ねんが＿＿を　書いて　おくる。' },
   ] },
   { kanji: '常', patterns: [
     { reading: 'つね', sentence: '＿＿に　明るく　している。' },
     { reading: 'じょう', sentence: '日＿＿生活を　ふりかえる。' },
   ] },
   { kanji: '情', patterns: [
-    { reading: 'じょう', sentence: 'あたたかい　＿＿けを　かける。' },
+    { reading: 'じょう', sentence: '友＿＿を　大切に　する。' },
     { reading: 'なさ', sentence: '人の　＿＿けを　わすれない。' },
   ] },
   { kanji: '織', patterns: [
@@ -420,7 +420,7 @@ const KANJI_DATA_G5 = [
     { reading: 'せき', sentence: 'テストの　成＿＿が　出る。' },
   ] },
   { kanji: '接', patterns: [
-    { reading: 'せつ', sentence: '二つの　円が　＿＿する。' },
+    { reading: 'せつ', sentence: '面＿＿を　うける。' },
     { reading: 'つ', sentence: '金ぞくを　＿＿ぎ合わせる。' },
   ] },
   { kanji: '設', patterns: [
@@ -429,13 +429,13 @@ const KANJI_DATA_G5 = [
   ] },
   { kanji: '絶', patterns: [
     { reading: 'た', sentence: '水を　のむのを　＿＿やさない。' },
-    { reading: 'ぜつ', sentence: '＿＿対に　わすれない。' },
+    { reading: 'ぜつ', sentence: '＿＿めつした　どうぶつを　しらべる。' },
   ] },
   { kanji: '祖', patterns: [
     { reading: 'そ', sentence: '＿＿父と　公園へ　行く。' },
   ] },
   { kanji: '素', patterns: [
-    { reading: 'そ', sentence: '＿＿直に　あやまる。' },
+    { reading: 'そ', sentence: '木の　＿＿ざいを　生かす。' },
   ] },
   { kanji: '総', patterns: [
     { reading: 'そう', sentence: '＿＿合の　じかんに　しらべる。' },
@@ -527,7 +527,7 @@ const KANJI_DATA_G5 = [
     { reading: 'どく', sentence: 'きのこの　＿＿に　気を　つける。' },
   ] },
   { kanji: '独', patterns: [
-    { reading: 'どく', sentence: '＿＿りで　考えて　みる。' },
+    { reading: 'どく', sentence: '親から　＿＿立して　くらす。' },
     { reading: 'ひと', sentence: '＿＿りごとを　言う。' },
   ] },
   { kanji: '任', patterns: [
@@ -543,13 +543,13 @@ const KANJI_DATA_G5 = [
   ] },
   { kanji: '破', patterns: [
     { reading: 'やぶ', sentence: '紙が　＿＿れて　しまう。' },
-    { reading: 'は', sentence: 'きろくを　＿＿った。' },
+    { reading: 'は', sentence: 'ガラスの　＿＿へんを　ひろう。' },
   ] },
   { kanji: '犯', patterns: [
     { reading: 'はん', sentence: '＿＿人を　さがす。' },
   ] },
   { kanji: '判', patterns: [
-    { reading: 'はん', sentence: 'ひょう＿＿が　よい　店。' },
+    { reading: 'はん', sentence: 'しんぱんの　＿＿定を　聞く。' },
     { reading: 'ばん', sentence: 'さい＿＿で　みとめられる。' },
   ] },
   { kanji: '版', patterns: [
@@ -579,7 +579,7 @@ const KANJI_DATA_G5 = [
   ] },
   { kanji: '貧', patterns: [
     { reading: 'まず', sentence: 'むかしは　＿＿しい　くらしだった。' },
-    { reading: 'ひん', sentence: '＿＿ぼうな　村の　話を　読む。' },
+    { reading: 'びん', sentence: '＿＿ぼうな　村の　話を　読む。' },
   ] },
   { kanji: '布', patterns: [
     { reading: 'ぬの', sentence: '＿＿を　はさみで　切る。' },
@@ -602,7 +602,7 @@ const KANJI_DATA_G5 = [
     { reading: 'ぶつ', sentence: '大＿＿を　見学する。' },
   ] },
   { kanji: '粉', patterns: [
-    { reading: 'こな', sentence: '小むぎ＿＿を　ふるう。' },
+    { reading: 'こな', sentence: 'つめたい　＿＿雪が　まう。' },
     { reading: 'ふん', sentence: '＿＿まつを　水に　とかす。' },
   ] },
   { kanji: '編', patterns: [

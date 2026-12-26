@@ -7,7 +7,7 @@
 //   4年生どうしの 字は まぎらわしさを さけて ひらがなの ままに して ある。
 const KANJI_DATA_G4 = [
   { kanji: '愛', patterns: [
-    { reading: 'あい', sentence: '犬を　＿＿じょうを　もって　そだてる。' },
+    { reading: 'あい', sentence: '＿＿じょうを　もって　犬を　そだてる。' },
   ] },
   { kanji: '案', patterns: [
     { reading: 'あん', sentence: 'よい　＿＿を　思いつく。' },
@@ -24,11 +24,11 @@ const KANJI_DATA_G4 = [
     { reading: 'い', sentence: '一＿＿に　なって　よろこぶ。' },
   ] },
   { kanji: '茨', patterns: [
-    { reading: 'いばら', sentence: '＿＿ぎけんは　なっとうが　有名だ。' },
+    { reading: 'いばら', sentence: '＿＿きけんは　なっとうが　有名だ。' },
   ] },
   { kanji: '印', patterns: [
     { reading: 'いん', sentence: 'ノートに　＿＿さつされた　もじ。' },
-    { reading: 'しるし', sentence: '目＿＿を　つけて　おく。' },
+    { reading: 'しるし', sentence: '大切な　ところに　＿＿を　つける。' },
   ] },
   { kanji: '英', patterns: [
     { reading: 'えい', sentence: '＿＿語で　あいさつする。' },
@@ -106,7 +106,7 @@ const KANJI_DATA_G4 = [
     { reading: 'かん', sentence: 'お金を　＿＿理する。' },
   ] },
   { kanji: '関', patterns: [
-    { reading: 'せき', sentence: 'げん＿＿で　くつを　ぬぐ。' },
+    { reading: 'せき', sentence: 'はこねの　＿＿所を　見学する。' },
     { reading: 'かん', sentence: 'りかに　＿＿心が　ある。' },
   ] },
   { kanji: '観', patterns: [
@@ -114,7 +114,7 @@ const KANJI_DATA_G4 = [
   ] },
   { kanji: '願', patterns: [
     { reading: 'ねが', sentence: '星に　＿＿いごとを　する。' },
-    { reading: 'がん', sentence: 'じんじゃで　＿＿しょを　書く。' },
+    { reading: 'がん', sentence: '中学校に　＿＿しょを　出す。' },
   ] },
   { kanji: '岐', patterns: [
     { reading: 'ぎ', sentence: '＿＿ふけんは　中部地方だ。' },
@@ -189,7 +189,7 @@ const KANJI_DATA_G4 = [
     { reading: 'ぐん', sentence: 'けんの　中の　＿＿を　しらべる。' },
   ] },
   { kanji: '群', patterns: [
-    { reading: 'む', sentence: 'ありが　＿＿がって　いる。' },
+    { reading: 'む', sentence: '小鳥が　＿＿れを　つくる。' },
     { reading: 'ぐん', sentence: '＿＿馬けんの　おんせんに　入る。' },
   ] },
   { kanji: '径', patterns: [
@@ -203,7 +203,7 @@ const KANJI_DATA_G4 = [
   ] },
   { kanji: '欠', patterns: [
     { reading: 'か', sentence: 'お皿が　＿＿けて　しまう。' },
-    { reading: 'けつ', sentence: '学校を　＿＿せきする。' },
+    { reading: 'けっ', sentence: '学校を　＿＿せきする。' },
   ] },
   { kanji: '結', patterns: [
     { reading: 'むす', sentence: 'くつひもを　＿＿ぶ。' },
@@ -231,8 +231,8 @@ const KANJI_DATA_G4 = [
     { reading: 'こう', sentence: '友＿＿てきに　話す。' },
   ] },
   { kanji: '香', patterns: [
-    { reading: 'か', sentence: '花の　よい　＿＿りが　する。' },
-    { reading: 'こう', sentence: '＿＿川けんは　四国に　ある。' },
+    { reading: 'かお', sentence: '花の　よい　＿＿りが　する。' },
+    { reading: 'か', sentence: '＿＿川けんは　四国に　ある。' },
   ] },
   { kanji: '候', patterns: [
     { reading: 'こう', sentence: '気＿＿が　あたたかく　なる。' },
@@ -323,7 +323,7 @@ const KANJI_DATA_G4 = [
   ] },
   { kanji: '失', patterns: [
     { reading: 'うしな', sentence: 'じしんを　＿＿う。' },
-    { reading: 'しつ', sentence: '＿＿ぱいしても　あきらめない。' },
+    { reading: 'しっ', sentence: '＿＿ぱいしても　あきらめない。' },
   ] },
   { kanji: '借', patterns: [
     { reading: 'か', sentence: '図書館で　本を　＿＿りる。' },
@@ -345,7 +345,7 @@ const KANJI_DATA_G4 = [
   ] },
   { kanji: '初', patterns: [
     { reading: 'はじ', sentence: '＿＿めて　海に　行く。' },
-    { reading: 'しょ', sentence: '＿＿日の出を　見る。' },
+    { reading: 'しょ', sentence: '＿＿級の　コースを　えらぶ。' },
   ] },
   { kanji: '松', patterns: [
     { reading: 'まつ', sentence: '海べに　＿＿の木が　ならぶ。' },
@@ -359,7 +359,7 @@ const KANJI_DATA_G4 = [
   ] },
   { kanji: '焼', patterns: [
     { reading: 'や', sentence: 'パンを　こんがり　＿＿く。' },
-    { reading: 'しょう', sentence: '魚が　こげて　＿＿しつする。' },
+    { reading: 'しょう', sentence: '火事で　家が　＿＿しつする。' },
   ] },
   { kanji: '照', patterns: [
     { reading: 'て', sentence: '日が　明るく　＿＿る。' },
@@ -374,7 +374,7 @@ const KANJI_DATA_G4 = [
     { reading: 'なわ', sentence: 'おき＿＿けんは　あたたかい。' },
   ] },
   { kanji: '臣', patterns: [
-    { reading: 'しん', sentence: 'だいじん　＿＿下が　あつまる。' },
+    { reading: 'しん', sentence: 'との様に　＿＿下が　つかえる。' },
   ] },
   { kanji: '信', patterns: [
     { reading: 'しん', sentence: '友だちを　＿＿じる。' },
@@ -397,7 +397,7 @@ const KANJI_DATA_G4 = [
   ] },
   { kanji: '静', patterns: [
     { reading: 'しず', sentence: '夜は　とても　＿＿かだ。' },
-    { reading: 'せい', sentence: '＿＿おかけんは　お茶が　有名だ。' },
+    { reading: 'せい', sentence: '車が　＿＿止する。' },
   ] },
   { kanji: '席', patterns: [
     { reading: 'せき', sentence: 'じぶんの　＿＿に　すわる。' },
@@ -408,7 +408,7 @@ const KANJI_DATA_G4 = [
   ] },
   { kanji: '折', patterns: [
     { reading: 'お', sentence: '紙を　半分に　＿＿る。' },
-    { reading: 'せつ', sentence: '＿＿れ線グラフを　かく。' },
+    { reading: 'せつ', sentence: 'つぎの　かどを　右＿＿する。' },
   ] },
   { kanji: '節', patterns: [
     { reading: 'ふし', sentence: '竹の　＿＿を　かぞえる。' },
@@ -423,7 +423,7 @@ const KANJI_DATA_G4 = [
   ] },
   { kanji: '戦', patterns: [
     { reading: 'たたか', sentence: 'さいごまで　＿＿う。' },
-    { reading: 'せん', sentence: 'さっかーの　し合に　＿＿う。' },
+    { reading: 'せん', sentence: 'サッカーの　作＿＿を　立てる。' },
   ] },
   { kanji: '選', patterns: [
     { reading: 'えら', sentence: 'すきな　本を　＿＿ぶ。' },
@@ -462,13 +462,13 @@ const KANJI_DATA_G4 = [
   ] },
   { kanji: '帯', patterns: [
     { reading: 'おび', sentence: 'きものの　＿＿を　むすぶ。' },
-    { reading: 'たい', sentence: '＿＿グラフを　読みとる。' },
+    { reading: 'たい', sentence: '寒い　地＿＿に　すむ。' },
   ] },
   { kanji: '隊', patterns: [
     { reading: 'たい', sentence: 'しょうぼう＿＿が　かけつける。' },
   ] },
   { kanji: '達', patterns: [
-    { reading: 'たつ', sentence: '目ひょうを　＿＿せいする。' },
+    { reading: 'たつ', sentence: '水泳が　上＿＿する。' },
   ] },
   { kanji: '単', patterns: [
     { reading: 'たん', sentence: '＿＿いを　そろえて　計算する。' },
@@ -546,7 +546,7 @@ const KANJI_DATA_G4 = [
   ] },
   { kanji: '敗', patterns: [
     { reading: 'やぶ', sentence: 'し合に　＿＿れる。' },
-    { reading: 'はい', sentence: 'しっ＿＿から　学ぶ。' },
+    { reading: 'はい', sentence: 'し合の　＿＿いんを　考える。' },
   ] },
   { kanji: '梅', patterns: [
     { reading: 'うめ', sentence: '＿＿の花が　さく。' },
@@ -559,7 +559,7 @@ const KANJI_DATA_G4 = [
     { reading: 'さか', sentence: '大＿＿ふは　西日本に　ある。' },
   ] },
   { kanji: '飯', patterns: [
-    { reading: 'めし', sentence: 'ゆうごはんの　＿＿を　もる。' },
+    { reading: 'めし', sentence: 'にぎり＿＿を　食べる。' },
     { reading: 'はん', sentence: 'ご＿＿を　のこさず　食べる。' },
   ] },
   { kanji: '飛', patterns: [
@@ -601,10 +601,10 @@ const KANJI_DATA_G4 = [
     { reading: 'ふく', sentence: '＿＿会長を　つとめる。' },
   ] },
   { kanji: '兵', patterns: [
-    { reading: 'へい', sentence: '＿＿ごけんは　西日本に　ある。' },
+    { reading: 'ひょう', sentence: '＿＿ごけんは　西日本に　ある。' },
   ] },
   { kanji: '別', patterns: [
-    { reading: 'わか', sentence: '友だちと　＿＿れを　おしむ。' },
+    { reading: 'わか', sentence: '友だちとの　＿＿れを　おしむ。' },
     { reading: 'べつ', sentence: '＿＿の　やりかたを　ためす。' },
   ] },
   { kanji: '辺', patterns: [
@@ -621,7 +621,7 @@ const KANJI_DATA_G4 = [
   ] },
   { kanji: '包', patterns: [
     { reading: 'つつ', sentence: 'プレゼントを　紙で　＿＿む。' },
-    { reading: 'ほう', sentence: 'ほう＿＿紙で　くるむ。' },
+    { reading: 'ほう', sentence: '＿＿そう紙で　くるむ。' },
   ] },
   { kanji: '法', patterns: [
     { reading: 'ほう', sentence: 'よい　方＿＿を　考える。' },
@@ -680,7 +680,7 @@ const KANJI_DATA_G4 = [
   ] },
   { kanji: '良', patterns: [
     { reading: 'よ', sentence: 'てんきが　＿＿い　日。' },
-    { reading: 'りょう', sentence: '＿＿い　せいせきを　とる。' },
+    { reading: 'りょう', sentence: '＿＿こうな　せいせきを　とる。' },
   ] },
   { kanji: '料', patterns: [
     { reading: 'りょう', sentence: '＿＿理を　手つだう。' },

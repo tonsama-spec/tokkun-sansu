@@ -176,7 +176,7 @@ const KANJI_DATA_G2 = [
   ] },
   { kanji: '交', patterns: [
     { reading: 'こう', sentence: '＿＿ばんに　いきます。' },
-    { reading: 'まじ', sentence: 'いろいろな　いろが　＿＿じります。' },
+    { reading: 'まじ', sentence: '二本の　みちが　＿＿わります。' },
   ] },
   { kanji: '光', patterns: [
     { reading: 'ひか', sentence: 'ほしが　＿＿っています。' },
@@ -266,7 +266,7 @@ const KANJI_DATA_G2 = [
     { reading: 'しつ', sentence: 'きょう＿＿で　べんきょうします。' },
   ] },
   { kanji: '社', patterns: [
-    { reading: 'しゃ', sentence: 'じん＿＿に　おまいりします。' },
+    { reading: 'しゃ', sentence: 'かい＿＿で　はたらきます。' },
   ] },
   { kanji: '弱', patterns: [
     { reading: 'よわ', sentence: '＿＿い　ちからです。' },

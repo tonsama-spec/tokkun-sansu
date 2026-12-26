@@ -168,7 +168,7 @@ const KANJI_DATA_G6 = [
     { reading: 'こう', sentence: 'こう＿＿さまの　お話を　聞く。' },
   ] },
   { kanji: '孝', patterns: [
-    { reading: 'こう', sentence: '親＿＿な　子だと　ほめられる。' },
+    { reading: 'こう', sentence: '親＿＿行な　子だと　ほめられる。' },
   ] },
   { kanji: '皇', patterns: [
     { reading: 'こう', sentence: '＿＿居を　見学する。' },
@@ -193,7 +193,7 @@ const KANJI_DATA_G6 = [
   ] },
   { kanji: '骨', patterns: [
     { reading: 'ほね', sentence: '魚の　＿＿を　とりのぞく。' },
-    { reading: 'こつ', sentence: '＿＿折しないように　気を　つける。' },
+    { reading: 'こつ', sentence: '鉄＿＿の　たて物が　ならぶ。' },
   ] },
   { kanji: '困', patterns: [
     { reading: 'こま', sentence: '道に　まよって　＿＿る。' },
@@ -208,7 +208,7 @@ const KANJI_DATA_G6 = [
   ] },
   { kanji: '済', patterns: [
     { reading: 'す', sentence: 'しゅくだいを　＿＿ませる。' },
-    { reading: 'さい', sentence: '経＿＿の　ニュースを　聞く。' },
+    { reading: 'さい', sentence: 'こまった　人を　救＿＿する。' },
   ] },
   { kanji: '裁', patterns: [
     { reading: 'さい', sentence: '＿＿判しょを　見学する。' },
@@ -303,7 +303,7 @@ const KANJI_DATA_G6 = [
   ] },
   { kanji: '除', patterns: [
     { reading: 'のぞ', sentence: '石を　とり＿＿く。' },
-    { reading: 'じょ', sentence: 'そう＿＿とうばんに　なる。' },
+    { reading: 'じょ', sentence: '＿＿雪の　車が　走る。' },
   ] },
   { kanji: '承', patterns: [
     { reading: 'しょう', sentence: 'おねがいを　＿＿知する。' },
@@ -371,7 +371,7 @@ const KANJI_DATA_G6 = [
   ] },
   { kanji: '染', patterns: [
     { reading: 'そ', sentence: '布を　青く　＿＿める。' },
-    { reading: 'し', sentence: 'かぜが　うつって　感＿＿する。' },
+    { reading: 'し', sentence: 'しょうゆが　服に　＿＿みる。' },
   ] },
   { kanji: '銭', patterns: [
     { reading: 'せん', sentence: '金＿＿の　やりとりを　学ぶ。' },
@@ -461,7 +461,7 @@ const KANJI_DATA_G6 = [
     { reading: 'ちょう', sentence: '＿＿点の　数を　かぞえる。' },
   ] },
   { kanji: '腸', patterns: [
-    { reading: 'ちょう', sentence: 'いと　＿＿の　はたらきを　学ぶ。' },
+    { reading: 'ちょう', sentence: '＿＿の　はたらきを　学ぶ。' },
   ] },
   { kanji: '潮', patterns: [
     { reading: 'しお', sentence: '＿＿が　引いて　いく。' },
@@ -513,7 +513,7 @@ const KANJI_DATA_G6 = [
     { reading: 'のう', sentence: '＿＿の　はたらきを　学ぶ。' },
   ] },
   { kanji: '派', patterns: [
-    { reading: 'は', sentence: 'りっ＿＿な　作品が　ならぶ。' },
+    { reading: 'は', sentence: '＿＿手な　ふくを　着る。' },
   ] },
   { kanji: '拝', patterns: [
     { reading: 'おが', sentence: '初日の出を　＿＿む。' },
@@ -546,10 +546,10 @@ const KANJI_DATA_G6 = [
     { reading: 'ひ', sentence: '＿＿みつを　まもる。' },
   ] },
   { kanji: '俵', patterns: [
-    { reading: 'たわら', sentence: 'こめ＿＿を　はこぶ。' },
+    { reading: 'たわら', sentence: '＿＿に　米を　つめる。' },
   ] },
   { kanji: '腹', patterns: [
-    { reading: 'はら', sentence: 'お＿＿が　すく。' },
+    { reading: 'はら', sentence: '＿＿が　へって　たまらない。' },
     { reading: 'ふく', sentence: '＿＿つうで　ねこむ。' },
   ] },
   { kanji: '奮', patterns: [
@@ -561,7 +561,7 @@ const KANJI_DATA_G6 = [
     { reading: 'へい', sentence: '＿＿行な　線を　引く。' },
   ] },
   { kanji: '陛', patterns: [
-    { reading: 'へい', sentence: '天のう＿＿の　お話を　聞く。' },
+    { reading: 'へい', sentence: '天のう＿＿下の　お話を　聞く。' },
   ] },
   { kanji: '閉', patterns: [
     { reading: 'と', sentence: 'まどを　＿＿じる。' },
@@ -576,7 +576,7 @@ const KANJI_DATA_G6 = [
   ] },
   { kanji: '暮', patterns: [
     { reading: 'く', sentence: '日が　＿＿れて　くらく　なる。' },
-    { reading: 'ぼ', sentence: '年の　せい＿＿に　いそがしい。' },
+    { reading: 'ぼ', sentence: 'お世話に　なった　人に　おせい＿＿を　おくる。' },
   ] },
   { kanji: '宝', patterns: [
     { reading: 'たから', sentence: '＿＿ものを　見つける。' },
@@ -638,7 +638,7 @@ const KANJI_DATA_G6 = [
   ] },
   { kanji: '乱', patterns: [
     { reading: 'みだ', sentence: 'つくえの　上が　＿＿れる。' },
-    { reading: 'らん', sentence: '風で　ほんだなが　こん＿＿する。' },
+    { reading: 'らん', sentence: 'じこで　道路が　こん＿＿する。' },
   ] },
   { kanji: '卵', patterns: [
     { reading: 'たまご', sentence: 'にわとりの　＿＿を　わる。' },
