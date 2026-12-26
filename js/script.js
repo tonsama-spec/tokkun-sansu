@@ -2135,6 +2135,10 @@
     kanjiTestNextBtn: document.getElementById('kanji-test-next-btn'),
     kanjiTestAnswerBtn: document.getElementById('kanji-test-answer-btn'),
     kanjiTestStrokeBtn: document.getElementById('kanji-test-stroke-btn'),
+    kanjiTestOkBtn: document.getElementById('kanji-test-ok-btn'),
+    kanjiTestNgBtn: document.getElementById('kanji-test-ng-btn'),
+    kanjiTestScore: document.getElementById('kanji-test-score'),
+    kanjiTestWeak: document.getElementById('kanji-test-weak'),
     kanjiTestYomi: document.getElementById('kanji-test-yomi'),
     kanjiTestBox: document.getElementById('kanji-test-box'),
     kanjiTestNote: document.getElementById('kanji-test-note'),
@@ -6324,12 +6328,25 @@
 
   // ---------- かんじテスト（紙に 書く 書き取り） ----------
   // 読みを 見せて、紙に 書いてから「こたえ」「かきじゅん」で たしかめる。
-  // 「ならったかんじ」に とうろくした 字だけを、学年ごとに 出す。きろく・お金・レベルには かかわらない。
+  // 「ならったかんじ」に とうろくした 字だけを、学年ごとに 出す。お金・レベルには かかわらない。
+  // ❌の 字は「にがてな かんじ」に たまり、⭕が KANJI_WEAK_CLEAR 回 つづくと はずれる。
   const KANJI_TEST_COUNT = 10;
   const kanjiTest = { grade: 1, items: [], index: 0, token: 0 };
   const kanjiTestAsked = {}; // 学年 → この テストで もう 出した 字（ひとまわり するまで 同じ 字を 出さない）
 
+  const KANJI_WEAK_CLEAR = 2;
+  const KANJI_WEAK_KEY = 'weak'; // startKanjiTest に 学年の かわりに わたすと「にがて」の ふくしゅう
+
+  // { 漢字: あと なん回 ⭕で はずれるか }
+  function loadKanjiWeak() {
+    return getState('kanji_test_weak', {});
+  }
+
   function kanjiTestPool(grade) {
+    if (grade === KANJI_WEAK_KEY) {
+      const weak = loadKanjiWeak();
+      return Object.keys(ZUKAN_GRADE_KEY).flatMap(g => kanjiTestPool(Number(g))).filter(d => weak[d.kanji]);
+    }
     return learnedDatasetFor(ZUKAN_GRADE_KEY[grade]);
   }
 
@@ -6349,6 +6366,20 @@
           <span class="kt-grade-count">${count ? `ならった字　${count}` : 'とうろく　なし'}</span>
         </button>`;
     }).join('');
+    const weak = loadKanjiWeak();
+    const weakPool = kanjiTestPool(KANJI_WEAK_KEY);
+    el.kanjiTestGrades.insertAdjacentHTML('afterbegin', `
+      <button class="kt-grade-btn weak" data-grade="${KANJI_WEAK_KEY}" ${weakPool.length ? '' : 'disabled'}>
+        <span>🔁 にがての　ふくしゅう</span>
+        <span class="kt-grade-count">${weakPool.length ? `にがてな字　${weakPool.length}` : 'いまは　なし'}</span>
+      </button>`);
+    el.kanjiTestWeak.innerHTML = weakPool.length ? `
+      <details>
+        <summary>にがてな　かんじを　見る</summary>
+        <p class="kanji-learn-intro">⭕が　${KANJI_WEAK_CLEAR}回　つづくと、ここから　きえるよ。</p>
+        <div class="kt-list">${weakPool.map(d => `
+          <div class="kt-list-item"><span class="kt-list-kanji" lang="ja">${d.kanji}</span><span class="kt-list-mark">あと${weak[d.kanji]}回</span></div>`).join('')}</div>
+      </details>` : '';
     showKanjiTestPanel(el.kanjiTestMenu);
     showScreen(el.kanjiTestScreen);
   }
@@ -6366,10 +6397,47 @@
     items.forEach(d => asked.add(d.kanji));
     kanjiTest.grade = grade;
     kanjiTest.index = 0;
-    kanjiTest.items = items.map(d => ({ kanji: d.kanji, sentence: kanjiTestSentence(d) }));
-    el.kanjiTestTitle.textContent = `✏️ ${GRADE_STATUS_LABELS[grade]}の　テスト`;
+    const weak = loadKanjiWeak();
+    kanjiTest.items = items.map(d => ({
+      kanji: d.kanji,
+      grade: gradeOfKanji(d.kanji),
+      sentence: kanjiTestSentence(d),
+      result: null,                    // 'ok' | 'ng'
+      weakBefore: weak[d.kanji] || 0,  // つけなおした ときに 2回 かぞえない ように、はじめの すがたを とっておく
+    }));
+    el.kanjiTestTitle.textContent = grade === KANJI_WEAK_KEY ? '🔁 にがての　ふくしゅう' : `✏️ ${GRADE_STATUS_LABELS[grade]}の　テスト`;
     showKanjiTestPanel(el.kanjiTestPlay);
-    loadKanjiStrokes(grade).catch(() => {}); // さきに 読みこんで おく
+    new Set(kanjiTest.items.map(i => i.grade)).forEach(g => loadKanjiStrokes(g).catch(() => {})); // さきに 読みこんで おく
+    renderKanjiTest();
+  }
+
+  function gradeOfKanji(kanji) {
+    return Object.keys(ZUKAN_GRADE_KEY).map(Number)
+      .find(g => KANJI_DATASETS[ZUKAN_GRADE_KEY[g]].data.some(d => d.kanji === kanji));
+  }
+
+  function markKanjiTest(item, result) {
+    item.result = result;
+    const left = result === 'ng' ? KANJI_WEAK_CLEAR : Math.max(0, item.weakBefore - 1);
+    const weak = { ...loadKanjiWeak() };
+    if ((weak[item.kanji] || 0) === left) return;
+    if (left) weak[item.kanji] = left;
+    else delete weak[item.kanji];
+    setState('kanji_test_weak', weak);
+  }
+
+  // まるつけ したら そのまま つぎの もんだいへ
+  function judgeKanjiTest(result) {
+    markKanjiTest(kanjiTest.items[kanjiTest.index], result);
+    goNextKanjiTest();
+  }
+
+  function goNextKanjiTest() {
+    if (kanjiTest.index >= kanjiTest.items.length - 1) {
+      showKanjiTestEnd();
+      return;
+    }
+    kanjiTest.index++;
     renderKanjiTest();
   }
 
@@ -6396,7 +6464,10 @@
       + `<p class="kt-sentence">${item.sentence}</p>`;
     el.kanjiTestBox.innerHTML = '<span class="kt-think">かみに　かいてみよう</span>';
     el.kanjiTestNote.textContent = '';
-    el.kanjiTestStrokeBtn.disabled = true; // さきに 見えると こたえが わかるので、「こたえ」の あと
+    // さきに 見えると こたえが わかるので、かきじゅんと まるつけは「こたえ」の あと
+    [el.kanjiTestStrokeBtn, el.kanjiTestOkBtn, el.kanjiTestNgBtn].forEach(b => { b.disabled = true; });
+    el.kanjiTestOkBtn.classList.toggle('chosen', item.result === 'ok');
+    el.kanjiTestNgBtn.classList.toggle('chosen', item.result === 'ng');
     el.kanjiTestStrokeBtn.textContent = '🖌 かきじゅん';
     // 明朝体の 字を さきに 読みこんで おく（こたえを おした ときに 書体が 切りかわらない ように）
     if (document.fonts && document.fonts.load) document.fonts.load('500 100px "Noto Serif JP"', item.kanji).catch(() => {});
@@ -6407,7 +6478,7 @@
     const { kanji } = kanjiTest.items[kanjiTest.index];
     el.kanjiTestBox.innerHTML = `<span class="kt-kanji" lang="ja">${kanji}</span>`;
     el.kanjiTestNote.textContent = '';
-    el.kanjiTestStrokeBtn.disabled = false;
+    [el.kanjiTestStrokeBtn, el.kanjiTestOkBtn, el.kanjiTestNgBtn].forEach(b => { b.disabled = false; });
   }
 
   // 書き順データは 学年ごとに 100KBあまり あるので、つかう 学年の ぶんだけ あとから 読みこむ
@@ -6435,9 +6506,9 @@
   async function playKanjiStrokes() {
     const token = ++kanjiTest.token;
     const alive = () => token === kanjiTest.token;
-    const { kanji } = kanjiTest.items[kanjiTest.index];
+    const { kanji, grade } = kanjiTest.items[kanjiTest.index];
     try {
-      await loadKanjiStrokes(kanjiTest.grade);
+      await loadKanjiStrokes(grade);
     } catch (e) {
       if (alive()) el.kanjiTestNote.textContent = 'よみこめなかったよ。もう　いちど　おしてね。';
       return;
@@ -6469,9 +6540,16 @@
     if (alive()) el.kanjiTestNote.textContent = `ぜんぶで　${inks.length}かく`;
   }
 
+  function renderKanjiTestList() {
+    const { items } = kanjiTest;
+    const mark = { ok: '⭕', ng: '❌' };
+    el.kanjiTestScore.textContent = `おつかれさま！　⭕　${items.filter(i => i.result === 'ok').length}　／　${items.length}`;
+    el.kanjiTestList.innerHTML = items.map((item, i) => `
+      <button class="kt-list-item" data-index="${i}"><span class="kt-list-no">${i + 1}</span><span class="kt-list-kanji" lang="ja">${item.kanji}</span><span class="kt-list-mark">${mark[item.result] || '－'}</span></button>`).join('');
+  }
+
   function showKanjiTestEnd() {
-    el.kanjiTestList.innerHTML = kanjiTest.items.map((item, i) => `
-      <div class="kt-list-item"><span class="kt-list-no">${i + 1}</span><span class="kt-list-kanji" lang="ja">${item.kanji}</span></div>`).join('');
+    renderKanjiTestList();
     showKanjiTestPanel(el.kanjiTestEnd);
   }
 
@@ -6486,7 +6564,7 @@
   });
   el.kanjiTestGrades.addEventListener('click', (e) => {
     const btn = e.target.closest('.kt-grade-btn');
-    if (btn && !btn.disabled) startKanjiTest(Number(btn.dataset.grade));
+    if (btn && !btn.disabled) startKanjiTest(btn.dataset.grade === KANJI_WEAK_KEY ? KANJI_WEAK_KEY : Number(btn.dataset.grade));
   });
   el.kanjiTestAnswerBtn.addEventListener('click', showKanjiTestAnswer);
   el.kanjiTestStrokeBtn.addEventListener('click', playKanjiStrokes);
@@ -6496,14 +6574,21 @@
     renderKanjiTest();
   });
   el.kanjiTestNextBtn.addEventListener('click', () => {
-    if (kanjiTest.index >= kanjiTest.items.length - 1) {
-      showKanjiTestEnd();
-      return;
-    }
-    kanjiTest.index++;
-    renderKanjiTest();
+    goNextKanjiTest();
   });
-  el.kanjiTestAgainBtn.addEventListener('click', () => startKanjiTest(kanjiTest.grade));
+  el.kanjiTestOkBtn.addEventListener('click', () => judgeKanjiTest('ok'));
+  el.kanjiTestNgBtn.addEventListener('click', () => judgeKanjiTest('ng'));
+  el.kanjiTestList.addEventListener('click', (e) => {
+    const cell = e.target.closest('.kt-list-item');
+    if (!cell) return;
+    const item = kanjiTest.items[Number(cell.dataset.index)];
+    markKanjiTest(item, item.result === 'ok' ? 'ng' : 'ok');
+    renderKanjiTestList();
+  });
+  el.kanjiTestAgainBtn.addEventListener('click', () => {
+    if (kanjiTestPool(kanjiTest.grade).length) startKanjiTest(kanjiTest.grade);
+    else openKanjiTestMenu(); // にがてが ぜんぶ なくなった
+  });
   el.kanjiTestFinishBtn.addEventListener('click', openKanjiTestMenu);
 
   el.kanjiLearnLinkBtn.addEventListener('click', () => {

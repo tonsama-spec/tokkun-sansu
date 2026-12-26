@@ -3197,17 +3197,19 @@ body.battle-active #app {
 .kt-grade-btn:disabled { opacity: 0.5; cursor: default; }
 .kt-grade-btn span { white-space: nowrap; }
 .kt-grade-count { font-size: 0.75rem; font-weight: 500; }
-.kt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
+.kt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin-bottom: 12px; }
 .kt-btn {
-  min-height: 54px; border: none; border-radius: 14px;
+  min-height: 48px; border: none; border-radius: 14px;
   font-family: inherit; font-size: 1.05rem; font-weight: bold; color: #fff; cursor: pointer;
   box-shadow: 0 4px 0 rgba(0,0,0,0.15); touch-action: manipulation;
 }
 .kt-btn.answer { background: linear-gradient(160deg, #ff7043, #f4511e); }
 .kt-btn.stroke { background: linear-gradient(160deg, #66bb6a, #43a047); }
+.kt-btn.ok { background: linear-gradient(160deg, #42a5f5, #1e88e5); }
+.kt-btn.ng { background: linear-gradient(160deg, #8d6e63, #6d4c41); }
 .kt-btn:disabled { background: #cfd8dc; color: #78909c; box-shadow: none; cursor: default; }
 .kt-yomi {
-  min-height: 168px; margin-bottom: 14px; padding: 12px 14px;
+  min-height: 160px; margin-bottom: 12px; padding: 10px 14px;
   background: var(--card-bg); border-radius: 16px; box-shadow: 0 2px 0 rgba(0,0,0,0.06);
 }
 .kt-yomi-row { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; font-size: 1.25rem; font-weight: 700; line-height: 1.4; }
@@ -3216,7 +3218,7 @@ body.battle-active #app {
 .kt-blank { color: #d84315; border-bottom: 3px solid #ffab91; }
 /* 字の マス。十字の 点線は 練習帳と おなじ */
 .kt-box {
-  position: relative; width: min(260px, 40vh, 100%); aspect-ratio: 1; margin: 0 auto;
+  position: relative; width: min(260px, 33vh, 100%); aspect-ratio: 1; margin: 0 auto;
   display: flex; align-items: center; justify-content: center; overflow: hidden;
   background:
     repeating-linear-gradient(#cfd8dc 0 6px, transparent 6px 12px) center / 1px 100% no-repeat,
@@ -3229,7 +3231,7 @@ body.battle-active #app {
   font-family: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif CJK JP", serif;
   font-weight: 500; line-height: 1; color: #212121;
 }
-.kt-kanji { font-size: min(210px, 32vh); }
+.kt-kanji { font-size: min(210px, 27vh); }
 .kt-strokes { width: 100%; height: 100%; }
 .kt-strokes path { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
 .kt-strokes .ghost { stroke: #e3e8ea; }
@@ -3239,8 +3241,14 @@ body.battle-active #app {
 .kt-note { height: 1.6em; margin: 8px 0; text-align: center; font-weight: 700; }
 .kt-end-msg { text-align: center; font-weight: 700; }
 .kt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
-.kt-list-item { position: relative; display: flex; justify-content: center; padding: 16px 0 10px; background: #fff; border: 2px solid #b0bec5; border-radius: 6px; }
+.kt-list-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; font-family: inherit; color: #212121; padding: 16px 0 8px; background: #fff; border: 2px solid #b0bec5; border-radius: 6px; }
 .kt-list-no { position: absolute; top: 3px; left: 6px; font-size: 0.7rem; color: #78909c; }
 .kt-list-kanji { font-size: 3.2rem; }
+.kt-list-mark { font-size: 0.95rem; font-weight: 700; }
+button.kt-list-item { cursor: pointer; touch-action: manipulation; }
+.kt-btn.chosen { outline: 3px solid #ffb300; outline-offset: 2px; }
+.kt-grade-btn.weak { background: #fff3e0; }
+.kt-weak { margin-top: 18px; }
+.kt-weak summary { padding: 8px 4px; font-weight: 700; cursor: pointer; }
 .kt-credit { margin: 14px 0 0; text-align: center; font-size: 0.65rem; color: #78909c; }
 .kt-credit a { color: inherit; }

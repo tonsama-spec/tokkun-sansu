@@ -430,6 +430,7 @@
     <div id="kanji-test-menu" class="kt-panel">
       <p class="kanji-learn-intro">よみを　見て、かみに　かんじを　かこう。「ならったかんじ」に　とうろくした　字だけ　でるよ。</p>
       <div id="kanji-test-grades" class="kt-grades"></div>
+      <div id="kanji-test-weak" class="kt-weak"></div>
     </div>
 
     <div id="kanji-test-play" class="kt-panel hidden">
@@ -441,6 +442,8 @@
       <div class="kt-actions">
         <button id="kanji-test-answer-btn" class="kt-btn answer">👀 こたえ</button>
         <button id="kanji-test-stroke-btn" class="kt-btn stroke">🖌 かきじゅん</button>
+        <button id="kanji-test-ok-btn" class="kt-btn ok">⭕ せいかい</button>
+        <button id="kanji-test-ng-btn" class="kt-btn ng">❌ ふせいかい</button>
       </div>
       <div id="kanji-test-yomi" class="kt-yomi"></div>
       <div id="kanji-test-box" class="kt-box"></div>
@@ -448,7 +451,8 @@
     </div>
 
     <div id="kanji-test-end" class="kt-panel hidden">
-      <p class="kt-end-msg">おつかれさま！　こたえあわせを　しよう。</p>
+      <p id="kanji-test-score" class="kt-end-msg"></p>
+      <p class="kanji-learn-intro">字を　おすと　⭕と　❌を　かえられるよ。❌の　字は「にがてな　かんじ」に　入るよ。</p>
       <div class="kt-actions">
         <button id="kanji-test-again-btn" class="kt-btn answer">🔄 もう一回</button>
         <button id="kanji-test-finish-btn" class="kt-btn stroke">おわる</button>
