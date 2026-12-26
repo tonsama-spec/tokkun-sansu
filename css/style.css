@@ -283,6 +283,44 @@ html, body {
   .sakuranbo.show { animation: none; opacity: 0.55; transform: translate(-50%, 0); }
 }
 
+/* ---------- おなじ数ずつ たす（たしざん３・４）の「まとまり」の図 ----------
+   わくは いつも 4つ、●は 3れつ×3だん（9こ）ぶんの 高さで 固定。
+   問題が すすんでも 下の せんたくしボタンの いちが 動かない ように する ため。 */
+.step-groups {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  max-width: 420px;
+  margin: 14px auto 0;
+  letter-spacing: 0;
+}
+.step-group {
+  border: 3px solid #81d4fa;
+  border-radius: 14px;
+  background: var(--card-bg);
+  padding: 8px 4px 4px;
+}
+.step-group.now { border-color: #ffa726; background: #fff8e1; }
+.step-group.empty { border-style: dashed; border-color: #cfd8dc; background: transparent; }
+.step-dots {
+  display: grid;
+  grid-template-columns: repeat(3, 14px);
+  grid-auto-rows: 14px;
+  gap: 4px;
+  justify-content: center;
+  height: 50px;
+}
+.step-dots i { border-radius: 50%; background: #29b6f6; }
+.step-group.now .step-dots i { background: #fb8c00; }
+.step-total {
+  display: block;
+  height: 32px;
+  line-height: 32px;
+  font-size: 1.4rem;
+  color: #0277bd;
+}
+.step-group.now .step-total { color: #e65100; }
+
 /* じゅくご（かんじ２）の「なにを こたえるか」の 見出し。
    よみを えらぶ 問題と かんじを えらぶ 問題が まざるので、語の上に 小さく 出す。 */
 .kw-ask {

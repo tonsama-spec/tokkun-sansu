@@ -209,6 +209,8 @@
   const MODE_LABELS = {
     add10: 'たしざん１',
     add20: 'たしざん２',
+    addStep1: 'たしざん３',
+    addStep2: 'たしざん４',
     sub10: 'ひきざん１',
     sub20: 'ひきざん２',
     word10: 'ぶんしょうもんだい１',
@@ -237,6 +239,8 @@
   const MODE_COLORS = {
     add10: '#4FC3F7',
     add20: '#26C6DA',
+    addStep1: '#29B6F6',
+    addStep2: '#0288D1',
     sub10: '#FFA726',
     sub20: '#FF7043',
     word10: '#AB47BC',
@@ -265,9 +269,11 @@
   // モードの種類：number=計算式, sentence=文章題, clock=いまなんじ（じ・じはん）, clockAdd=なんぷんご（じ・じはん）,
   //   clockSet=とけいをあわせる, clockMin=なんじなんぷん（2年生）, clockAddMin=じかんのけいさん（2年生）,
   //   hissan=ひっ算（たてに組んだ式）, kanji=かんじ穴あき, coin=こうかできんがくをつくる, kotoba=ことば（4たく）,
-  //   kanjiWord=かんじレベル２（じゅくごの読み方を4択でえらぶ）
+  //   kanjiWord=かんじレベル２（じゅくごの読み方を4択でえらぶ）,
+  //   stepAdd=おなじ数ずつ たしていく（2＋2→4＋2→6＋2。かけ算の じゅんび）
   const MODE_KIND = {
     add10: 'number', add20: 'number', sub10: 'number', sub20: 'number',
+    addStep1: 'stepAdd', addStep2: 'stepAdd',
     word10: 'sentence', word20: 'sentence',
     clock1: 'clock', clock2: 'clockAdd', clock3: 'clockSet',
     kanji1: 'kanji',
@@ -291,7 +297,7 @@
   const MONEY_PER_ROUND = 5;
   // ステータス（見習い〜マスター）の対象モード。新しいモードを追加するときはここにも必ず追加する。
   // かんじだけは「おぼえた字の数」でレベルが決まる（STATUS_LEVEL_STRATEGYのmastery）。それ以外はタイム（はやさ）で決まる。
-  const STATUS_MODE_KEYS = ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanji2', 'kanji3', 'kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'kanjiWord1', 'kanjiWord2', 'kanjiWord3', 'dokkai1', 'dokkai2', 'kotoba2'];
+  const STATUS_MODE_KEYS = ['add10', 'add20', 'addStep1', 'addStep2', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanji2', 'kanji3', 'kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'kanjiWord1', 'kanjiWord2', 'kanjiWord3', 'dokkai1', 'dokkai2', 'kotoba2'];
   const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery', kanji3: 'mastery' };
   // かんじのレベルアップ条件（おぼえた字の数）。レベルが10段階になったので9個ずつ（Lv.2〜Lv.10）。
   const KANJI_LEVEL_THRESHOLDS = [9, 18, 27, 36, 44, 53, 62, 71, 80];
@@ -302,7 +308,7 @@
   const KANJI_LEVEL_THRESHOLDS_G6 = [21, 42, 64, 85, 106, 127, 149, 170, 191];
   // ステータス画面の学年タブ。学年ごとに出すモードを分ける（合計レベル・とっくんの見た目はSTATUS_MODE_KEYS全体で計算）。
   const GRADE_STATUS_KEYS = {
-    1: ['add10', 'add20', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanjiWord1', 'dokkai1'],
+    1: ['add10', 'add20', 'addStep1', 'addStep2', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanjiWord1', 'dokkai1'],
     2: ['kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'kanji2', 'kanjiWord2', 'dokkai2', 'kotoba2'],
     3: ['kanji3', 'kanjiWord3'],
   };
@@ -330,7 +336,7 @@
   // ホーム画面の「きょうか」タブ。モードがふえてきたので、さんすう／こくごでサブメニューに分ける。
   // 新しいモードを追加するときはここにも必ず追加する。
   const MODE_GENRE = {
-    add10: 'math', add20: 'math', sub10: 'math', sub20: 'math',
+    add10: 'math', add20: 'math', addStep1: 'math', addStep2: 'math', sub10: 'math', sub20: 'math',
     word10: 'math', word20: 'math',
     clock1: 'math', clock2: 'math', clock3: 'math',
     coin1: 'math',
@@ -437,6 +443,7 @@
   // クエストカードの アイコン（モードキー → スプライト名）
   const QUEST_SPRITES = {
     add10: 'plus',      add20: 'plus',
+    addStep1: 'plus',   addStep2: 'plus',
     sub10: 'minus',     sub20: 'minus',
     word10: 'pencil',   word20: 'pencil',
     clock1: 'clock',    clock4: 'clock',
@@ -454,6 +461,7 @@
   // たたかう敵（モードキー → スプライト名）
   const MONSTER_SPRITES = {
     add10: 'slime',     add20: 'slimeking',
+    addStep1: 'slime',  addStep2: 'slimeking',
     sub10: 'bat',       sub20: 'bat',
     word10: 'ghost',    word20: 'ghost',
     clock1: 'golem',    clock2: 'golem',  clock3: 'golem',
@@ -539,6 +547,8 @@
   const QUEST_INFO = {
     add10:      { icon: '➕',  name: 'たしざんの　いずみ',       sub: 'たしざん｜10までの　かず' },
     add20:      { icon: '➕',  name: 'くりあがりの　たき',       sub: 'たしざん｜20までの　かず' },
+    addStep1:   { icon: '➕',  name: 'とびいしの　かわ',         sub: 'たしざん３｜2〜5ずつ　たしていく' },
+    addStep2:   { icon: '➕',  name: 'おおとびの　いわば',       sub: 'たしざん４｜6〜9ずつ　たしていく' },
     sub10:      { icon: '➖',  name: 'ひきざんの　どうくつ',     sub: 'ひきざん｜10までの　かず' },
     sub20:      { icon: '➖',  name: 'くりさがりの　たにま',     sub: 'ひきざん｜20までの　かず' },
     word10:     { icon: '📝', name: 'ものがたりの　のはら',     sub: 'ぶんしょうもんだい｜10まで' },
@@ -569,6 +579,8 @@
   const MONSTERS = {
     add10:      { face: '👾', name: 'スライム' },
     add20:      { face: '👾', name: 'スライムキング' },
+    addStep1:   { face: '👾', name: 'ぴょんぴょんスライム' },
+    addStep2:   { face: '👾', name: 'おおとびスライム' },
     sub10:      { face: '🦇', name: 'コウモリ' },
     sub20:      { face: '🦇', name: 'おおコウモリ' },
     word10:     { face: '👻', name: 'ものしりゴースト' },
@@ -619,7 +631,7 @@
     { id: 'streak-14',   emoji: '🔥', name: 'ふたまわり　つづけた', desc: '14日　つづける',                  check: c => c.streak >= 14 },
     // --- さんすう ---
     { id: 'kuku-master', emoji: '🐙', name: '九九マスター',       desc: '九九の　とうを　Lv.10に',          check: c => c.lv('kuku2') >= 10 },
-    { id: 'keisan-5',    emoji: '🧮', name: 'けいさんの　たつじん', desc: 'たしざん・ひきざん　ぜんぶ　Lv.5', check: c => ['add10', 'add20', 'sub10', 'sub20'].every(k => c.lv(k) >= 5) },
+    { id: 'keisan-5',    emoji: '🧮', name: 'けいさんの　たつじん', desc: 'たしざん・ひきざんの　１と２を　Lv.5', check: c => ['add10', 'add20', 'sub10', 'sub20'].every(k => c.lv(k) >= 5) },
     { id: 'hissan-max',  emoji: '🧌', name: 'ひっ算マスター',     desc: 'ひっ算１・２を　Lv.10に',          check: c => c.lv('hissan1') >= 10 && c.lv('hissan2') >= 10 },
     { id: 'tokei-8',     emoji: '⏰', name: 'とけいマスター',     desc: 'とけい　ぜんぶ　Lv.8いじょう',      check: c => ['clock1', 'clock2', 'clock3', 'clock4', 'clock5', 'clock6'].every(k => c.lv(k) >= 8) },
     { id: 'coin-master', emoji: '🐷', name: 'おかねの　たつじん', desc: 'おかねを　Lv.10に',                check: c => c.lv('coin1') >= 10 },
@@ -787,7 +799,12 @@
   const DOKKAI_LEVEL_SECONDS = [300, 265, 235, 205, 180, 158, 138, 120, 100];
   // 2年生のよみとりは本文が10文ぜんごと長いので、1年生ぶんより さらに ゆるめ。
   const DOKKAI_LEVEL_SECONDS_G2 = [430, 385, 345, 305, 270, 240, 210, 185, 160];
+  // たしざん３・４（おなじ数ずつ たす）は 12問。1問ごとに こたえあわせを 見せる
+  // 1.2びょう（あわせて やく14びょう）も ふくまれるので、そのぶんも 入れて ある。
+  const STEP_ADD_LEVEL_SECONDS = [140, 122, 107, 94, 82, 71, 61, 52, 44];
+  const STEP_ADD_LEVEL_SECONDS_HARD = [180, 158, 139, 122, 106, 92, 79, 67, 57];
   const LEVEL_SECONDS_BY_KEY = {
+    addStep1: STEP_ADD_LEVEL_SECONDS, addStep2: STEP_ADD_LEVEL_SECONDS_HARD,
     add10: NUMBER_LEVEL_SECONDS, add20: NUMBER_LEVEL_SECONDS_20,
     sub10: SUB_LEVEL_SECONDS, sub20: SUB_LEVEL_SECONDS_20,
     word10: WORD_LEVEL_SECONDS, word20: WORD_LEVEL_SECONDS,
@@ -1477,6 +1494,37 @@
     ],
   };
 
+  // ---------- おなじ数ずつ たす（たしざん３・４。かけ算の じゅんび） ----------
+  // 2＋2＝4 → 4＋2＝6 → 6＋2＝8 のように、まえの こたえに おなじ数を たしていく。
+  // 1つの数に つき 3問で 1セット。モードの 数を ぜんぶ 1回ずつ 出す（4セット＝12問）。
+  // 1年生は「×」を まだ ならわないので、式には 出さず「2が 4つで 8」と ことばで 見せる。
+  const STEP_ADD_NUMBERS = { addStep1: [2, 3, 4, 5], addStep2: [6, 7, 8, 9] };
+  const STEP_ADD_PER_SET = 3;
+
+  // 出す じゅんばんは、セットの 中では かえずに「どの数から やるか」だけ まぜる
+  function buildStepAddItems(key) {
+    const items = [];
+    shuffle(STEP_ADD_NUMBERS[key]).forEach(n => {
+      for (let i = 1; i <= STEP_ADD_PER_SET; i++) items.push({ a: n * i, b: n, op: '+' });
+    });
+    return items;
+  }
+
+  // 式の下に 出す「まとまり」の図。いま たす まとまりだけ 色を かえる。
+  // まだ 出て いない まとまりも 空の わくで 先に ならべて おくので、
+  // 問題が すすんでも 高さが かわらない（＝下の せんたくしボタンが 動かない）。
+  function renderStepAddHTML(q) {
+    const current = q.a / q.b + 1; // いま たす まとまりが 何こめか
+    const groups = Array.from({ length: STEP_ADD_PER_SET + 1 }, (_, i) => {
+      const nth = i + 1;
+      const cls = nth === current ? ' now' : (nth > current ? ' empty' : '');
+      const dots = nth <= current ? '<i></i>'.repeat(q.b) : '';
+      const total = nth < current ? q.b * nth : (nth === current ? '?' : '');
+      return `<span class="step-group${cls}"><span class="step-dots">${dots}</span><span class="step-total">${total}</span></span>`;
+    }).join('');
+    return `<div>${q.a} + ${q.b} = ?</div><div class="step-groups" aria-hidden="true">${groups}</div>`;
+  }
+
   // ---------- 九九（2年生のかけざんモード） ----------
   const KUKU_ROUND_LENGTH = 20;
 
@@ -1714,6 +1762,10 @@
         }
       }
       return pickWeightedItems(key, items, CLOCK_ROUND_LENGTH);
+    }
+
+    if (kind === 'stepAdd') {
+      return buildStepAddItems(key);
     }
 
     if (kind === 'hissan') {
@@ -2158,7 +2210,7 @@
     el.clockFace.classList.remove('detailed'); // 分の目もりつき（2年生）の大きい文字ばんはここでいったん解除する
     el.coinArea.classList.add('hidden');
     el.clocksetArea.classList.add('hidden');
-    el.problem.classList.toggle('sentence', kind !== 'number' && kind !== 'kanjiWord' && kind !== 'dokkai');
+    el.problem.classList.toggle('sentence', kind !== 'number' && kind !== 'stepAdd' && kind !== 'kanjiWord' && kind !== 'dokkai');
     // たしざん・ひきざんのときだけ、サクランボの場所を あけておく
     el.problem.classList.toggle('number', kind === 'number');
     // かんじのときだけ、「べつのよみ」ヒントの ばしょを 下に あけておく
@@ -2214,6 +2266,12 @@
       el.clockFace.classList.remove('hidden');
       el.clockFace.classList.add('detailed');
       choices = clockCalcChoices(q.hour, q.minute, q.addMin);
+    } else if (kind === 'stepAdd') {
+      const answer = solveOp(q);
+      state.currentAnswer = answer;
+      state.currentQuestionLabel = `${q.a} + ${q.b}`;
+      el.problem.innerHTML = renderStepAddHTML(q);
+      choices = generateChoices(answer);
     } else if (kind === 'hissan') {
       const answer = solveOp(q);
       state.currentAnswer = answer;
@@ -2482,6 +2540,15 @@
       }
     }
 
+    // おなじ数ずつ たす 問題は、つぎの式が この こたえから はじまるので、
+    // 合っていても まちがっていても 正しい こたえを 図と ことばで 見せてから すすむ
+    if (MODE_KIND[itemKey] === 'stepAdd') {
+      const totalEl = el.problem.querySelector('.step-group.now .step-total');
+      if (totalEl) totalEl.textContent = state.currentAnswer;
+      const fact = `${q.b}が　${q.a / q.b + 1}つで　${state.currentAnswer}`;
+      el.feedback.textContent = value === state.currentAnswer ? `⭕ ${fact}！` : `${fact}　だよ`;
+    }
+
     const advance = () => {
       state.qIndex++;
       updateMonsterHp();
@@ -2583,6 +2650,8 @@
   // 日課の候補モード。1年生ぶんの全モードから、そのときレベルが低い（苦手な）ものを毎日10こ選ぶ
   // （例：たしざん1がLv.5でもとけいがLv.1なら、とけいが日課に出る）。
   const DAILY_TASK_CANDIDATE_KEYS = GRADE_STATUS_KEYS[1];
+  // レベルに かんけいなく まいにち かならず 日課に 入れる モード（10この うちに ふくむ）。
+  const DAILY_TASK_FIXED_KEYS = ['addStep1', 'addStep2'];
 
   // 文字列を適当な数値に変換するだけの簡易ハッシュ（同じ日・同じキーなら常に同じ値になる＝
   // レベルが同点のときの並び順を「今日は何となくこの順」で安定させるために使う）
@@ -2605,19 +2674,21 @@
     const saved = loadDailyTaskState();
     if (saved && saved.dateKey === todayKey && Array.isArray(saved.modes)
         && saved.modes.length === DAILY_TASK_COUNT
-        && saved.modes.every(m => candidates.includes(m))) {
+        && saved.modes.every(m => candidates.includes(m))
+        && DAILY_TASK_FIXED_KEYS.every(m => saved.modes.includes(m))) {
       return saved.modes;
     }
 
-    const pickedKeys = candidates
+    const pickedKeys = DAILY_TASK_FIXED_KEYS.concat(candidates
+      .filter(key => !DAILY_TASK_FIXED_KEYS.includes(key))
       .map(key => ({
         key,
         level: levelInfoForKey(history, key).level,
         tieBreak: simpleHash(todayKey + key),
       }))
       .sort((a, b) => a.level - b.level || a.tieBreak - b.tieBreak)
-      .slice(0, DAILY_TASK_COUNT)
-      .map(r => r.key);
+      .slice(0, DAILY_TASK_COUNT - DAILY_TASK_FIXED_KEYS.length)
+      .map(r => r.key));
     // 表示はレベル順ではなく、いつものモード並び順にそろえる（毎回順番がバラバラだと見づらいため）
     const modes = candidates.filter(key => pickedKeys.includes(key));
     saveDailyTaskState({ dateKey: todayKey, modes });
@@ -3243,7 +3314,7 @@
   // 2年生のモードを作ったら、ここにモードキーを足すだけでパラメータに入る。
   const PARAM_AXIS_MODES = {
     1: {
-      keisan: ['add10', 'add20', 'sub10', 'sub20'],
+      keisan: ['add10', 'add20', 'addStep1', 'addStep2', 'sub10', 'sub20'],
       bunsho: ['word10', 'word20', 'dokkai1'],
       tokei: ['clock1', 'clock2', 'clock3'],
       okane: ['coin1'],
@@ -3405,6 +3476,7 @@
   // 1問あたりの目安時間（秒）。これより速いとボーナス、おそいと少なめになる。
   const PARAM_TARGET_SECONDS = {
     add10: 4, add20: 4, sub10: 4, sub20: 4,
+    addStep1: 5, addStep2: 7,
     word10: 15, word20: 15,
     clock1: 8, clock2: 8, clock3: 20,
     coin1: 20,
@@ -5088,8 +5160,9 @@
     clearDelayedHints();
     state.key = key;
     const built = buildQueueItems(key);
-    // よみとりは、本文の ながれに そって 問題が ならべて あるので、じゅんばんを かえない
-    state.queue = MODE_KIND[key] === 'dokkai' ? built : shuffle(built);
+    // よみとりは 本文の ながれ、stepAdd は まえの こたえに つづく じゅんばんなので かえない
+    const keepOrder = MODE_KIND[key] === 'dokkai' || MODE_KIND[key] === 'stepAdd';
+    state.queue = keepOrder ? built : shuffle(built);
     state.total = state.queue.length;
     state.qIndex = 0;
     state.correct = 0;
