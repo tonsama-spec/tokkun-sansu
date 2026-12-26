@@ -2826,7 +2826,11 @@
   const DAILY_TASK_COUNT = 10;
   // 日課の候補モード。1年生ぶんの全モードから、そのときレベルが低い（苦手な）ものを毎日10こ選ぶ
   // （例：たしざん1がLv.5でもとけいがLv.1なら、とけいが日課に出る）。
-  const DAILY_TASK_CANDIDATE_KEYS = GRADE_STATUS_KEYS[1];
+  const DAILY_TASK_GRADE = 1;
+  const DAILY_TASK_CANDIDATE_KEYS = GRADE_STATUS_KEYS[DAILY_TASK_GRADE];
+  // その学年の レベル（しょうごうの Lv.）が ここまで 来たら、つぎの 学年の モードを なんこ まぜるか。
+  // 10この うちに ふくむ（ぜんぶの 数は ふえない）。
+  const DAILY_NEXT_GRADE_COUNTS = { 8: 2, 9: 3, 10: 4 };
   // レベルに かんけいなく まいにち かならず 日課に 入れる モード（10この うちに ふくむ）。
   const DAILY_TASK_FIXED_KEYS = ['addStep1', 'addStep2'];
 
@@ -2835,12 +2839,15 @@
   function simpleHash(str) {
     let h = 0;
     for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-    return h;
+    // よく かきまぜる（clock4・clock5・clock6 のように 名前が にた モードが かたまって えらばれないように）
+    h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+    h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+    return (h ^ (h >>> 16)) >>> 0;
   }
 
   function getDailyTaskModes(history) {
     const candidates = DAILY_TASK_CANDIDATE_KEYS;
-    if (candidates.length <= DAILY_TASK_COUNT) return candidates;
+    const nextKeys = GRADE_STATUS_KEYS[DAILY_TASK_GRADE + 1] || [];
 
     const todayKey = dailyEffectiveDateKey(new Date());
     // すでに今日（0:00切り替え）ぶんを選んであれば、それをそのまま使う。
@@ -2851,23 +2858,31 @@
     const saved = loadDailyTaskState();
     if (saved && saved.dateKey === todayKey && Array.isArray(saved.modes)
         && saved.modes.length === DAILY_TASK_COUNT
-        && saved.modes.every(m => candidates.includes(m))
+        && saved.modes.every(m => candidates.includes(m) || nextKeys.includes(m))
         && DAILY_TASK_FIXED_KEYS.every(m => saved.modes.includes(m))) {
       return saved.modes;
     }
 
-    const pickedKeys = DAILY_TASK_FIXED_KEYS.concat(candidates
-      .filter(key => !DAILY_TASK_FIXED_KEYS.includes(key))
+    // レベルが 低い（苦手な）ものから えらぶ
+    const pickWeakest = (keys, count) => keys
       .map(key => ({
         key,
         level: levelInfoForKey(history, key).level,
         tieBreak: simpleHash(todayKey + key),
       }))
       .sort((a, b) => a.level - b.level || a.tieBreak - b.tieBreak)
-      .slice(0, DAILY_TASK_COUNT - DAILY_TASK_FIXED_KEYS.length)
-      .map(r => r.key));
+      .slice(0, count)
+      .map(r => r.key);
+
+    const gradeLevel = avatarTierFor(equipmentInfo(history, DAILY_TASK_GRADE));
+    // ならった 字が 足りない「かんじ」は、おしても 問題が はじまらないので まぜない
+    const nextPicked = pickWeakest(nextKeys.filter(hasEnoughLearnedKanji), DAILY_NEXT_GRADE_COUNTS[gradeLevel] || 0);
+    const pickedKeys = DAILY_TASK_FIXED_KEYS.concat(pickWeakest(
+      candidates.filter(key => !DAILY_TASK_FIXED_KEYS.includes(key)),
+      DAILY_TASK_COUNT - DAILY_TASK_FIXED_KEYS.length - nextPicked.length));
     // 表示はレベル順ではなく、いつものモード並び順にそろえる（毎回順番がバラバラだと見づらいため）
-    const modes = candidates.filter(key => pickedKeys.includes(key));
+    const modes = candidates.filter(key => pickedKeys.includes(key))
+      .concat(nextKeys.filter(key => nextPicked.includes(key)));
     saveDailyTaskState({ dateKey: todayKey, modes });
     return modes;
   }
@@ -3264,7 +3279,7 @@
           <span class="daily-task-check">${mark}</span>
           <span class="daily-task-label">
             <span class="dt-name">${info ? info.name : modeLabel(m)}</span>
-            <span class="dt-sub">${monster && !cleared ? `${monster.face} ${monster.name}` : (info ? info.sub : '')}</span>
+            <span class="dt-sub">${DAILY_TASK_CANDIDATE_KEYS.includes(m) ? '' : `⭐${GRADE_STATUS_LABELS[DAILY_TASK_GRADE + 1]}　`}${monster && !cleared ? `${monster.face} ${monster.name}` : (info ? info.sub : '')}</span>
           </span>
           <span class="daily-task-go">${go}</span>
         </div>
@@ -5840,7 +5855,7 @@
 
   function leaveBattle() {
     battleState.active = false;
-    goToHomeScreen();
+    leaveGame();
   }
 
   function beginRound() {
@@ -5997,10 +6012,20 @@
     showScreen(el.homeScreen);
   }
 
-  el.backBtn.addEventListener('click', () => {
+  // 問題から ぬける。日課・ふくしゅうから はじめた ときは マイページ、それいがいは ホームへ
+  function leaveGame() {
+    if (!gameFromDailyGoal) {
+      goToHomeScreen();
+      return;
+    }
     gameFromDailyGoal = false;
-    goToHomeScreen();
-  });
+    clearDelayedHints();
+    flushItemStats();
+    renderProfileScreen();
+    showScreen(el.recordsScreen);
+  }
+
+  el.backBtn.addEventListener('click', leaveGame);
 
   el.gameStartBtn.addEventListener('click', () => {
     ensureAudio();
@@ -6023,15 +6048,7 @@
 
   el.retryBtn.addEventListener('click', () => startGame(state.key, true));
 
-  el.homeBtn.addEventListener('click', () => {
-    if (gameFromDailyGoal) {
-      gameFromDailyGoal = false;
-      renderProfileScreen();
-      showScreen(el.recordsScreen);
-    } else {
-      goToHomeScreen();
-    }
-  });
+  el.homeBtn.addEventListener('click', leaveGame);
 
   [el.startHintToggle, el.gameHintToggle].forEach(label => {
     label.querySelector('input').addEventListener('change', (e) => {
