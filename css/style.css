@@ -2530,6 +2530,7 @@ body.battle-active #app {
 
 /* きょうの クエスト（もくひょう） */
 .daily-task-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+.daily-review-heading { margin: 10px 0 0; font-size: 0.9rem; font-weight: 700; color: var(--q-ink); }
 .daily-task-row {
   display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center;
   background: var(--q-panel); border: 3px solid var(--q-edge); border-radius: 4px;

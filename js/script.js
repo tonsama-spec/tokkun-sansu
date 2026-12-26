@@ -2824,15 +2824,19 @@
   }
 
   const DAILY_TASK_COUNT = 10;
-  // 日課の候補モード。1年生ぶんの全モードから、そのときレベルが低い（苦手な）ものを毎日10こ選ぶ
+  // 日課は「いまの学年（currentGrade。4月に 1つ 上がる）」の モードから、
+  // そのときレベルが低い（苦手な）ものを 毎日10こ えらぶ。
   // （例：たしざん1がLv.5でもとけいがLv.1なら、とけいが日課に出る）。
-  const DAILY_TASK_GRADE = 1;
-  const DAILY_TASK_CANDIDATE_KEYS = GRADE_STATUS_KEYS[DAILY_TASK_GRADE];
   // その学年の レベル（しょうごうの Lv.）が ここまで 来たら、つぎの 学年の モードを なんこ まぜるか。
   // 10この うちに ふくむ（ぜんぶの 数は ふえない）。
   const DAILY_NEXT_GRADE_COUNTS = { 8: 2, 9: 3, 10: 4 };
   // レベルに かんけいなく まいにち かならず 日課に 入れる モード（10この うちに ふくむ）。
-  const DAILY_TASK_FIXED_KEYS = ['addStep1', 'addStep2'];
+  const DAILY_TASK_FIXED_KEYS = { 1: ['addStep1', 'addStep2'] };
+  // ふくしゅう：1つ 前の 学年で、レベルが これより 下の モードは 日課10こに くわえて 出す。
+  const DAILY_REVIEW_LEVEL = 7;
+  // その学年の あいだは、レベルに かんけいなく いつも ふくしゅうに 出す モード
+  //（2年生は たし算・ひき算の 力が だいじ なので、たしざん２・ひきざん２）。
+  const DAILY_REVIEW_FIXED_KEYS = { 2: ['add20', 'sub20'] };
 
   // 文字列を適当な数値に変換するだけの簡易ハッシュ（同じ日・同じキーなら常に同じ値になる＝
   // レベルが同点のときの並び順を「今日は何となくこの順」で安定させるために使う）
@@ -2845,46 +2849,61 @@
     return (h ^ (h >>> 16)) >>> 0;
   }
 
-  function getDailyTaskModes(history) {
-    const candidates = DAILY_TASK_CANDIDATE_KEYS;
-    const nextKeys = GRADE_STATUS_KEYS[DAILY_TASK_GRADE + 1] || [];
-
+  // きょうの 日課。{ modes: 日課の10こ, review: 前の 学年の ふくしゅう }
+  function getDailyTasks(history) {
+    const grade = currentGrade();
     const todayKey = dailyEffectiveDateKey(new Date());
     // すでに今日（0:00切り替え）ぶんを選んであれば、それをそのまま使う。
     // これで、日課をやっている途中に他のモードを遊んでレベルが変わっても、
     // 次の0:00まで「その日に出した日課」が入れ替わらない。
-    // ただし、DAILY_TASK_COUNT を変えた日や、モード構成を変えた日は件数が合わなくなるので、
-    // そのときは保存を捨てて選びなおす（5こ時代の保存が残って10こにならない、をふせぐ）。
+    // （grade の 無い きろくは、1年生 だけだった ころの もの）
     const saved = loadDailyTaskState();
-    if (saved && saved.dateKey === todayKey && Array.isArray(saved.modes)
-        && saved.modes.length === DAILY_TASK_COUNT
-        && saved.modes.every(m => candidates.includes(m) || nextKeys.includes(m))
-        && DAILY_TASK_FIXED_KEYS.every(m => saved.modes.includes(m))) {
-      return saved.modes;
+    if (saved && saved.dateKey === todayKey && (saved.grade || 1) === grade
+        && Array.isArray(saved.modes) && saved.modes.length > 0) {
+      const known = list => (Array.isArray(list) ? list : []).filter(m => MODE_KIND[m]);
+      return { modes: known(saved.modes), review: known(saved.review) };
     }
 
+    // ならった 字が 足りない「かんじ」は、おしても 問題が はじまらないので 出さない
+    const keysOf = g => (GRADE_STATUS_KEYS[g] || []).filter(hasEnoughLearnedKanji);
+    const levelOf = key => levelInfoForKey(history, key).level;
     // レベルが 低い（苦手な）ものから えらぶ
     const pickWeakest = (keys, count) => keys
-      .map(key => ({
-        key,
-        level: levelInfoForKey(history, key).level,
-        tieBreak: simpleHash(todayKey + key),
-      }))
+      .map(key => ({ key, level: levelOf(key), tieBreak: simpleHash(todayKey + key) }))
       .sort((a, b) => a.level - b.level || a.tieBreak - b.tieBreak)
       .slice(0, count)
       .map(r => r.key);
 
-    const gradeLevel = avatarTierFor(equipmentInfo(history, DAILY_TASK_GRADE));
-    // ならった 字が 足りない「かんじ」は、おしても 問題が はじまらないので まぜない
-    const nextPicked = pickWeakest(nextKeys.filter(hasEnoughLearnedKanji), DAILY_NEXT_GRADE_COUNTS[gradeLevel] || 0);
-    const pickedKeys = DAILY_TASK_FIXED_KEYS.concat(pickWeakest(
-      candidates.filter(key => !DAILY_TASK_FIXED_KEYS.includes(key)),
-      DAILY_TASK_COUNT - DAILY_TASK_FIXED_KEYS.length - nextPicked.length));
-    // 表示はレベル順ではなく、いつものモード並び順にそろえる（毎回順番がバラバラだと見づらいため）
-    const modes = candidates.filter(key => pickedKeys.includes(key))
-      .concat(nextKeys.filter(key => nextPicked.includes(key)));
-    saveDailyTaskState({ dateKey: todayKey, modes });
-    return modes;
+    const gradeLevel = avatarTierFor(equipmentInfo(history, grade));
+    const nextPicked = pickWeakest(keysOf(grade + 1), DAILY_NEXT_GRADE_COUNTS[gradeLevel] || 0);
+    const fixed = DAILY_TASK_FIXED_KEYS[grade] || [];
+    let picked = fixed.concat(pickWeakest(
+      keysOf(grade).filter(key => !fixed.includes(key)),
+      DAILY_TASK_COUNT - fixed.length - nextPicked.length), nextPicked);
+
+    // いつも 出す ふくしゅうは、下の「足りない ぶん」に つかわない
+    const reviewFixed = DAILY_REVIEW_FIXED_KEYS[grade] || [];
+    // 3年生いじょうは モードが 10こ 無いので、足りない ぶんは 下の 学年から おぎなう
+    for (let g = grade - 1; g >= 1 && picked.length < DAILY_TASK_COUNT; g--) {
+      picked = picked.concat(pickWeakest(
+        keysOf(g).filter(key => !reviewFixed.includes(key)), DAILY_TASK_COUNT - picked.length));
+    }
+
+    const review = keysOf(grade - 1).filter(key => !picked.includes(key)
+      && (reviewFixed.includes(key) || levelOf(key) < DAILY_REVIEW_LEVEL));
+
+    // 表示はレベル順ではなく、いつものモード並び順にそろえる（毎回順番がバラバラだと見づらいため）。
+    // いまの 学年 → つぎの 学年 → 下の 学年 の じゅん。
+    const order = [grade, grade + 1].concat(Array.from({ length: grade - 1 }, (_, i) => grade - 1 - i));
+    const modes = [].concat(...order.map(g => (GRADE_STATUS_KEYS[g] || []).filter(key => picked.includes(key))));
+    saveDailyTaskState({ dateKey: todayKey, grade, modes, review });
+    return { modes, review };
+  }
+
+  // 日課 ＋ ふくしゅう の ぜんぶ
+  function getDailyTaskModes(history) {
+    const { modes, review } = getDailyTasks(history);
+    return modes.concat(review);
   }
 
   function isDailyTasksAllDone(history) {
@@ -3255,7 +3274,7 @@
     const playedTodayByMode = new Set(
       history.filter(h => dailyEffectiveDateKey(new Date(h.date)) === todayKey).map(h => h.key)
     );
-    const todaysModes = getDailyTaskModes(history);
+    const daily = getDailyTasks(history);
     renderDailyProgress(history);
 
     // ぜんもん 正かいした（＝敵を たおした）モードは「クリア」、
@@ -3266,7 +3285,12 @@
         .map(h => h.key)
     );
 
-    el.dailyTaskList.innerHTML = todaysModes.map(m => {
+    // いまの 学年と ちがう モードには「⭐2ねんせい」のように 学年を つける
+    const gradeTag = m => {
+      const g = Number(Object.keys(GRADE_STATUS_KEYS).find(x => GRADE_STATUS_KEYS[x].includes(m)));
+      return g === currentGrade() ? '' : `${g > currentGrade() ? '⭐' : ''}${GRADE_STATUS_LABELS[g]}　`;
+    };
+    const taskRow = m => {
       const cleared = clearedToday.has(m);
       const tried = playedTodayByMode.has(m);
       const info = QUEST_INFO[m];
@@ -3279,12 +3303,15 @@
           <span class="daily-task-check">${mark}</span>
           <span class="daily-task-label">
             <span class="dt-name">${info ? info.name : modeLabel(m)}</span>
-            <span class="dt-sub">${DAILY_TASK_CANDIDATE_KEYS.includes(m) ? '' : `⭐${GRADE_STATUS_LABELS[DAILY_TASK_GRADE + 1]}　`}${monster && !cleared ? `${monster.face} ${monster.name}` : (info ? info.sub : '')}</span>
+            <span class="dt-sub">${gradeTag(m)}${monster && !cleared ? `${monster.face} ${monster.name}` : (info ? info.sub : '')}</span>
           </span>
           <span class="daily-task-go">${go}</span>
         </div>
       `;
-    }).join('');
+    };
+    el.dailyTaskList.innerHTML = daily.modes.map(taskRow).join('')
+      + (daily.review.length ? `<h3 class="daily-review-heading">🔁 ${GRADE_STATUS_LABELS[currentGrade() - 1]}の　ふくしゅう</h3>` : '')
+      + daily.review.map(taskRow).join('');
     const allDone = isDailyTasksAllDone(history);
     el.dailyDoneMsg.classList.toggle('hidden', !allDone);
 
@@ -5946,7 +5973,7 @@
     return html + '</span>';
   }
 
-  // きょうの ノルマバー（拠点に出す。10マスで たっせい ぐあいが 一目で わかる）
+  // きょうの ノルマバー（拠点に出す。1こ 1マスで たっせい ぐあいが 一目で わかる）
   function renderDailyProgress(history) {
     const todayKey = dailyEffectiveDateKey(new Date());
     const playedToday = new Set(
