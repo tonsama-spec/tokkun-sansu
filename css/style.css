@@ -501,6 +501,19 @@ body.game-active #app {
 /* たてが みじかい スマホでは、ボタンまで 1画面に おさまるように すこし 小さくする */
 .clock-face-wrap.detailed svg { width: min(230px, 72vw, 30vh); height: min(230px, 72vw, 30vh); }
 
+/* とけい４〜６（2年生）の「5・10・15…」分の目じるし。3びょう まよったら .show が付いてふわっと出る
+   （kanji-hintと同じ考えかた：opacity:0 → fade-in）。 */
+.clock-min-hint {
+  fill: #ad1457;
+  font-weight: bold;
+  opacity: 0;
+  pointer-events: none;
+}
+.clock-min-hint.show { animation: kanji-hint-fade-in 0.9s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .clock-min-hint.show { animation: none; opacity: 0.85; }
+}
+
 .choice-btn.small-text { font-size: 1.3rem; }
 
 .choices-grid {

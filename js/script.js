@@ -411,7 +411,7 @@
   // ---------- 問題の まえの べんきょう ----------
   // どの 学年の クエストも、レベルが これより 下の うちは
   // 「スタート → まなびのもりの 内容 → もんだい スタート！」の じゅんに する。
-  const PRESTUDY_LEVEL = 5;
+  const PRESTUDY_LEVEL = 3;
   // クエスト → さきに べんきょうする 内容。1回に 1つずつ、はじめる たびに じゅんばんに かわる。
   //   [題材のキー, その中の なん番め]（九九は だん。のこりは タブの ばんごうで、0はじまり）
   // かんじ・じゅくごは ここに 書かない（これから 出る 字を その場で レッスンに する。kanjiPrestudyLesson）。
@@ -1085,8 +1085,16 @@
 
   // detailed=true で「分の目もり」を60本ひく（2年生の なんじなんぷん用。
   // 目もりが無いと1分きざみは読みようがないため）。1年生のとけい１〜３は今までどおり目もりなし。
-  function renderClockSVG(hour, minute, detailed = false) {
-    const cx = 60, cy = 60, r = 55;
+  // detailedのときは文字ばんの外がわに「5・10・15…」の分の目じるしも しこんでおく（最初は見えない。
+  // 3びょう まよったら scheduleDelayedHints() が .clock-min-hint に .show を つけて出す）。
+  // そのぶん外がわに あきが いるので、detailedのときだけ viewBoxを 少し大きくする（はりや文字ばんの大きさは かえない）。
+  // countFromDelta は「○ふんご・○ふんまえ」（とけい６）のときだけ、お題の ずらす分（符号つき）を わたす。
+  // わたすと、目じるしは「0ふん」固定ではなく いまの長い針の いちを 0 にして、
+  // delta が ＋なら 時計まわりに、－なら 反時計まわりに 5・10・15…と かぞえた ものになる
+  // （「いまの針から 何分で とどくか」が そのまま読めるように するため）。
+  function renderClockSVG(hour, minute, detailed = false, countFromDelta = null) {
+    const size = detailed ? 150 : 120;
+    const cx = size / 2, cy = size / 2, r = 55;
     const hourAngle = (hour % 12) * 30 + minute * 0.5;
     const minuteAngle = minute * 6;
     const hourRad = (hourAngle - 90) * Math.PI / 180;
@@ -1113,16 +1121,72 @@
         minuteTicks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${isFive ? '#555' : '#c0c0c0'}" stroke-width="${isFive ? 1.8 : 0.9}" stroke-linecap="round" />`;
       }
     }
+    // 1〜12の外がわに「5・10・15…」の分の目じるし（最初は.clock-min-hintがopacity:0で見えない）
+    let minuteHints = '';
+    if (detailed) {
+      const dir = countFromDelta != null && countFromDelta < 0 ? -1 : 1;
+      for (let i = 1; i <= 12; i++) {
+        const angle = (i * 30 - 90) * Math.PI / 180;
+        const nx = cx + (r + 13) * Math.cos(angle);
+        const ny = cy + (r + 13) * Math.sin(angle);
+        const absMin = (i * 5) % 60;
+        // ふつうは「12時＝0ふん」固定。countFromDeltaがある ときだけ、いまの針（minute）からの
+        // かぞえかた（かける ほうこうは delta の 符号）に なおす。
+        const label = countFromDelta == null
+          ? absMin
+          : (((dir === 1 ? absMin - minute : minute - absMin) % 60) + 60) % 60;
+        // countFromDeltaが あるときは、こたえに たどりつくまでの ぶんだけ 出す（0は いまの針の いちなので 出さない。
+        // 55まで ぜんぶ 出すと 見づらいため）。
+        if (countFromDelta != null && (label <= 0 || label > Math.abs(countFromDelta))) continue;
+        minuteHints += `<text class="clock-min-hint" x="${nx.toFixed(1)}" y="${(ny + 3).toFixed(1)}" font-size="9" text-anchor="middle">${label}</text>`;
+      }
+    }
     return `
-      <svg viewBox="0 0 120 120">
+      <svg viewBox="0 0 ${size} ${size}">
         <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#333" stroke-width="3" />
         ${minuteTicks}
         ${ticks}
-        <line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#333" stroke-width="5" stroke-linecap="round" />
-        <line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#333" stroke-width="3" stroke-linecap="round" />
+        ${minuteHints}
+        <line class="clock-hour-hand" x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#333" stroke-width="5" stroke-linecap="round" />
+        <line class="clock-minute-hand" x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#333" stroke-width="3" stroke-linecap="round" />
         <circle cx="${cx}" cy="${cy}" r="4" fill="#333" />
       </svg>
     `;
+  }
+
+  let clockAddMinAnimFrame = null;
+
+  // とけい６（○ふんご・○ふんまえ）の 答え合わせの あと、はりを じっさいに ${addMin}ぶん 動かして見せる。
+  // x1,y1（中心）は renderClockSVG が 描いた <line> からそのまま読む。x2,y2（さき）は毎フレーム
+  // 角度から計算しなおす（renderClockSVGの 計算式と そろえてある）。
+  // hourAngle・minuteAngleは total（のべ分数）からそのまま出す。360度ずれても cos/sin は
+  // 同じ向きになるので、12をまたいでも・時だけ進んでも 特別な分岐なしで 正しい向きに回る。
+  function animateClockHands(hour, minute, addMin, onDone) {
+    if (clockAddMinAnimFrame) { cancelAnimationFrame(clockAddMinAnimFrame); clockAddMinAnimFrame = null; }
+    const hourHand = el.clockFace.querySelector('.clock-hour-hand');
+    const minuteHand = el.clockFace.querySelector('.clock-minute-hand');
+    if (!hourHand || !minuteHand) { if (onDone) onDone(); return; }
+    const cx = Number(hourHand.getAttribute('x1'));
+    const cy = Number(hourHand.getAttribute('y1'));
+    const fromTotal = hour * 60 + minute;
+    const toTotal = fromTotal + addMin;
+    const duration = Math.max(400, Math.abs(addMin) * 30);
+    const start = performance.now();
+    function tick(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3); // おわりぎわを ゆっくりにして 止まる場所を 追えるようにする
+      const total = fromTotal + (toTotal - fromTotal) * eased;
+      const hourRad = (total * 0.5 - 90) * Math.PI / 180;
+      const minRad = (total * 6 - 90) * Math.PI / 180;
+      hourHand.setAttribute('x2', (cx + 28 * Math.cos(hourRad)).toFixed(1));
+      hourHand.setAttribute('y2', (cy + 28 * Math.sin(hourRad)).toFixed(1));
+      minuteHand.setAttribute('x2', (cx + 44 * Math.cos(minRad)).toFixed(1));
+      minuteHand.setAttribute('y2', (cy + 44 * Math.sin(minRad)).toFixed(1));
+      if (t < 1) { clockAddMinAnimFrame = requestAnimationFrame(tick); return; }
+      clockAddMinAnimFrame = null;
+      if (onDone) onDone();
+    }
+    clockAddMinAnimFrame = requestAnimationFrame(tick);
   }
 
   // ---------- とけい３（ボタンで　じこくを　あわせる） ----------
@@ -1237,6 +1301,8 @@
   // かんじの「べつのよみ」ヒントを 出すまでの 時間
   //（よみを 思い出す 時間を 先に あげたいため）。
   const KANJI_HINT_DELAY_MS = 3000;
+  // とけい４〜６（2年生）で、文字ばんの外に「5・10・15…」の分の目じるしを 出すまでの 時間。
+  const CLOCK_MIN_HINT_DELAY_MS = 3000;
 
   // この問題に サクランボが いるかどうか。くり上がり・くり下がりの ない 問題（たしざん１・ひきざん１）は null。
   // target は サクランボを ぶら下げる 数字（'a' = まえ、'b' = うしろ）、
@@ -1304,19 +1370,23 @@
   }
 
   // いま出ている問題に しこんである ヒントを、それぞれの まち時間のあとに フェードインさせる。
-  //   .sakuranbo   … くり上がり・くり下がりの わけかた（3びょう）
-  //   .sakuranbo-step2 … くり下がりの つづき。10から 引いた のこり（6びょう）
+  //   .sakuranbo   … くり上がり・くり下がりの わけかた（3びょう、サクランボのチェックがONのときだけ）
+  //   .sakuranbo-step2 … くり下がりの つづき。10から 引いた のこり（6びょう、同上）
   //   .kanji-hint  … おなじ字の べつのよみ（3びょう）
+  //   .clock-min-hint … とけい４〜６の「5・10・15…」分の目じるし（3びょう）
+  // kanji-hint・clock-min-hintは チェックボックスが 出ない画面でも 出したいヒントなので、
+  // サクランボの「ヒントを出す」設定（sakuranboHintOn）には かからない。
   function scheduleDelayedHints() {
     clearDelayedHints();
     [
-      ['.sakuranbo', SAKURANBO_DELAY_MS],
-      ['.sakuranbo-step2', SAKURANBO_STEP2_DELAY_MS],
-      ['.kanji-hint', KANJI_HINT_DELAY_MS],
-    ].forEach(([selector, wait]) => {
-      const hints = Array.from(el.problem.querySelectorAll(selector));
+      ['.sakuranbo', SAKURANBO_DELAY_MS, el.problem, true],
+      ['.sakuranbo-step2', SAKURANBO_STEP2_DELAY_MS, el.problem, true],
+      ['.kanji-hint', KANJI_HINT_DELAY_MS, el.problem, false],
+      ['.clock-min-hint', CLOCK_MIN_HINT_DELAY_MS, el.clockFace, false],
+    ].forEach(([selector, wait, container, gated]) => {
+      const hints = Array.from(container.querySelectorAll(selector));
       if (hints.length === 0) return;
-      if (selector !== '.kanji-hint' && !sakuranboHintOn()) return;
+      if (gated && !sakuranboHintOn()) return;
       // 問題の とちゅうで チェックを 入れた ときは、もう たった 時間の ぶんだけ 早く 出す
       const delay = Math.max(0, wait - (Date.now() - state.questionStartTime));
       hintTimers.push(setTimeout(() => hints.forEach(h => h.classList.add('show')), delay));
@@ -2020,7 +2090,7 @@
     currentQuestionLabel: '',
     startTime: 0,
     questionStartTime: 0, // いまの1問を出した時こく（パラメータの「はやさ」ボーナスの計算につかう）
-    paramPoints: 0,       // このラウンドでたまったパラメータのポイント
+    paramPoints: {},      // このラウンドでたまったパラメータのポイント（モードキーごと。復習は問題ごとに元のキーがちがうため）
     queue: [],
     total: 0,
     mistakes: [],
@@ -2244,7 +2314,16 @@
   };
 
   // ---------- 画面切り替え ----------
+  // 画面は .screen.active の切りかえだけで、ほかは display:none（CSS）。
+  // なので非表示の画面ぶんの高さは無くなり、そのたびに window のスクロール位置がずれる・0にまきもどる。
+  // そこで、はなれる画面の いまのスクロール位置を おぼえておき、もどってきたら そこへ もどす
+  // （例：マイページを下のほうまでスクロールしてから問題をといて戻ると、スクロール0に飛ばされず続きから見られる）。
+  const screenScrollY = new Map();
+  let activeScreen = null;
+
   function showScreen(screen) {
+    if (screen === activeScreen) return; // もう その画面なら 何もしない（スクロールもさわらない）
+    if (activeScreen) screenScrollY.set(activeScreen, window.scrollY);
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     screen.classList.add('active');
     // たいけつ画面だけは画面ぴったりに固定して、スクロールでガタつかないようにする
@@ -2252,6 +2331,8 @@
     // 問題を とく 画面も 固定する（くわしくは CSS の body.game-active）
     document.body.classList.toggle('game-active', screen === el.gameScreen);
     if (screen === el.gameScreen) screen.scrollTop = 0;
+    window.scrollTo(0, screenScrollY.get(screen) || 0);
+    activeScreen = screen;
   }
 
   // ---------- 画面の拡大を止める ----------
@@ -2463,7 +2544,7 @@
       state.currentAnswer = timeLabelMin(result.hour, result.minute);
       state.currentQuestionLabel = `${fromLabel}の　${deltaLabel}`;
       el.problem.textContent = `いま ${fromLabel} です。${deltaLabel}は　なんじ？`;
-      el.clockFace.innerHTML = renderClockSVG(q.hour, q.minute, true);
+      el.clockFace.innerHTML = renderClockSVG(q.hour, q.minute, true, q.addMin);
       el.clockFace.classList.remove('hidden');
       el.clockFace.classList.add('detailed');
       choices = clockCalcChoices(q.hour, q.minute, q.addMin);
@@ -2732,7 +2813,7 @@
     if (value === state.currentAnswer) {
       state.correct++;
       updateMonsterHp(); // 正かいした しゅんかんに HP を へらす
-      addParamPointsForCorrect();
+      addParamPointsForCorrect(itemKey);
       playCorrectSound();
       if (!isTimed) {
         btnEl.classList.add('correct');
@@ -2772,6 +2853,9 @@
 
     if (isTimed) {
       advance();
+    } else if (MODE_KIND[itemKey] === 'clockAddMin') {
+      // こたえの じこくまで、じっさいに はりを 動かして見せてから すすむ（動かすぶんは q.addMin）
+      animateClockHands(q.hour, q.minute, q.addMin, () => setTimeout(advance, 700));
     } else {
       setTimeout(advance, 1200);
     }
@@ -2857,6 +2941,9 @@
     setState('daily_task_modes', state);
   }
 
+  // 日課の えらびかたルールを 変えたら この番号を 上げる。
+  // 今日ぶんが すでに 選んであっても、番号が ちがえば 古いルールの ぶんとみなして 選びなおす。
+  const DAILY_TASK_RULE_VERSION = 2;
   const DAILY_TASK_COUNT = 10;
   // 日課は「いまの学年（currentGrade。4月に 1つ 上がる）」の モードから、
   // そのときレベルが低い（苦手な）ものを 毎日10こ えらぶ。
@@ -2893,6 +2980,7 @@
     // （grade の 無い きろくは、1年生 だけだった ころの もの）
     const saved = loadDailyTaskState();
     if (saved && saved.dateKey === todayKey && (saved.grade || 1) === grade
+        && saved.ruleVersion === DAILY_TASK_RULE_VERSION
         && Array.isArray(saved.modes) && saved.modes.length > 0) {
       const known = list => (Array.isArray(list) ? list : []).filter(m => MODE_KIND[m]);
       return { modes: known(saved.modes), review: known(saved.review) };
@@ -2930,7 +3018,7 @@
     // いまの 学年 → つぎの 学年 → 下の 学年 の じゅん。
     const order = [grade, grade + 1].concat(Array.from({ length: grade - 1 }, (_, i) => grade - 1 - i));
     const modes = [].concat(...order.map(g => (GRADE_STATUS_KEYS[g] || []).filter(key => picked.includes(key))));
-    saveDailyTaskState({ dateKey: todayKey, grade, modes, review });
+    saveDailyTaskState({ dateKey: todayKey, grade, modes, review, ruleVersion: DAILY_TASK_RULE_VERSION });
     return { modes, review };
   }
 
@@ -3822,12 +3910,13 @@
     ).length;
   }
 
-  // 1問せいかいするたびに、その問題ぶんのポイントをためる（保存はラウンド終了時にまとめて1行）
-  function addParamPointsForCorrect() {
-    if (!PARAM_MODE_INDEX[state.key]) return;
+  // 1問せいかいするたびに、その問題ぶんのポイントをためる（保存はラウンド終了時にまとめて1行）。
+  // key は その問題の もとの モードキー（復習でも __srcKey を わたすので、ちゃんと そのモードの軸に たまる）。
+  function addParamPointsForCorrect(key) {
+    if (!PARAM_MODE_INDEX[key]) return;
     const seconds = Math.max(0, (Date.now() - state.questionStartTime) / 1000);
     const base = PARAM_ROUND_FULL_POINTS / Math.max(1, state.total);
-    state.paramPoints += base * paramSpeedFactor(state.key, seconds);
+    state.paramPoints[key] = (state.paramPoints[key] || 0) + base * paramSpeedFactor(key, seconds);
   }
 
   // ラウンド終了時に、たまったポイントを保存する。
@@ -5533,15 +5622,18 @@
     el.resultTime.textContent = isNumberMode
       ? `かかった時間: ${seconds}秒${isNewSpeedBest ? `　⚡自己ベスト更新！+${SPEED_BONUS_AMOUNT}円` : ''}`
       : '';
-    const paramResult = awardRoundParams(state.key, state.paramPoints, state.correct === state.total, roundId);
+    const paramResult = awardRoundParams(state.key, state.paramPoints[state.key] || 0, state.correct === state.total, roundId);
     renderResultParam(paramResult);
     renderMistakes();
     showScreen(el.resultScreen);
     animateMoneyGain(earnedThisRound, balanceBefore, balanceAfter);
   }
 
-  // 復習はいろいろなモードが混ざるので、きろく・おかね・パラメータは増やさない
+  // 復習はいろいろなモードが混ざるので、きろく・おかねは増やさない
   // （もういちど同じ問題を出しなおしているだけで、新しい記録ではないため）。
+  // 六角形のパラメータだけは、といた問題それぞれの もとのモードの軸に ちゃんと たまるように 加算する
+  //（まとめて1行にはできない＝モードごとに grade・axis が ちがう ことが あるため、
+  //  key ごとに べつの行として 保存する。復習の行は きろくとひもづかないので、roundId は 共有しない）。
   function endReviewGame() {
     const { emoji, title, detail } = getResultMessage(state.correct, state.total);
     renderResultQuestHeader('review', state.correct, state.total);
@@ -5551,6 +5643,7 @@
     el.resultTitle.textContent = title;
     el.resultDetail.textContent = detail;
     el.resultTime.textContent = '';
+    Object.keys(state.paramPoints).forEach(key => awardRoundParams(key, state.paramPoints[key], false));
     el.resultParam.classList.add('hidden');
     el.resultMoneySection.classList.add('hidden');
     el.retryBtn.classList.add('hidden');
@@ -5718,7 +5811,7 @@
     state.total = state.queue.length;
     state.qIndex = 0;
     state.correct = 0;
-    state.paramPoints = 0;
+    state.paramPoints = {};
     state.mistakes = [];
     resetMonster(key);
     el.gameStartLabel.textContent = `${modeLabel(key)}　ぜんぶで${state.total}もん`;
@@ -5747,7 +5840,7 @@
     state.total = state.queue.length;
     state.qIndex = 0;
     state.correct = 0;
-    state.paramPoints = 0;
+    state.paramPoints = {};
     state.mistakes = [];
     resetMonster('review');
     el.gameStartLabel.textContent = `🔁 復習　ぜんぶで${state.total}もん`;
