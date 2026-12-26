@@ -2967,6 +2967,14 @@ body.battle-active #app {
 .lv-dim       { color: #9e9e9e; }
 
 /* カードを よこに ならべる */
+/* おかね（問題の 画面の おさつ・こうかを 大きめに） */
+.lv-money { display: flex; flex-direction: column; gap: 14px; }
+.lv-money-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.lv-money-label { flex: none; min-width: 66px; text-align: right; font-size: 1rem; font-weight: bold; }
+.lv-money-coins { display: flex; flex-wrap: wrap; gap: 6px; }
+.lv-money .coin-chip { width: 38px; height: 38px; font-size: 0.75rem; animation: none; }
+.lv-money .coin-chip.is-bill { width: 58px; height: 32px; }
+
 .lv-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .lv-card {
   display: flex;

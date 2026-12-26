@@ -461,6 +461,7 @@
     kotoba2: [['shugoJutsugo', 0], ['shugoJutsugo', 1], ['shugoJutsugo', 2], ['nakamaKotoba2', 0], ['nakamaKotoba2', 1]],
     num2:    [['ookiikazu2', 0]],
     frac2:   [['bunsuuHajime2', 0]],
+    coin2:   [['okane2', 0]],
     unit2:   [['tanni2', 0], ['tanni2', 1]],
     shape2:  [['sankakuShikaku2', 0]],
 
@@ -2878,10 +2879,12 @@
     el.coinRunningTotal.textContent = `¥${state.coinTotal}`;
   }
 
+  function coinChipHTML(v) {
+    return `<span class="coin-chip${v >= COIN_BILL_MIN ? ' is-bill' : ''}" data-value="${v}">${v}</span>`;
+  }
+
   function renderCoinPile() {
-    el.coinCollected.innerHTML = state.coinPile.map(v => `
-      <span class="coin-chip${v >= COIN_BILL_MIN ? ' is-bill' : ''}" data-value="${v}">${v}</span>
-    `).join('');
+    el.coinCollected.innerHTML = state.coinPile.map(coinChipHTML).join('');
   }
 
   el.coinGrid.addEventListener('click', (e) => {
@@ -4647,6 +4650,14 @@
             <span class="lv-card-label">${lessonEsc(it.label)}</span>
             ${it.sub ? `<span class="lv-card-sub">${lessonEsc(it.sub)}</span>` : ''}
           </span>`).join('')}</div>`;
+
+      // おかね。rows の 1つが 1だん：{ label, coins:[10000, 500, …] }（問題の 画面と 同じ おさつ・こうか）
+      case 'money':
+        return `<div class="lv-money">${v.rows.map(r => `
+          <div class="lv-money-row">
+            ${r.label ? `<span class="lv-money-label">${lessonEsc(r.label)}</span>` : ''}
+            <span class="lv-money-coins">${r.coins.map(coinChipHTML).join('')}</span>
+          </div>`).join('')}</div>`;
 
       case 'table':
         return `<div class="lv-table-wrap"><table class="lv-table">
