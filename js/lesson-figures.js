@@ -7,7 +7,7 @@
 // ・dots   … ●の まとまり。rows の 中は まとまりか「＋」などの 文字
 //            { type:'dots', rows:[[ {n:8, frame:10}, '＋', {n:5, kind:'b', cross:2, per:5, label:'5'} ]] }
 //            frame=空の わくを ふくめた 数、cross=うしろから なん個 けすか、per=よこに ならべる 数
-// ・tens   … 100の いた・10の ぼう・ばら。{ type:'tens', rows:[[ {h:2, t:3, o:4, label:'234'} ]] }
+// ・tens   … 100の いた・10の ぼう・ばら。{ type:'tens', rows:[[ {h:2, t:3, o:4, label:'234'} ]] }（size で 大きさ。省くと 4.4）
 // ・tape   … テープ図。rows の 1つが 1本。{ label, top, segs:[{w:3, label:'3', kind:'a'}] }
 //            { d:5, n:2 } と 書くと「5つに 分けた 2つぶん」。max で 本どうしの 長さを そろえる
 // ・pie    … 円。items に { n:1, d:4, label } か { segs:[{p:40, label, kind}] }（p は %）
@@ -64,7 +64,7 @@ const LESSON_FIGURES = (() => {
 
   function tens(v) {
     return flow(v.rows, (it) => {
-      const u = 4.4, S = u * 10, gap = 4;
+      const u = it.size || 4.4, S = u * 10, gap = 4;
       let body = '', x = 1, y = 1, bottom = S;
       const grid = (gx, gy, cols, cls) => {
         body += `<rect class="fg-s ${cls}" x="${f(gx)}" y="${f(gy)}" width="${f(u * cols)}" height="${S}"/>`;

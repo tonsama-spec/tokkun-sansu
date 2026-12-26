@@ -298,6 +298,7 @@ body.game-active #app {
 .hint-btn:disabled { opacity: 0.5; cursor: default; }
 .hint-msg { flex: 1; min-width: 0; margin: 0; font-size: 0.85rem; line-height: 1.45; color: #757575; }
 .hint-msg.show { font-weight: bold; color: #bf360c; }
+.hint-formula { white-space: nowrap; }
 .hint-mark.show {
   background: linear-gradient(transparent 45%, #ffe082 45%);
   -webkit-box-decoration-break: clone;
@@ -642,6 +643,14 @@ body.game-active #app {
 .coin-btn[data-value="50"] { background: radial-gradient(circle at 35% 30%, #fdfdfd, #d4d4d4 70%, #a3a3a3); color: #555; }
 .coin-btn[data-value="100"] { background: radial-gradient(circle at 35% 30%, #fdfdfd, #d9d9d9 70%, #adadad); color: #444; }
 .coin-btn[data-value="500"] { background: radial-gradient(circle at 35% 30%, #fff3d6, #d9b668 70%, #a9842f); color: #5a4300; }
+
+/* おさつ（1000円いじょう）は 四角で 見せる */
+.coin-grid.with-bills { grid-template-columns: repeat(3, 92px); justify-items: center; }
+.coin-btn.is-bill { width: 92px; height: 50px; border-radius: 6px; font-size: 0.9rem; }
+.coin-chip.is-bill { width: 46px; height: 24px; border-radius: 4px; }
+.coin-btn[data-value="1000"], .coin-chip[data-value="1000"] { background: linear-gradient(160deg, #dbe9ff, #8fb8f0); color: #0d2a52; }
+.coin-btn[data-value="5000"], .coin-chip[data-value="5000"] { background: linear-gradient(160deg, #f3d9ff, #cf95e0); color: #3a0d4a; }
+.coin-btn[data-value="10000"], .coin-chip[data-value="10000"] { background: linear-gradient(160deg, #ffeacb, #dba865); color: #4a2a00; }
 
 .coin-actions { display: flex; gap: 24px; margin-bottom: 10px; }
 .coin-reset-btn, .coin-confirm-btn {
@@ -1585,6 +1594,20 @@ body.game-active #app {
 /* ---------- 問題の まえの べんきょう ---------- */
 .game-start-note { margin: 0; text-align: center; font-size: 1rem; font-weight: bold; line-height: 1.6; color: #2e7d32; }
 .game-start-note.hidden { display: none; }
+.start-sub-btn {
+  border: 2px solid #90a4ae;
+  border-radius: 16px;
+  padding: 10px 20px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: bold;
+  color: #455a64;
+  background: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.start-sub-btn:active { transform: translateY(2px); }
+.start-sub-btn.hidden { display: none; }
 .prestudy-btn { display: none; }
 body.prestudy .prestudy-btn {
   display: block;
@@ -1722,14 +1745,17 @@ body.prestudy #hissan-next-problem-btn { display: none; }
 }
 .hissan-explain strong { color: #ef6c00; font-size: 1.05em; }
 
-/* ひっ算モードの出題。学習画面とおなじマス目をつかい、こたえのところだけ「?」にする */
+/* ひっ算モードの出題。学習画面とおなじマス目をつかい、まだ 出していない こたえは「?」にする */
 .hissan-board-quiz {
   grid-template-columns: 48px 58px 58px;
   margin: 2px auto 0;
 }
 .hissan-board-quiz .hissan-cell { height: 52px; font-size: 2.1rem; }
 .hissan-board-quiz .hissan-sign { font-size: 1.9rem; }
-.hissan-board-quiz .hissan-ans { color: #bbb; }
+/* くり上がり・くり下がりの しるしの 段は、ヒントの 前から 場所を とって おく（ボタンの いちを ずらさない） */
+.hissan-board-quiz .hissan-head { height: 24px; font-size: 0.6rem; }
+.hissan-board-quiz .hissan-memo { height: 26px; font-size: 1.1rem; }
+.hissan-blank { color: #bbb; }
 
 /* ---------- とけいをまなぼう ---------- */
 /* ステップで説明の行数がかわっても画面の高さがぶれないよう、ステージの高さを先に確保しておく */
@@ -2153,6 +2179,28 @@ body.battle-active #app {
   font-weight: bold;
   color: #ad1457;
 }
+
+/* 図つき・文だけの 4たくクイズ。問題ごとに 高さが かわると せんたくしボタンが 動くので、
+   いちばん 大きい 問題ぶんの 高さを いつも とって おく */
+.quiz-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  font-weight: bold;
+  line-height: 1.6;
+}
+#problem.quiz-figure, #problem.quiz-text { padding: 12px 14px; margin-bottom: 14px; }
+#problem.quiz-figure .kotoba-type, #problem.quiz-text .kotoba-type { margin-bottom: 6px; }
+.quiz-figure .quiz-body { height: 232px; }
+.quiz-text .quiz-body { height: 104px; }
+.quiz-visual { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 164px; text-align: center; }
+.quiz-visual .fg, .quiz-visual .fg-tape { width: 100%; }
+.quiz-visual .fg-svg { max-height: 160px; }
+.quiz-visual .lv-hissan .hissan-cell { height: 38px; font-size: 1.7rem; }
+.quiz-visual .lv-hissan .hissan-head { display: none; }
+.quiz-visual .lv-hissan .hissan-memo { height: 24px; font-size: 1rem; }
+.quiz-visual .lv-table th, .quiz-visual .lv-table td { padding: 3px 14px; }
 
 /* ---------- パラメータ（六角形） ---------- */
 .param-card {

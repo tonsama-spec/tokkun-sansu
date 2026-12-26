@@ -28,7 +28,8 @@
     paintFatalError('Promise: ' + ((r && (r.message || r.error_description)) || r));
   });
 
-  const MAX_HISTORY = 50;
+  const HISTORY_PAGE_SIZE = 500; // 1回の よみこみで とる 件数（Supabase は 1回 1000件まで）
+  const MAX_HISTORY_ROWS = 50;   // 「きろく」の 画面に ならべる 件数
   // データはすべてクラウド（Supabase）で管理する。どの端末で開いても同じ内容になるようにするため、
   // ブラウザのローカル保存（localStorage）は「むかしのデータを1回だけクラウドへ引っこす」ときしか使わない。
   // ここはその引っこし元のキー。くわしくは migrateLegacyLocalDataOnce() を見ること。
@@ -140,12 +141,24 @@
   // よみこみに失敗した理由をおぼえておき、エラー画面に出す（原因しらべ用）
   let lastLoadError = '';
 
+  // レベルは「いままでの さいこう記録」で きまるので、きろくは ぜんぶ よみこむ（古い順）
+  async function fetchAllHistory() {
+    const all = [];
+    for (;;) {
+      const { data, error } = await supa.from('tokkun_history').select('*')
+        .order('played_at').order('id').range(all.length, all.length + HISTORY_PAGE_SIZE - 1);
+      if (error || !data) return { data: null, error };
+      all.push(...data);
+      if (data.length < HISTORY_PAGE_SIZE) return { data: all, error: null };
+    }
+  }
+
   // ---------- 起動時のよみこみ ----------
   // 1つでも失敗したら false を返す（空っぽのまま遊ばせて、クラウドを上書きして壊すのをふせぐ）
   async function loadAllFromCloud() {
     if (!supa) return false;
     const [history, stats, learned, ledger, stateRows] = await withTimeout(Promise.all([
-      supa.from('tokkun_history').select('*').order('played_at', { ascending: false }).limit(MAX_HISTORY),
+      fetchAllHistory(),
       supa.from('tokkun_kanji_stats').select('*'),
       supa.from('tokkun_kanji_learned').select('*'),
       supa.from('tokkun_money_ledger').select('*').order('created_at'),
@@ -160,7 +173,7 @@
       lastLoadError = names[idx] + ': ' + ((err && (err.message || err.hint)) || 'データなし');
       return false;
     }
-    cache.history = history.data.map(rowToEntry).reverse(); // 新しい順でとってきたので古い順にもどす
+    cache.history = history.data.map(rowToEntry);
     cache.kanjiStats = {};
     stats.data.forEach(r => { cache.kanjiStats[r.kanji] = { seen: r.seen, correct: r.correct }; });
     cache.kanjiLearned = {};
@@ -219,11 +232,12 @@
     clock2: 'とけい２',
     clock3: 'とけい３',
     kanji1: 'かんじ１',
-    coin1: 'おかね',
+    coin1: 'おかね１',
+    coin2: 'おかね２',
     kanji2: 'かんじ１',
     kanji3: 'かんじ１',
-    kotoba1: 'ことば',
-    kotoba2: 'ことば',
+    kotoba1: 'ことば１',
+    kotoba2: 'ことば２',
     kuku2: 'かけざん',
     hissan1: 'ひっ算１',
     hissan2: 'ひっ算２',
@@ -233,8 +247,8 @@
     kanjiWord1: 'かんじ２',
     kanjiWord2: 'かんじ２',
     kanjiWord3: 'かんじ２',
-    dokkai1: 'よみとり',
-    dokkai2: 'よみとり',
+    dokkai1: 'よみとり１',
+    dokkai2: 'よみとり２',
   };
   const MODE_COLORS = {
     add10: '#4FC3F7',
@@ -250,6 +264,7 @@
     clock3: '#00695C',
     kanji1: '#795548',
     coin1: '#FFC107',
+    coin2: '#7CB342',
     kanji2: '#6D4C41',
     kanji3: '#5D4037',
     kotoba1: '#EC407A',
@@ -278,6 +293,7 @@
     clock1: 'clock', clock2: 'clockAdd', clock3: 'clockSet',
     kanji1: 'kanji',
     coin1: 'coin',
+    coin2: 'coin',
     kanji2: 'kanji',
     kanji3: 'kanji',
     kotoba1: 'kotoba',
@@ -297,7 +313,7 @@
   const MONEY_PER_ROUND = 5;
   // ステータス（見習い〜マスター）の対象モード。新しいモードを追加するときはここにも必ず追加する。
   // かんじだけは「おぼえた字の数」でレベルが決まる（STATUS_LEVEL_STRATEGYのmastery）。それ以外はタイム（はやさ）で決まる。
-  const STATUS_MODE_KEYS = ['add10', 'add20', 'addStep1', 'addStep2', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanji2', 'kanji3', 'kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'kanjiWord1', 'kanjiWord2', 'kanjiWord3', 'dokkai1', 'dokkai2', 'kotoba2'];
+  const STATUS_MODE_KEYS = ['add10', 'add20', 'addStep1', 'addStep2', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanji2', 'kanji3', 'kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'coin2', 'kanjiWord1', 'kanjiWord2', 'kanjiWord3', 'dokkai1', 'dokkai2', 'kotoba2'];
   const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery', kanji3: 'mastery' };
   // かんじのレベルアップ条件（おぼえた字の数）。レベルが10段階になったので9個ずつ（Lv.2〜Lv.10）。
   const KANJI_LEVEL_THRESHOLDS = [9, 18, 27, 36, 44, 53, 62, 71, 80];
@@ -309,7 +325,7 @@
   // ステータス画面の学年タブ。学年ごとに出すモードを分ける（合計レベル・とっくんの見た目はSTATUS_MODE_KEYS全体で計算）。
   const GRADE_STATUS_KEYS = {
     1: ['add10', 'add20', 'addStep1', 'addStep2', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanjiWord1', 'dokkai1'],
-    2: ['kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'kanji2', 'kanjiWord2', 'dokkai2', 'kotoba2'],
+    2: ['kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'coin2', 'kanji2', 'kanjiWord2', 'dokkai2', 'kotoba2'],
     3: ['kanji3', 'kanjiWord3'],
   };
   // 学年（1〜6）。ここに 足すと 学年タブ・ステータス・まなびのもりの すべてに 出る。
@@ -341,7 +357,7 @@
     clock1: 'math', clock2: 'math', clock3: 'math',
     coin1: 'math',
     kuku2: 'math', hissan1: 'math', hissan2: 'math',
-    clock4: 'math', clock5: 'math', clock6: 'math',
+    clock4: 'math', clock5: 'math', clock6: 'math', coin2: 'math',
     kanji1: 'kokugo', kanjiWord1: 'kokugo', kotoba1: 'kokugo', dokkai1: 'kokugo',
     kanji2: 'kokugo', kanjiWord2: 'kokugo', dokkai2: 'kokugo', kotoba2: 'kokugo',
     kanji3: 'kokugo', kanjiWord3: 'kokugo',
@@ -430,6 +446,10 @@
     coin1:    [['okane1', 0]],
     kotoba1:  [['kotobaNakama1', 0], ['kana1', 0]],
     dokkai1:  [['yomitori1', 0], ['yomitori1', 1]],
+    num1:     [['ookiikazu1', 0], ['kazu1', 1]],
+    shape1:   [['katachi1', 0]],
+    length1:  [['nagasa1', 0]],
+    write1:   [['kana1', 0]],
 
     dokkai2: [['yomitori2', 0], ['yomitori2', 1]],
     kuku2:   [2, 5, 3, 4, 6, 7, 8, 9, 1].map(dan => ['kuku', dan]),
@@ -439,6 +459,26 @@
     clock5:  [['tokei', 2]],
     clock6:  [['tokei', 3]],
     kotoba2: [['shugoJutsugo', 0], ['shugoJutsugo', 1], ['shugoJutsugo', 2], ['nakamaKotoba2', 0], ['nakamaKotoba2', 1]],
+    num2:    [['ookiikazu2', 0]],
+    frac2:   [['bunsuuHajime2', 0]],
+    unit2:   [['tanni2', 0], ['tanni2', 1]],
+    shape2:  [['sankakuShikaku2', 0]],
+
+    div3a:    [['warizan3', 0]],
+    div3b:    [['amari3', 0]],
+    hissan3:  [['ookiiHissan3', 0]],
+    hissan4:  [['ookiiHissan3', 1]],
+    hissan5:  [['kakeHissan3', 0]],
+    dec3:     [['shousuu3', 0]],
+    frac3:    [['bunsuu3', 0]],
+    unit3:    [['omosa3', 0], ['byou3', 0]],
+    shape3:   [['enKyu3', 0]],
+    shiki3:   [['shikibun3', 0]],
+    data3:    [['graph3', 0]],
+    kotoba3:  [['shushokugo3', 0], ['kosoado3', 0]],
+    kotobaB3: [['kanyouku3', 0], ['kanyouku3', 1], ['jisho3', 0]],
+    romajiq3: [['romaji3', 0]],
+    bushu3:   [['henTsukuri3', 0]],
 
     keisan4: [['ookikazu4', 0], ['gaisuu4', 0], ['warizanHissan4', 0], ['shousuuKake4', 0], ['bunsuu4', 0]],
     zukei4:  [['kakudo4', 0], ['suichoku4', 0], ['suichoku4', 1], ['menseki4', 0]],
@@ -505,7 +545,7 @@
     clock3: 'wallclock', clock6: 'wallclock',
     kanji1: 'book',     kanji2: 'notebook',  kanji3: 'open_textbook',
     kanjiWord1: 'bookshelf', kanjiWord2: 'bookshelf', kanjiWord3: 'bookshelf',
-    coin1: 'coin',
+    coin1: 'coin',      coin2: 'coinpurse',
     kotoba1: 'chat',    kotoba2: 'chat',
     dokkai1: 'manuscript_sheet', dokkai2: 'manuscript_sheet',
     kuku2: 'abacus',
@@ -522,7 +562,7 @@
     clock4: 'golem',    clock5: 'golem',  clock6: 'golem',
     kanji1: 'dragon',   kanji2: 'dragon', kanji3: 'dragon',
     kanjiWord1: 'owl',  kanjiWord2: 'owl', kanjiWord3: 'owl',
-    coin1: 'pig',
+    coin1: 'pig',       coin2: 'pig',
     kotoba1: 'frog',    kotoba2: 'frog',
     dokkai1: 'fox',     dokkai2: 'fox',
     kuku2: 'octopus',
@@ -598,35 +638,37 @@
   }
   requestAnimationFrame(spriteTick);
 
+  // 名まえは ここに 書かない。どの画面も modeLabel(key)（MODE_LABELS）で そろえる。
   const QUEST_INFO = {
-    add10:      { icon: '➕',  name: 'たしざんの　いずみ',       sub: 'たしざん｜10までの　かず' },
-    add20:      { icon: '➕',  name: 'くりあがりの　たき',       sub: 'たしざん｜20までの　かず' },
-    addStep1:   { icon: '➕',  name: 'とびいしの　かわ',         sub: 'たしざん３｜2〜5ずつ　たしていく' },
-    addStep2:   { icon: '➕',  name: 'おおとびの　いわば',       sub: 'たしざん４｜6〜9ずつ　たしていく' },
-    sub10:      { icon: '➖',  name: 'ひきざんの　どうくつ',     sub: 'ひきざん｜10までの　かず' },
-    sub20:      { icon: '➖',  name: 'くりさがりの　たにま',     sub: 'ひきざん｜20までの　かず' },
-    word10:     { icon: '📝', name: 'ものがたりの　のはら',     sub: 'ぶんしょうもんだい｜10まで' },
-    word20:     { icon: '📝', name: 'ものがたりの　もり',       sub: 'ぶんしょうもんだい｜20まで' },
-    clock1:     { icon: '🕐', name: 'とけいの　とう',           sub: 'とけい１｜いま　なんじ？' },
-    clock2:     { icon: '🕑', name: 'じかんの　かいだん',       sub: 'とけい２｜なんぷんご　は　なんじ？' },
-    clock3:     { icon: '🕒', name: 'はりの　こうぼう',         sub: 'とけい３｜じこくに　あわせよう' },
-    kanji1:     { icon: '📘', name: 'かんじの　もり',           sub: 'かんじ１｜１ねんせいの　かんじ' },
-    kanjiWord1: { icon: '📖', name: 'じゅくごの　ほらあな',     sub: 'かんじ２｜よみと　かんじ' },
-    coin1:      { icon: '🪙', name: 'こうかの　みなと',         sub: 'おかね｜きんがくを　つくろう' },
-    kotoba1:    { icon: '💬', name: 'ことばの　いずみ',         sub: 'ことば｜じょし・はんたいことば' },
-    dokkai1:    { icon: '📄', name: 'おはなしの　たに',         sub: 'よみとり｜おはなしを　よんで' },
-    kuku2:      { icon: '✖️',  name: '九九の　とう',             sub: 'かけざん｜1のだん〜9のだん' },
-    hissan1:    { icon: '🧮', name: 'たし算の　こうざん',       sub: 'ひっ算１｜2けたの　たしざん' },
-    hissan2:    { icon: '🧮', name: 'ひき算の　こうざん',       sub: 'ひっ算２｜2けたの　ひきざん' },
-    clock4:     { icon: '🕐', name: 'なんぷんの　とけいとう',   sub: 'とけい１｜5ふんきざみ' },
-    clock5:     { icon: '🕑', name: 'めもりの　てんぼうだい',   sub: 'とけい２｜1ぷんきざみ' },
-    clock6:     { icon: '🕒', name: 'じかんの　めいろ',         sub: 'とけい３｜なんぷんご・まえ' },
-    kanji2:     { icon: '📗', name: 'かんじの　もり　おく',     sub: 'かんじ１｜２ねんせいの　かんじ' },
-    kanjiWord2: { icon: '📖', name: 'じゅくごの　しんでん',     sub: 'かんじ２｜よみと　かんじ' },
-    dokkai2:    { icon: '📄', name: 'せつめいの　としょかん',   sub: 'よみとり｜せつめい文を　よんで' },
-    kotoba2:    { icon: '💬', name: 'ことばの　しんりん',       sub: 'ことば｜しゅご・じゅつご' },
-    kanji3:     { icon: '📙', name: 'かんじの　おくのいん',     sub: 'かんじ１｜３ねんせいの　かんじ' },
-    kanjiWord3: { icon: '📖', name: 'じゅくごの　とう',         sub: 'かんじ２｜よみと　かんじ' },
+    add10:      { icon: '➕',  sub: '10までの　かず' },
+    add20:      { icon: '➕',  sub: '20までの　かず' },
+    addStep1:   { icon: '➕',  sub: '2〜5ずつ　たしていく' },
+    addStep2:   { icon: '➕',  sub: '6〜9ずつ　たしていく' },
+    sub10:      { icon: '➖',  sub: '10までの　かず' },
+    sub20:      { icon: '➖',  sub: '20までの　かず' },
+    word10:     { icon: '📝', sub: '10までの　ぶんしょうもんだい' },
+    word20:     { icon: '📝', sub: '20までの　ぶんしょうもんだい' },
+    clock1:     { icon: '🕐', sub: 'いま　なんじ？' },
+    clock2:     { icon: '🕑', sub: 'なんぷんご　は　なんじ？' },
+    clock3:     { icon: '🕒', sub: 'じこくに　あわせよう' },
+    kanji1:     { icon: '📘', sub: '１ねんせいの　かんじ' },
+    kanjiWord1: { icon: '📖', sub: 'よみと　かんじ' },
+    coin1:      { icon: '🪙', sub: 'きんがくを　つくろう' },
+    coin2:      { icon: '💴', sub: '1000・5000・10000円さつも　つかう（〜99999円）' },
+    kotoba1:    { icon: '💬', sub: 'じょし・はんたいことば' },
+    dokkai1:    { icon: '📄', sub: 'おはなしを　よんで' },
+    kuku2:      { icon: '✖️',  sub: '1のだん〜9のだん' },
+    hissan1:    { icon: '🧮', sub: '2けたの　たしざん' },
+    hissan2:    { icon: '🧮', sub: '2けたの　ひきざん' },
+    clock4:     { icon: '🕐', sub: '5ふんきざみ' },
+    clock5:     { icon: '🕑', sub: '1ぷんきざみ' },
+    clock6:     { icon: '🕒', sub: 'なんぷんご・まえ' },
+    kanji2:     { icon: '📗', sub: '２ねんせいの　かんじ' },
+    kanjiWord2: { icon: '📖', sub: 'よみと　かんじ' },
+    dokkai2:    { icon: '📄', sub: 'せつめい文を　よんで' },
+    kotoba2:    { icon: '💬', sub: 'しゅご・じゅつご' },
+    kanji3:     { icon: '📙', sub: '３ねんせいの　かんじ' },
+    kanjiWord3: { icon: '📖', sub: 'よみと　かんじ' },
   };
   // クエストごとの 敵。HPは「のこりの 問題数」。
   // 名前は 子どもが 口に 出して たのしい ように、見た まま わかる ものに して ある。
@@ -638,13 +680,14 @@
     sub10:      { face: '🦇', name: 'コウモリ' },
     sub20:      { face: '🦇', name: 'おおコウモリ' },
     word10:     { face: '👻', name: 'ものしりゴースト' },
-    word20:     { face: '👻', name: 'ものしりゴーストLv2' },
+    word20:     { face: '👻', name: 'ものしりゴースト王' },
     clock1:     { face: '⏰', name: 'とけいゴーレム' },
     clock2:     { face: '⏰', name: 'はりまわしゴーレム' },
     clock3:     { face: '⏰', name: 'じこくあわせゴーレム' },
     kanji1:     { face: '🐲', name: 'かんじりゅう' },
     kanjiWord1: { face: '🦉', name: 'じゅくごフクロウ' },
     coin1:      { face: '🐷', name: 'コインこぞう' },
+    coin2:      { face: '🐷', name: 'おさつぶた' },
     kotoba1:    { face: '🐸', name: 'ことばガエル' },
     dokkai1:    { face: '🦊', name: 'ものがたりギツネ' },
     kuku2:      { face: '🐙', name: 'ここのつタコ' },
@@ -684,11 +727,11 @@
     { id: 'streak-7',    emoji: '🔥', name: 'いっしゅうかん　つづけた', desc: '7日　つづける',               check: c => c.streak >= 7 },
     { id: 'streak-14',   emoji: '🔥', name: 'ふたまわり　つづけた', desc: '14日　つづける',                  check: c => c.streak >= 14 },
     // --- さんすう ---
-    { id: 'kuku-master', emoji: '🐙', name: '九九マスター',       desc: '九九の　とうを　Lv.10に',          check: c => c.lv('kuku2') >= 10 },
+    { id: 'kuku-master', emoji: '🐙', name: '九九マスター',       desc: 'かけざんを　Lv.10に',          check: c => c.lv('kuku2') >= 10 },
     { id: 'keisan-5',    emoji: '🧮', name: 'けいさんの　たつじん', desc: 'たしざん・ひきざんの　１と２を　Lv.5', check: c => ['add10', 'add20', 'sub10', 'sub20'].every(k => c.lv(k) >= 5) },
     { id: 'hissan-max',  emoji: '🧌', name: 'ひっ算マスター',     desc: 'ひっ算１・２を　Lv.10に',          check: c => c.lv('hissan1') >= 10 && c.lv('hissan2') >= 10 },
     { id: 'tokei-8',     emoji: '⏰', name: 'とけいマスター',     desc: 'とけい　ぜんぶ　Lv.8いじょう',      check: c => ['clock1', 'clock2', 'clock3', 'clock4', 'clock5', 'clock6'].every(k => c.lv(k) >= 8) },
-    { id: 'coin-master', emoji: '🐷', name: 'おかねの　たつじん', desc: 'おかねを　Lv.10に',                check: c => c.lv('coin1') >= 10 },
+    { id: 'coin-master', emoji: '🐷', name: 'おかねの　たつじん', desc: 'おかね１を　Lv.10に',                check: c => c.lv('coin1') >= 10 },
     // --- こくご ---
     { id: 'kanji-25',    emoji: '📘', name: 'かんじハンター',     desc: 'かんじを　25字　おぼえる',          check: c => c.kanjiGot >= 25 },
     { id: 'kanji-80',    emoji: '🐲', name: 'かんじコレクター',   desc: 'かんじを　80字　おぼえる',          check: c => c.kanjiGot >= 80 },
@@ -815,7 +858,7 @@
     { key: 'weapon', label: 'ぶき', emoji: '🗡️', items: WEAPON_BY_TIER },
     { key: 'shield', label: 'たて', emoji: '🛡️', items: SHIELD_BY_TIER },
   ];
-  // レベルアップ条件：満点をとった回のうち、いちばん速かった時間（秒）がこの値以下だったらレベルアップ
+  // レベルアップ条件：まちがいが LEVEL_MAX_MISTAKES問までの回のうち、いちばん速かった時間（秒）がこの値以下だったらレベルアップ
   // レベルが10段階になったぶん、しきい値も9個ずつ（Lv.2〜Lv.10）。さいごの目標（マスター／Lv.10）はこれまでと同じ時間のまま、
   // 一番下のレベル（Lv.1→Lv.2）だけ、さらにゆるめた（最初の一歩をもっと軽くするため、1段目だけ差を大きくしてある）。
   // たしざん・ひきざん（add10・add20・sub10・sub20）の 1ラウンドの問題数。
@@ -838,6 +881,9 @@
   const SUB_LEVEL_SECONDS_20 = perRound([335, 265, 240, 220, 195, 175, 150, 125, 105]);
   // 文章題は読む時間もかかるので、ぜんたいてきに　もうすこしゆるめにした
   const WORD_LEVEL_SECONDS = [230, 200, 170, 145, 120, 100, 85, 70, 55];
+  // 2年生のおかね（さつも使う・〜99999円）は、こうかの数が増えてタップも多くなるので
+  // 1年生のおかね（WORD_LEVEL_SECONDSを流用）より ゆるめ（だいたい1.5倍）にする。
+  const COIN_LEVEL_SECONDS_G2 = [345, 300, 255, 218, 180, 150, 128, 105, 83];
   const CLOCK_LEVEL_SECONDS = [115, 100, 90, 80, 70, 60, 52, 45, 38];
   // ことばは10問で、文を読む時間がかかるので、とけい（10問）よりゆるめにした
   const KOTOBA_LEVEL_SECONDS = [200, 175, 155, 135, 118, 102, 88, 75, 62];
@@ -870,7 +916,7 @@
     sub10: SUB_LEVEL_SECONDS, sub20: SUB_LEVEL_SECONDS_20,
     word10: WORD_LEVEL_SECONDS, word20: WORD_LEVEL_SECONDS,
     clock1: CLOCK_LEVEL_SECONDS, clock2: CLOCK_LEVEL_SECONDS,
-    coin1: WORD_LEVEL_SECONDS,
+    coin1: WORD_LEVEL_SECONDS, coin2: COIN_LEVEL_SECONDS_G2,
     clock3: WORD_LEVEL_SECONDS,
     kotoba1: KOTOBA_LEVEL_SECONDS, kotoba2: KOTOBA_LEVEL_SECONDS,
     kuku2: KUKU_LEVEL_SECONDS,
@@ -1440,6 +1486,62 @@
     el.hintMsg.dataset.hint = hint || '';
   }
 
+  // ひっ算は おす たびに 1だんずつ くわしく なる
+  function showHissanHint() {
+    const q = state.queue[state.qIndex];
+    state.hissanHintStep++;
+    el.problem.innerHTML = renderHissanQuizBoard(q, state.hissanHintStep);
+    // 式の とちゅうで 改行しないように する
+    el.hintMsg.innerHTML = hissanHintText(q, state.hissanHintStep)
+      .replace(/\d+(?:[＋－＝]\d+)+/g, '<span class="hint-formula">$&</span>');
+    el.hintMsg.classList.add('show');
+    el.hintBtn.disabled = state.hissanHintStep >= HISSAN_HINT_STEPS;
+  }
+
+  // 3けたの ひっ算（4たくクイズの 図）の ヒント。2けたの ひっ算と 同じように、
+  // 1回め：一のくらいに 色　2回めから：こたえを 1けたずつ。いちばん 上の けたは 出さない。
+  function showColumnHint(v) {
+    const step = ++state.hissanHintStep;
+    const answer = v.op === '+' ? v.a + v.b : (v.op === '-' ? v.a - v.b : v.a * v.b);
+    el.problem.querySelector('.quiz-visual').innerHTML =
+      lessonVisualHTML(Object.assign({}, v, { step: step - 1, focus: Math.max(0, step - 2) }));
+    el.hintMsg.innerHTML = columnHintText(v, step);
+    el.hintMsg.classList.add('show');
+    el.hintBtn.disabled = step >= String(answer).length;
+  }
+
+  function columnHintText(v, step) {
+    const digit = (n, i) => Math.floor(n / Math.pow(10, i)) % 10;
+    const formula = (s) => `<span class="hint-formula">${s}</span>`;
+    const sign = { '+': '＋', '-': '－', '×': '×' }[v.op];
+    if (step === 1) return `一のくらいから　けいさんするよ。${formula(`${digit(v.a, 0)}${sign}${digit(v.b, 0)}`)} は？`;
+    const target = step - 2;
+    const place = `${LESSON_PLACE_LABELS[target]}のくらい：`;
+    let carry = 0; // 下の くらいからの くり上がり（ひき算では かした 1）
+    for (let i = 0; ; i++) {
+      const a = digit(v.a, i);
+      const b = v.op === '×' ? v.b : digit(v.b, i);
+      if (v.op === '-') {
+        const top = a - carry;
+        const borrow = top < b;
+        if (i === target) {
+          return borrow
+            ? `${place}ひけないから　上から 1 かりて　${formula(`${top + 10}－${b}＝${top + 10 - b}`)}`
+            : `${place}${formula(`${top}－${b}＝${top - b}`)}${carry ? '（1 かした あと）' : ''}`;
+        }
+        carry = borrow ? 1 : 0;
+      } else {
+        const sum = v.op === '×' ? a * b + carry : a + b + carry;
+        if (i === target) {
+          const plus = carry ? `＋${carry}` : '';
+          const up = Math.floor(sum / 10);
+          return `${place}${formula(`${a}${sign}${b}${plus}＝${sum}`)}${up ? `。${up} を　くり上げるよ` : ''}`;
+        }
+        carry = Math.floor(sum / 10);
+      }
+    }
+  }
+
   function showSentenceHint() {
     el.hintBtn.disabled = true;
     el.hintMsg.textContent = el.hintMsg.dataset.hint;
@@ -1631,14 +1733,32 @@
 
   // ---------- おかね（こうかで　きんがくを　つくる） ----------
   const COIN_ROUND_LENGTH = 5;
-  const COIN_VALUES = [500, 100, 50, 10, 5, 1];
+  const COIN_VALUES = {
+    coin1: [500, 100, 50, 10, 5, 1],
+    coin2: [10000, 5000, 1000, 500, 100, 50, 10, 5, 1],
+  };
+  const COIN_RANGE = { coin1: [6, 500], coin2: [1001, 99999] };
+  const COIN_BILL_MIN = 1000; // これ以上は おさつ（四角）で 見せる
+  // 99999円は 29まいも いるので、こたえに いる まい数が 多すぎる 金がくは 出さない
+  const COIN_MAX_PIECES = 14;
 
-  // 1〜500円の範囲で、コインの額面そのままではない（複数まい組み合わせる練習になる）金額をつくる
-  function randomCoinTarget() {
+  function coinPiecesNeeded(target, values) {
+    let rest = target;
+    return values.reduce((count, v) => {
+      const n = Math.floor(rest / v);
+      rest -= n * v;
+      return count + n;
+    }, 0);
+  }
+
+  // 額面そのままではない（複数まい組み合わせる練習になる）金額をつくる
+  function randomCoinTarget(key) {
+    const values = COIN_VALUES[key];
+    const [min, max] = COIN_RANGE[key];
     let target;
     do {
-      target = randInt(6, 500);
-    } while (COIN_VALUES.includes(target));
+      target = randInt(min, max);
+    } while (values.includes(target) || coinPiecesNeeded(target, values) > COIN_MAX_PIECES);
     return target;
   }
 
@@ -1649,9 +1769,12 @@
     kotoba1: typeof KOTOBA_DATA === 'undefined' ? [] : KOTOBA_DATA,
     kotoba2: typeof KOTOBA_DATA_G2 === 'undefined' ? [] : KOTOBA_DATA_G2,
   };
-  // 4〜6年は モードが 多いので、1つの ファイルに 教科ごとの もんだいを まとめて 書いて ある
-  //（js/quiz-data-g4.js 〜 g6.js）。中の キーが そのまま モードキーに なる。
+  // UPPER_QUESTS の モードは 数が 多いので、学年ごとに 1つの ファイルに まとめて 書いて ある
+  //（js/quiz-data-g1.js 〜 g6.js）。中の キーが そのまま モードキーに なる。
   [
+    typeof QUIZ_DATA_G1 === 'undefined' ? {} : QUIZ_DATA_G1,
+    typeof QUIZ_DATA_G2 === 'undefined' ? {} : QUIZ_DATA_G2,
+    typeof QUIZ_DATA_G3 === 'undefined' ? {} : QUIZ_DATA_G3,
     typeof QUIZ_DATA_G4 === 'undefined' ? {} : QUIZ_DATA_G4,
     typeof QUIZ_DATA_G5 === 'undefined' ? {} : QUIZ_DATA_G5,
     typeof QUIZ_DATA_G6 === 'undefined' ? {} : QUIZ_DATA_G6,
@@ -1795,26 +1918,96 @@
     ]);
   }
 
-  // ひっ算モードの出題。学習画面（ひっ算をまなぼう）とおなじマス目で、こたえのところだけ「?」にする。
-  function renderHissanQuizBoard(q) {
-    const sign = q.op === '+' ? '＋' : '－';
+  // ひっ算の式を、くらいごとにばらす。
+  // くり上がり／くり下がりはデータに書かず、数字から判定する（データの書きまちがいでズレないように）。
+  function hissanParts(a, b, isAdd) {
+    const answer = isAdd ? a + b : a - b;
+    const aOnes = a % 10, aTens = Math.floor(a / 10);
+    const bOnes = b % 10, bTens = Math.floor(b / 10);
+    return {
+      a, b, answer, isAdd,
+      aOnes, aTens, bOnes, bTens,
+      ansOnes: answer % 10,
+      ansTens: Math.floor(answer / 10),
+      carry: isAdd && aOnes + bOnes >= 10,
+      borrow: !isAdd && aOnes < bOnes,
+    };
+  }
+
+  // ひっ算のマス目（学習画面と 問題画面で 共通）。
+  //   active … いま計算している くらい（'ones' / 'tens'）。その列だけ 色をつける
+  //   memo   … くり上がりの1・くり下がりの しるしを 出すか
+  //   onesHTML / tensHTML … こたえの マスの 中み
+  function hissanCellsHTML(q, { active, memo, onesHTML, tensHTML }) {
+    const tensOn = active === 'tens' ? ' hissan-col-active' : '';
+    const onesOn = active === 'ones' ? ' hissan-col-active' : '';
+    let tensMemo = '';
+    let onesMemo = '';
+    let struck = '';
+    if (memo && q.carry) {
+      // くり上がり：十のくらいの上に小さい1を書く
+      tensMemo = '<span class="hissan-carry hissan-pop">1</span>';
+    } else if (memo && q.borrow) {
+      // くり下がり：十のくらいの数字に斜線をひき、1へらした数を上に書く。一のくらいには「かりてきた1」
+      tensMemo = `<span class="hissan-borrow hissan-pop">${q.aTens - 1}</span>`;
+      onesMemo = '<span class="hissan-borrow hissan-pop">1</span>';
+      struck = ' hissan-struck';
+    }
     return `
-      <div class="hissan-board hissan-board-quiz">
-        <div class="hissan-cell hissan-sign"></div>
-        <div class="hissan-cell">${Math.floor(q.a / 10)}</div>
-        <div class="hissan-cell">${q.a % 10}</div>
+      <div class="hissan-cell hissan-head"></div>
+      <div class="hissan-cell hissan-head${tensOn}">十の<br>くらい</div>
+      <div class="hissan-cell hissan-head${onesOn}">一の<br>くらい</div>
 
-        <div class="hissan-cell hissan-sign">${sign}</div>
-        <div class="hissan-cell">${Math.floor(q.b / 10)}</div>
-        <div class="hissan-cell">${q.b % 10}</div>
+      <div class="hissan-cell hissan-memo"></div>
+      <div class="hissan-cell hissan-memo${tensOn}">${tensMemo}</div>
+      <div class="hissan-cell hissan-memo${onesOn}">${onesMemo}</div>
 
-        <div class="hissan-rule"></div>
+      <div class="hissan-cell hissan-sign"></div>
+      <div class="hissan-cell${tensOn}${struck}">${q.aTens}</div>
+      <div class="hissan-cell${onesOn}">${q.aOnes}</div>
 
-        <div class="hissan-cell hissan-sign"></div>
-        <div class="hissan-cell hissan-ans">?</div>
-        <div class="hissan-cell hissan-ans">?</div>
-      </div>
+      <div class="hissan-cell hissan-sign">${q.isAdd ? '＋' : '－'}</div>
+      <div class="hissan-cell${tensOn}">${q.bTens}</div>
+      <div class="hissan-cell${onesOn}">${q.bOnes}</div>
+
+      <div class="hissan-rule"></div>
+
+      <div class="hissan-cell hissan-sign"></div>
+      <div class="hissan-cell hissan-ans${tensOn}">${tensHTML}</div>
+      <div class="hissan-cell hissan-ans${onesOn}">${onesHTML}</div>
     `;
+  }
+
+  // ひっ算モードの出題。hintStep は ヒントを おした 回数。
+  //   1：一のくらいに 色　2：一のくらいの こたえと くり上がり・くり下がり　3：十のくらいに 色（こたえは 出さない）
+  const HISSAN_HINT_STEPS = 3;
+  function renderHissanQuizBoard(q, hintStep) {
+    const blank = '<span class="hissan-blank">?</span>';
+    return `<div class="hissan-board hissan-board-quiz">${hissanCellsHTML(hissanParts(q.a, q.b, q.op === '+'), {
+      active: ['', 'ones', 'ones', 'tens'][hintStep],
+      memo: hintStep >= 2,
+      onesHTML: hintStep >= 2 ? `<span class="${hintStep === 2 ? 'hissan-pop' : ''}">${solveOp(q) % 10}</span>` : blank,
+      tensHTML: blank,
+    })}</div>`;
+  }
+
+  // 3行に おさまる 長さに すること（.hint-row の 高さは きめうち）
+  function hissanHintText(q, hintStep) {
+    const p = hissanParts(q.a, q.b, q.op === '+');
+    const sign = p.isAdd ? '＋' : '－';
+    if (hintStep === 1) {
+      return p.borrow
+        ? `一のくらいから　けいさんするよ。${p.aOnes}－${p.bOnes} は　ひけないね。`
+        : `一のくらいから　けいさんするよ。${p.aOnes}${sign}${p.bOnes} は？`;
+    }
+    if (hintStep === 2) {
+      if (p.carry) return `${p.aOnes}＋${p.bOnes}＝${p.aOnes + p.bOnes}。1 を　十のくらいに　くり上げるよ。`;
+      if (p.borrow) return `十のくらいから 1 かりて　${10 + p.aOnes}－${p.bOnes}＝${p.ansOnes}。${p.aTens} は ${p.aTens - 1} になるよ。`;
+      return `${p.aOnes}${sign}${p.bOnes}＝${p.ansOnes}。一のくらいは　${p.ansOnes} だね。`;
+    }
+    if (p.carry) return `つぎは　十のくらい。くり上がりの 1 も　たして　1＋${p.aTens}＋${p.bTens} は？`;
+    if (p.borrow) return `つぎは　十のくらい。1 かしたので　${p.aTens - 1}－${p.bTens} は？`;
+    return `つぎは　十のくらい。${p.aTens}${sign}${p.bTens} は？`;
   }
 
   // ============================================================
@@ -1827,7 +2020,7 @@
     'add10', 'add20', 'sub10', 'sub20',
     'word10', 'word20',
     'clock1', 'clock2', 'clock3', 'clock4', 'clock5', 'clock6',
-    'coin1', 'kotoba1', 'kotoba2', 'kuku2', 'hissan1', 'hissan2',
+    'coin1', 'coin2', 'kotoba1', 'kotoba2', 'kuku2', 'hissan1', 'hissan2',
     'kanjiWord1', 'kanjiWord2', 'kanjiWord3',
     'dokkai1', 'dokkai2',
   ]);
@@ -2061,7 +2254,7 @@
       const targets = new Set();
       let guard = 0;
       while (targets.size < COIN_ROUND_LENGTH * 12 && guard < 500) {
-        targets.add(randomCoinTarget());
+        targets.add(randomCoinTarget(key));
         guard++;
       }
       const items = Array.from(targets).map(target => ({ target }));
@@ -2112,6 +2305,8 @@
     gameStartLabel: document.getElementById('game-start-label'),
     gameStartBtn: document.getElementById('game-start-btn'),
     gameStartNote: document.getElementById('game-start-note'),
+    skipPrestudyBtn: document.getElementById('skip-prestudy-btn'),
+    modeRecordBtn: document.getElementById('mode-record-btn'),
     prestudyBtn: document.getElementById('prestudy-btn'),
     startHintToggle: document.getElementById('start-hint-toggle'),
     gameHintToggle: document.getElementById('game-hint-toggle'),
@@ -2169,6 +2364,7 @@
     profileStreak: document.getElementById('profile-streak'),
     goAdventureBtn: document.getElementById('go-adventure-btn'),
     historyScreen: document.getElementById('history-screen'),
+    historyTitle: document.getElementById('history-title'),
     historyLinkBtn: document.getElementById('history-link-btn'),
     historyBackBtn: document.getElementById('history-back-btn'),
     statusScreen: document.getElementById('status-screen'),
@@ -2496,6 +2692,8 @@
     // かんじのときだけ、「べつのよみ」ヒントの ばしょを 下に あけておく
     el.problem.classList.toggle('kanji', kind === 'kanji');
     el.problem.classList.toggle('dokkai', kind === 'dokkai');
+    el.problem.classList.toggle('quiz-figure', QUIZ_AREA[itemKey] === 'figure');
+    el.problem.classList.toggle('quiz-text', QUIZ_AREA[itemKey] === 'text');
     if (kind !== 'dokkai') delete el.problem.dataset.dokkaiTitle;
     // よみとりは せんたくしが 文に なるので、2れつではなく 1れつに ならべる
     el.choices.classList.toggle('dokkai', kind === 'dokkai');
@@ -2558,7 +2756,9 @@
       const answer = solveOp(q);
       state.currentAnswer = answer;
       state.currentQuestionLabel = `${q.a} ${q.op === '+' ? '＋' : '－'} ${q.b}`;
-      el.problem.innerHTML = renderHissanQuizBoard(q);
+      state.hissanHintStep = 0;
+      el.problem.innerHTML = renderHissanQuizBoard(q, 0);
+      hint = hissanHintText(q, 1);
       choices = generateChoices(answer);
     } else if (kind === 'kanji') {
       state.currentAnswer = q.kanji;
@@ -2577,7 +2777,10 @@
       const body = q.sentence.includes('□')
         ? q.sentence.replace('□', '<span class="kotoba-blank">□</span>')
         : q.sentence;
-      el.problem.innerHTML = `<span class="kotoba-type">${q.type}</span>${withHintMarks(body, q.mark)}`;
+      state.hissanHintStep = 0;
+      el.problem.innerHTML = `<span class="kotoba-type">${q.type}</span>` + (QUIZ_AREA[itemKey]
+        ? `<div class="quiz-body"><div>${body}</div>${q.visual ? `<div class="quiz-visual">${lessonVisualHTML(q.visual)}</div>` : ''}</div>`
+        : withHintMarks(body, q.mark));
       hint = q.hint;
       choices = shuffle(q.choices);
     } else if (kind === 'kanjiWord') {
@@ -2618,7 +2821,7 @@
       state.currentAnswer = q.target;
       state.currentQuestionLabel = `${q.target}円を　つくろう`;
       el.problem.textContent = `💰 ${q.target}円を　つくろう`;
-      renderCoinArea();
+      renderCoinArea(itemKey);
     } else if (kind === 'clockSet') {
       state.currentAnswer = { hour: q.hour, minute: q.minute };
       state.currentQuestionLabel = `${timeLabelFull(q.hour, q.minute)}に　あわせる`;
@@ -2655,7 +2858,7 @@
   }
 
   // ---------- おかねコイン タップUI ----------
-  function renderCoinArea() {
+  function renderCoinArea(key) {
     state.coinTotal = 0;
     state.coinPile = [];
     el.coinArea.classList.remove('hidden');
@@ -2664,8 +2867,10 @@
     el.coinConfirmBtn.classList.remove('correct', 'wrong');
     el.coinConfirmBtn.disabled = false;
     el.coinResetBtn.disabled = false;
-    el.coinGrid.innerHTML = COIN_VALUES.map(v => `
-      <button class="coin-btn" data-value="${v}">${v}円</button>
+    const values = COIN_VALUES[key];
+    el.coinGrid.classList.toggle('with-bills', values[0] >= COIN_BILL_MIN);
+    el.coinGrid.innerHTML = values.map(v => `
+      <button class="coin-btn${v >= COIN_BILL_MIN ? ' is-bill' : ''}" data-value="${v}">${v}円</button>
     `).join('');
   }
 
@@ -2675,7 +2880,7 @@
 
   function renderCoinPile() {
     el.coinCollected.innerHTML = state.coinPile.map(v => `
-      <span class="coin-chip" data-value="${v}">${v}</span>
+      <span class="coin-chip${v >= COIN_BILL_MIN ? ' is-bill' : ''}" data-value="${v}">${v}</span>
     `).join('');
   }
 
@@ -2709,7 +2914,7 @@
     if (isCorrect) {
       state.correct++;
       updateMonsterHp();
-      addParamPointsForCorrect();
+      addParamPointsForCorrect(currentItemKey());
       playCorrectSound();
       el.coinConfirmBtn.classList.add('correct');
       el.feedback.textContent = PRAISE[randInt(0, PRAISE.length - 1)];
@@ -2764,7 +2969,7 @@
     if (isCorrect) {
       state.correct++;
       updateMonsterHp();
-      addParamPointsForCorrect();
+      addParamPointsForCorrect(currentItemKey());
       playCorrectSound();
       el.clocksetConfirmBtn.classList.add('correct');
       el.feedback.textContent = PRAISE[randInt(0, PRAISE.length - 1)];
@@ -2943,21 +3148,22 @@
 
   // 日課の えらびかたルールを 変えたら この番号を 上げる。
   // 今日ぶんが すでに 選んであっても、番号が ちがえば 古いルールの ぶんとみなして 選びなおす。
-  const DAILY_TASK_RULE_VERSION = 2;
+  const DAILY_TASK_RULE_VERSION = 4;
   const DAILY_TASK_COUNT = 10;
   // 日課は「いまの学年（currentGrade。4月に 1つ 上がる）」の モードから、
   // そのときレベルが低い（苦手な）ものを 毎日10こ えらぶ。
   // （例：たしざん1がLv.5でもとけいがLv.1なら、とけいが日課に出る）。
+  // さいこうレベル（Lv.10）に なった モードは 出さず、そのぶん つぎの 学年の モードを 出す。
   // その学年の レベル（しょうごうの Lv.）が ここまで 来たら、つぎの 学年の モードを なんこ まぜるか。
   // 10この うちに ふくむ（ぜんぶの 数は ふえない）。
-  const DAILY_NEXT_GRADE_COUNTS = { 8: 2, 9: 3, 10: 4 };
-  // レベルに かんけいなく まいにち かならず 日課に 入れる モード（10この うちに ふくむ）。
+  const DAILY_NEXT_GRADE_COUNTS = { 7: 1, 8: 2, 9: 3, 10: 4 };
+  // 計算の はやさの 基礎練なので、Lv.10に なっても、どの 学年でも まいにち 出す モード。
+  // 1年生では 10この うちに ふくみ、2年生いじょうでは「ふくしゅう」に 出す。
+  const DAILY_ALWAYS_KEYS = ['add20', 'sub20'];
+  // Lv.10に なるまで まいにち かならず 日課に 入れる モード（10この うちに ふくむ）。
   const DAILY_TASK_FIXED_KEYS = { 1: ['addStep1', 'addStep2'] };
   // ふくしゅう：1つ 前の 学年で、レベルが これより 下の モードは 日課10こに くわえて 出す。
   const DAILY_REVIEW_LEVEL = 7;
-  // その学年の あいだは、レベルに かんけいなく いつも ふくしゅうに 出す モード
-  //（2年生は たし算・ひき算の 力が だいじ なので、たしざん２・ひきざん２）。
-  const DAILY_REVIEW_FIXED_KEYS = { 2: ['add20', 'sub20'] };
 
   // 文字列を適当な数値に変換するだけの簡易ハッシュ（同じ日・同じキーなら常に同じ値になる＝
   // レベルが同点のときの並び順を「今日は何となくこの順」で安定させるために使う）
@@ -2996,23 +3202,32 @@
       .slice(0, count)
       .map(r => r.key);
 
-    const gradeLevel = avatarTierFor(equipmentInfo(history, grade));
-    const nextPicked = pickWeakest(keysOf(grade + 1), DAILY_NEXT_GRADE_COUNTS[gradeLevel] || 0);
-    const fixed = DAILY_TASK_FIXED_KEYS[grade] || [];
-    let picked = fixed.concat(pickWeakest(
-      keysOf(grade).filter(key => !fixed.includes(key)),
-      DAILY_TASK_COUNT - fixed.length - nextPicked.length), nextPicked);
+    const isAlways = key => DAILY_ALWAYS_KEYS.includes(key);
+    const isMaster = key => levelOf(key) >= LEVELS.length;
+    // いつも 出す ものは べつに 入れるので、えらぶ 候補からは はずす
+    const candidatesOf = g => keysOf(g).filter(key => !isAlways(key) && !isMaster(key));
 
-    // いつも 出す ふくしゅうは、下の「足りない ぶん」に つかわない
-    const reviewFixed = DAILY_REVIEW_FIXED_KEYS[grade] || [];
-    // 3年生いじょうは モードが 10こ 無いので、足りない ぶんは 下の 学年から おぎなう
+    const own = candidatesOf(grade);
+    const masteredCount = keysOf(grade).filter(key => !isAlways(key) && isMaster(key)).length;
+    const gradeLevel = avatarTierFor(equipmentInfo(history, grade));
+    const nextCount = DAILY_NEXT_GRADE_COUNTS[gradeLevel] || 0;
+
+    const fixed = (DAILY_TASK_FIXED_KEYS[grade] || []).filter(key => own.includes(key));
+    let picked = keysOf(grade).filter(isAlways).concat(fixed);
+    const addWeakest = (keys, count) => {
+      picked = picked.concat(pickWeakest(keys.filter(key => !picked.includes(key)), Math.max(0, count)));
+    };
+    addWeakest(own, DAILY_TASK_COUNT - picked.length - nextCount);
+    // Lv.10に なって へった ぶんは つぎの 学年から おぎなう
+    addWeakest(candidatesOf(grade + 1),
+      Math.min(DAILY_TASK_COUNT - picked.length, Math.max(nextCount, masteredCount)));
+    // 3年生いじょうは モードが 10こ 無いので、まだ 足りない ぶんは 下の 学年から おぎなう
     for (let g = grade - 1; g >= 1 && picked.length < DAILY_TASK_COUNT; g--) {
-      picked = picked.concat(pickWeakest(
-        keysOf(g).filter(key => !reviewFixed.includes(key)), DAILY_TASK_COUNT - picked.length));
+      addWeakest(candidatesOf(g), DAILY_TASK_COUNT - picked.length);
     }
 
-    const review = keysOf(grade - 1).filter(key => !picked.includes(key)
-      && (reviewFixed.includes(key) || levelOf(key) < DAILY_REVIEW_LEVEL));
+    const review = (grade > 1 ? DAILY_ALWAYS_KEYS : [])
+      .concat(candidatesOf(grade - 1).filter(key => !picked.includes(key) && levelOf(key) < DAILY_REVIEW_LEVEL));
 
     // 表示はレベル順ではなく、いつものモード並び順にそろえる（毎回順番がバラバラだと見づらいため）。
     // いまの 学年 → つぎの 学年 → 下の 学年 の じゅん。
@@ -3068,12 +3283,15 @@
     return scores.length ? Math.max(...scores) : null;
   }
 
-  // 満点だった回の中でいちばん速かった時間（秒）。満点がまだ一度もなければnull
-  function bestPerfectTimeForKey(history, key) {
-    const perfects = history
-      .filter(h => h.key === key && h.correct === h.total && typeof h.seconds === 'number')
+  // タップミスで レベルが 上がらないのを ふせぐため、この数までの まちがいは ゆるす
+  const LEVEL_MAX_MISTAKES = 1;
+
+  // レベルの はんていに つかえる回の中で いちばん速かった時間（秒）。1回もなければnull
+  function bestLevelTimeForKey(history, key) {
+    const times = history
+      .filter(h => h.key === key && h.total - h.correct <= LEVEL_MAX_MISTAKES && typeof h.seconds === 'number')
       .map(comparableSeconds);
-    return perfects.length ? Math.min(...perfects) : null;
+    return times.length ? Math.min(...times) : null;
   }
 
   // 現在のレベルと、次のレベルに上がるための条件を返す
@@ -3086,7 +3304,7 @@
     if (!hasPlayed) {
       return { level: 0, best: null, nextThreshold: null };
     }
-    const best = bestPerfectTimeForKey(history, key);
+    const best = bestLevelTimeForKey(history, key);
     let level = 1;
     if (best !== null) {
       thresholds.forEach(t => { if (best <= t) level++; });
@@ -3156,7 +3374,11 @@
   // grade未指定、または存在しない学年のときは1年生ぶんのモードで見る。
   function equipmentInfo(history, grade) {
     const keys = GRADE_STATUS_KEYS[grade] || GRADE_STATUS_KEYS[1];
-    const info = overallEquipInfo(history, keys);
+    // あとから 足した モードは はじめは Lv.1 なので、そのまま まぜると 学年の レベルが 下がり、
+    // 出て いた つぎの 学年の 問題まで 消えて しまう。入れない ときと くらべて 高い ほうを つかう。
+    const all = overallEquipInfo(history, keys);
+    const base = overallEquipInfo(history, keys.filter(key => !EXTRA_MODE_KEYS.has(key)));
+    const info = all.avg > base.avg ? all : base;
     return { weapon: info, shield: info, armor: info, head: info };
   }
 
@@ -3178,8 +3400,6 @@
 
   function saveHistoryEntry(entry) {
     cache.history.push(entry);
-    // 画面でつかうのは新しいほうのMAX_HISTORY件だけ（クラウドには全部のこる）
-    while (cache.history.length > MAX_HISTORY) cache.history.shift();
     cloudUpsert('tokkun_history', entryToRow(entry), 'きろく');
   }
 
@@ -3230,6 +3450,10 @@
   }
 
   function modeLabel(key) { return MODE_LABELS[key] || key; }
+
+  function gradeOfMode(key) {
+    return Number(Object.keys(GRADE_STATUS_KEYS).find(g => GRADE_STATUS_KEYS[g].includes(key)));
+  }
 
   function renderOneChart(key, entries) {
     const data = entries.filter(h => typeof h.seconds === 'number').slice(-15)
@@ -3409,7 +3633,7 @@
 
     // いまの 学年と ちがう モードには「⭐2ねんせい」のように 学年を つける
     const gradeTag = m => {
-      const g = Number(Object.keys(GRADE_STATUS_KEYS).find(x => GRADE_STATUS_KEYS[x].includes(m)));
+      const g = gradeOfMode(m);
       return g === currentGrade() ? '' : `${g > currentGrade() ? '⭐' : ''}${GRADE_STATUS_LABELS[g]}　`;
     };
     const taskRow = m => {
@@ -3417,6 +3641,7 @@
       const tried = playedTodayByMode.has(m);
       const info = QUEST_INFO[m];
       const monster = MONSTERS[m];
+      const level = levelInfoForKey(history, m).level;
       const stateCls = cleared ? 'cleared' : (tried ? 'tried' : '');
       const mark = cleared ? '🏆' : (tried ? '⚔️' : '⬜');
       const go = cleared ? 'クリア' : (tried ? 'もう一回' : 'いく ▶');
@@ -3424,15 +3649,16 @@
         <div class="daily-task-row ${stateCls}" data-key="${m}">
           <span class="daily-task-check">${mark}</span>
           <span class="daily-task-label">
-            <span class="dt-name">${info ? info.name : modeLabel(m)}</span>
+            <span class="dt-name">${modeLabel(m)}</span>
             <span class="dt-sub">${gradeTag(m)}${monster && !cleared ? `${monster.face} ${monster.name}` : (info ? info.sub : '')}</span>
+            <span class="q-lv"><span class="q-lv-num dot">Lv.${level}</span>${questLevelBlocks(level)}</span>
           </span>
           <span class="daily-task-go">${go}</span>
         </div>
       `;
     };
     el.dailyTaskList.innerHTML = daily.modes.map(taskRow).join('')
-      + (daily.review.length ? `<h3 class="daily-review-heading">🔁 ${GRADE_STATUS_LABELS[currentGrade() - 1]}の　ふくしゅう</h3>` : '')
+      + (daily.review.length ? `<h3 class="daily-review-heading">🔁 まえの　がくねんの　ふくしゅう</h3>` : '')
       + daily.review.map(taskRow).join('');
     const allDone = isDailyTasksAllDone(history);
     el.dailyDoneMsg.classList.toggle('hidden', !allDone);
@@ -3574,19 +3800,38 @@
   }
 
   let pendingDeleteId = null;
+  let historyModeKey = null; // null＝ぜんぶの きろく
+
+  function openModeHistory(key) {
+    pendingDeleteId = null;
+    historyModeKey = key;
+    renderHistoryList();
+    showScreen(el.historyScreen);
+    window.scrollTo(0, 0);
+  }
 
   // ぼうけんの にっし。日づけが かわる ところに 見出しを はさんで、日記のように ならべる。
   function renderHistoryList() {
-    const history = loadHistory();
+    const history = historyModeKey ? loadHistory().filter(h => h.key === historyModeKey) : loadHistory();
+    el.historyTitle.textContent = historyModeKey ? `📜 ${modeLabel(historyModeKey)}の　きろく` : '📜 ぼうけんの　にっし';
 
     if (history.length === 0) {
-      el.recordsList.innerHTML = '<p class="records-empty">まだ きろくが ありません。クエストに でかけよう！</p>';
+      el.recordsList.innerHTML = `<p class="records-empty">${historyModeKey
+        ? 'まだ きろくが ありません。スタートして みよう！'
+        : 'まだ きろくが ありません。クエストに でかけよう！'}</p>`;
       return;
+    }
+
+    let chart = '';
+    if (historyModeKey) {
+      chart = MODE_KIND[historyModeKey] === 'number'
+        ? renderOneChart(historyModeKey, history)
+        : renderCorrectChart(historyModeKey, history);
     }
 
     const WEEK = ['にち', 'げつ', 'か', 'すい', 'もく', 'きん', 'ど'];
     let lastDay = null;
-    el.recordsList.innerHTML = history.slice().reverse().map(h => {
+    el.recordsList.innerHTML = chart + history.slice(-MAX_HISTORY_ROWS).reverse().map(h => {
       const day = dailyEffectiveDateKey(new Date(h.date));
       let dayHead = '';
       if (day !== lastDay) {
@@ -3618,14 +3863,14 @@
     const emoji = ratio === 1 ? '🏆' : ratio >= 0.8 ? '🎉' : ratio >= 0.5 ? '😊' : '💪';
     const timeStr = new Date(h.date).toLocaleString('ja-JP', { hour: '2-digit', minute: '2-digit' });
     const secStr = typeof h.seconds === 'number' ? `<div class="record-time">${h.seconds}秒</div>` : '';
-    const quest = QUEST_INFO[h.key];
     const monster = MONSTERS[h.key];
-    const name = quest ? quest.name : modeLabel(h.key);
+    const grade = gradeOfMode(h.key);
+    const gradeText = !historyModeKey && grade ? `${GRADE_STATUS_LABELS[grade]}　` : '';
     return `
       <div class="record-row">
         <div class="record-info">
-          <div class="record-mode">${emoji} ${name}</div>
-          <div class="record-date">${timeStr}${monster ? `　${monster.face} ${monster.name}` : ''}</div>
+          <div class="record-mode">${emoji} ${modeLabel(h.key)}</div>
+          <div class="record-date">${gradeText}${timeStr}${monster ? `　${monster.face} ${monster.name}` : ''}</div>
         </div>
         <div class="record-score-wrap">
           <div class="record-score">${h.correct}/${h.total}</div>
@@ -3640,7 +3885,7 @@
   // ============================================================
   // パラメータ（六角形の「ちから」）
   // ------------------------------------------------------------
-  // 既存の「ステータス」（Lv.1〜10・満点のタイムで決まる）とは別のしくみ。
+  // 既存の「ステータス」（Lv.1〜10・まちがい1問までの回のタイムで決まる）とは別のしくみ。
   // こちらは1問とくたびに必ずポイントがたまり、値はぜったいに下がらない
   // （下がると へこんで やる気をなくしてしまうため）。
   // 軸は6つ＝六角形。学年ごとに「どの軸にどのモードが入るか」を変えられる。
@@ -3649,7 +3894,11 @@
   // 4〜6年では「とけい」「おかね」は 単ど くの たんげんとしては 出ないので、
   // その2つの 軸を その学年で 大じな たんげんに よみかえて つかう。
   // （軸そのものを ふやすと 六角形が 六角形で なく なるため）
+  // 1・2年は「とけい」の 軸に かたち・ながさ・かさも 入るので「はかる」と よぶ（長い 名まえは 図から はみ出す）。
   const PARAM_AXIS_LABELS_BY_GRADE = {
+    1: { tokei: 'はかる' },
+    2: { tokei: 'はかる' },
+    3: { tokei: 'ずけい', okane: 'データ' },
     4: { tokei: 'ずけい', okane: 'データ' },
     5: { tokei: 'ずけい', okane: 'データ' },
     6: { tokei: 'ずけい', okane: 'データ' },
@@ -3681,7 +3930,7 @@
       keisan: ['kuku2', 'hissan1', 'hissan2'],
       bunsho: ['dokkai2'],
       tokei: ['clock4', 'clock5', 'clock6'],
-      okane: [],
+      okane: ['coin2'],
       kanji: ['kanji2', 'kanjiWord2'],
       kotoba: ['kotoba2'],
     },
@@ -3693,107 +3942,186 @@
     6: { keisan: [], bunsho: [], tokei: [], okane: [], kanji: [], kotoba: [] },
   };
   // ============================================================
-  // 4〜6年の クエスト（たたかう モード）
+  // まとめて 登録する クエスト（4〜6年 ぜんぶと、1〜3年に あとから 足した ぶん）
   // ------------------------------------------------------------
-  // 1〜3年は モードごとに 上の 表（MODE_LABELS・QUEST_INFO・MODE_KIND …）に
+  // 1〜3年の はじめからの モードは 上の 表（MODE_LABELS・QUEST_INFO・MODE_KIND …）に
   // 直せつ 書いて あるが、4〜6年は モードが 18こ あり、
   // 10ちかい 表に 手で 書きうつすと かならず 書きもれが 出る。
   // そこで ここに 1か所 まとめて 書いて、下の ループで 各表に 流しこむ。
   //
   // 出しかたは ぜんぶ「4たくクイズ」（kind: 'kotoba'）で そろえて ある。
-  // もんだいは js/quiz-data-g4.js 〜 g6.js に 書く（かたちは kotoba-data.js と 同じ）。
+  // もんだいは js/quiz-data-g1.js 〜 g6.js に 書く（かたちは kotoba-data.js と 同じ）。
   //
   //   key    … モードのID（もんだいデータの キーとも そろえる）
   //   grade  … 学年
   //   axis   … 六角形の どの 軸に ポイントを 入れるか
-  //   label  … ステータス画面などに 出る みじかい 名まえ
-  //   name   … クエストカードの 大きい字（ぼうけんっぽい よび名）
+  //   label  … どの画面でも つかう みじかい 名まえ
   //   sub    … クエストカードの 小さい字（中みの せつめい）
   //   sec    … 1問あたりの 目安の 秒数（これより 速いと ボーナス）
+  // ここから下は 省いても よい
+  //   pace   … レベルアップの 秒数を KOTOBA_LEVEL_SECONDS の 何倍に するか
+  //   area   … 'figure'＝図つき、'text'＝文だけ。問題の らんの 高さを そろえて、
+  //            せんたくしボタンの いちが 問題ごとに 動かないように する
+  //   enemy  … [スプライト名, 絵文字, てきの 名まえ]
+  //   extra  … 学年の レベル（平均）を 下げない モード（あとから 足した ぶん。equipmentInfo を 見ること）
   // ============================================================
   const UPPER_QUESTS = [
+    // ---------- 1〜3年（まなびのもりに あって、もんだいが なかった たんげん） ----------
+    { key: 'num1', grade: 1, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
+      color: '#29B6F6', sec: 7, pace: 0.8, area: 'figure', enemy: ['slime', '👾', 'かぞえスライム'], extra: true,
+      label: 'かず１', sub: 'いくつと　いくつ・100までの　かず' },
+    { key: 'shape1', grade: 1, axis: 'tokei', genre: 'math', icon: '🔺', sprite: 'cube',
+      color: '#66BB6A', sec: 7, pace: 0.8, area: 'figure', enemy: ['golem', '🧱', 'つみきゴーレム'], extra: true,
+      label: 'かたち１', sub: 'まる・さんかく・しかく' },
+    { key: 'length1', grade: 1, axis: 'tokei', genre: 'math', icon: '📏', sprite: 'ruler',
+      color: '#26A69A', sec: 8, pace: 0.9, area: 'figure', enemy: ['golem', '🧱', 'のっぽゴーレム'], extra: true,
+      label: 'ながさくらべ', sub: 'ながさ・かさ・ひろさ' },
+    { key: 'write1', grade: 1, axis: 'kotoba', genre: 'kokugo', icon: '✏️', sprite: 'pencil',
+      color: '#F06292', sec: 9, pace: 0.9, area: 'text', enemy: ['frog', '🐸', 'かきかたガエル'], extra: true,
+      label: 'かきかた', sub: 'っ・ゃゅょ・のばす　おん・は　へ　を' },
+    { key: 'num2', grade: 2, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
+      color: '#1E88E5', sec: 9, pace: 0.9, area: 'figure', enemy: ['slimeking', '👾', 'ひゃくスライム'], extra: true,
+      label: 'かず２', sub: '1000までの　かず' },
+    { key: 'frac2', grade: 2, axis: 'keisan', genre: 'math', icon: '🍰', sprite: 'cake',
+      color: '#EF5350', sec: 9, pace: 0.9, area: 'figure', enemy: ['octopus', '🐙', 'はんぶんダコ'], extra: true,
+      label: 'ぶんすう１', sub: '2分の1・4分の1' },
+    { key: 'unit2', grade: 2, axis: 'tokei', genre: 'math', icon: '📏', sprite: 'ruler',
+      color: '#00ACC1', sec: 11, pace: 1.1, area: 'figure', enemy: ['golem', '🧱', 'めもりゴーレム・弟'], extra: true,
+      label: 'たんい１', sub: 'ながさ・かさ（cm・mm・L・dL）' },
+    { key: 'shape2', grade: 2, axis: 'tokei', genre: 'math', icon: '📐', sprite: 'triangle_ruler',
+      color: '#43A047', sec: 9, pace: 0.9, area: 'figure', enemy: ['golem', '🧱', 'ちょっかくゴーレム'], extra: true,
+      label: 'かたち２', sub: '三角形・四角形・直角' },
+    { key: 'div3a', grade: 3, axis: 'keisan', genre: 'math', icon: '➗', sprite: 'divide',
+      color: '#42A5F5', sec: 6, pace: 0.8, area: 'text', enemy: ['octopus', '🐙', 'わけわけダコ'],
+      label: 'わりざん１', sub: '九九で　とける　わり算' },
+    { key: 'div3b', grade: 3, axis: 'keisan', genre: 'math', icon: '➗', sprite: 'divide',
+      color: '#1E88E5', sec: 12, pace: 1.2, area: 'text', enemy: ['octopus', '🐙', 'あまりダコ'],
+      label: 'わりざん２', sub: 'あまりの　ある　わり算' },
+    { key: 'hissan3', grade: 3, axis: 'keisan', genre: 'math', icon: '🧮', sprite: 'calculator',
+      color: '#3949AB', sec: 15, pace: 1.4, area: 'figure', enemy: ['ogre', '🧌', 'くりあがりオーガ'],
+      label: 'ひっ算３', sub: '3けたの　たし算' },
+    { key: 'hissan4', grade: 3, axis: 'keisan', genre: 'math', icon: '🧮', sprite: 'calculator',
+      color: '#FB8C00', sec: 17, pace: 1.6, area: 'figure', enemy: ['ogre', '🧌', 'ゼロまたぎオーガ'],
+      label: 'ひっ算４', sub: '3けたの　ひき算' },
+    { key: 'hissan5', grade: 3, axis: 'keisan', genre: 'math', icon: '🧮', sprite: 'calculator',
+      color: '#8E24AA', sec: 15, pace: 1.4, area: 'figure', enemy: ['ogre', '🧌', 'かけざんオーガ'],
+      label: 'ひっ算５', sub: '2けた・3けた　×　1けた' },
+    { key: 'dec3', grade: 3, axis: 'keisan', genre: 'math', icon: '🔟', sprite: 'abacus',
+      color: '#00897B', sec: 10, pace: 1, area: 'figure', enemy: ['slime', '👾', 'てんてんスライム'],
+      label: 'しょうすう', sub: '0.1の　いくつぶん・たし算ひき算' },
+    { key: 'frac3', grade: 3, axis: 'keisan', genre: 'math', icon: '🍰', sprite: 'cake',
+      color: '#E53935', sec: 9, pace: 0.9, area: 'figure', enemy: ['octopus', '🐙', 'ぶんすうダコ'],
+      label: 'ぶんすう２', sub: '分母・分子・たし算ひき算' },
+    { key: 'unit3', grade: 3, axis: 'tokei', genre: 'math', icon: '⚖️', sprite: 'scale',
+      color: '#6D4C41', sec: 12, pace: 1.2, area: 'figure', enemy: ['golem', '🧱', 'ずっしりゴーレム'],
+      label: 'たんい２', sub: '重さ・時間と　秒' },
+    { key: 'shape3', grade: 3, axis: 'tokei', genre: 'math', icon: '⭕', sprite: 'compass',
+      color: '#26A69A', sec: 9, pace: 0.9, area: 'figure', enemy: ['golem', '🧱', 'まんまるゴーレム'],
+      label: 'かたち３', sub: '円と　球・半径と　直径' },
+    { key: 'shiki3', grade: 3, axis: 'bunsho', genre: 'math', icon: '📝', sprite: 'notebook',
+      color: '#AB47BC', sec: 12, pace: 1.2, area: 'text', enemy: ['ghost', '👻', 'しかくゴースト'],
+      label: '□の　しき', sub: 'わからない　数を　もとめる' },
+    { key: 'data3', grade: 3, axis: 'okane', genre: 'math', icon: '📊', sprite: 'chart',
+      color: '#FFA726', sec: 11, pace: 1.1, area: 'figure', enemy: ['pig', '🐷', 'グラフぶた'],
+      label: 'データ', sub: '表と　ぼうグラフ' },
+    { key: 'kotoba3', grade: 3, axis: 'kotoba', genre: 'kokugo', icon: '💬', sprite: 'chat',
+      color: '#EC407A', sec: 12, pace: 1.2, area: 'text', enemy: ['frog', '🐸', 'ことばガエル・兄'],
+      label: 'ことば３', sub: 'しゅうしょくご・こそあどことば' },
+    { key: 'kotobaB3', grade: 3, axis: 'kotoba', genre: 'kokugo', icon: '📖', sprite: 'bookshelf',
+      color: '#C2185B', sec: 11, pace: 1.1, area: 'text', enemy: ['fox', '🦊', 'ことわざギツネ'],
+      label: 'ことば４', sub: 'かんようく・ことわざ・じてん' },
+    { key: 'romajiq3', grade: 3, axis: 'kotoba', genre: 'kokugo', icon: '🔤', sprite: 'notebook',
+      color: '#7E57C2', sec: 9, pace: 0.9, area: 'text', enemy: ['frog', '🐸', 'ローマガエル'],
+      label: 'ローマ字', sub: '読みかたと　書きかた' },
+    { key: 'bushu3', grade: 3, axis: 'kanji', genre: 'kokugo', icon: '🈴', sprite: 'book',
+      color: '#5D4037', sec: 9, pace: 0.9, area: 'figure', enemy: ['dragon', '🐲', 'へんつくりりゅう'],
+      label: 'へんと　つくり', sub: '漢字の　組み立て' },
+
     // ---------- 4年 ----------
     { key: 'keisan4', grade: 4, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
       color: '#42A5F5', sec: 14, label: 'けいさん',
-      name: '大きな数の　とりで', sub: 'けいさん｜大きな数・がい数・わり算' },
+      sub: '大きな数・がい数・わり算' },
     { key: 'zukei4', grade: 4, axis: 'tokei', genre: 'math', icon: '📐', sprite: 'triangle_ruler',
       color: '#26A69A', sec: 16, label: 'ずけい',
-      name: '角の　やかた', sub: 'ずけい｜角度・すいちょく・面積' },
+      sub: '角度・すいちょく・面積' },
     { key: 'bunsho4', grade: 4, axis: 'bunsho', genre: 'math', icon: '📝', sprite: 'pencil',
       color: '#AB47BC', sec: 22, label: 'ぶんしょう',
-      name: 'かわりかたの　もり', sub: 'ぶんしょうもんだい｜4年の　たんげん' },
+      sub: '4年の　たんげん' },
     { key: 'data4', grade: 4, axis: 'okane', genre: 'math', icon: '📈', sprite: 'chart',
       color: '#FFA726', sec: 18, label: 'データ',
-      name: 'グラフの　とう', sub: 'データ｜折れ線グラフ・表' },
+      sub: '折れ線グラフ・表' },
     { key: 'kanjiq4', grade: 4, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'book',
       color: '#795548', sec: 12, label: 'ちしき',
-      name: '同じ読みの　ほこら', sub: 'ちしき｜同じ読みの　漢字・部首' },
+      sub: '同じ読みの　漢字・部首' },
     { key: 'kotoba4', grade: 4, axis: 'kotoba', genre: 'kokugo', icon: '📗', sprite: 'book',
       color: '#66BB6A', sec: 14, label: 'ことば',
-      name: 'ことばの　こみち', sub: 'ことば｜つなぎことば・慣用句・敬語' },
+      sub: 'つなぎことば・慣用句・敬語' },
 
     // ---------- 5年 ----------
     { key: 'keisan5', grade: 5, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
       color: '#1E88E5', sec: 16, label: 'けいさん',
-      name: 'わりきる　だいち', sub: 'けいさん｜倍数約数・小数・分数' },
+      sub: '倍数約数・小数・分数' },
     { key: 'zukei5', grade: 5, axis: 'tokei', genre: 'math', icon: '📐', sprite: 'triangle_ruler',
       color: '#00897B', sec: 18, label: 'ずけい',
-      name: '面積の　しんでん', sub: 'ずけい｜面積・体積・円周' },
+      sub: '面積・体積・円周' },
     { key: 'wariai5', grade: 5, axis: 'bunsho', genre: 'math', icon: '💯', sprite: 'chart',
       color: '#8E24AA', sec: 22, label: 'わりあい',
-      name: 'わりあいの　いずみ', sub: 'わりあい｜速さ・単位量・百分率' },
+      sub: '速さ・単位量・百分率' },
     { key: 'data5', grade: 5, axis: 'okane', genre: 'math', icon: '🥧', sprite: 'chart',
       color: '#FB8C00', sec: 18, label: 'データ',
-      name: 'まるい　グラフの　まち', sub: 'データ｜平均・帯グラフ・円グラフ' },
+      sub: '平均・帯グラフ・円グラフ' },
     { key: 'kanjiq5', grade: 5, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'book',
       color: '#6D4C41', sec: 12, label: 'ちしき',
-      name: 'ことばの　くら', sub: 'ちしき｜和語漢語外来語・複合語' },
+      sub: '和語漢語外来語・複合語' },
     { key: 'kotoba5', grade: 5, axis: 'kotoba', genre: 'kokugo', icon: '🙇', sprite: 'book',
       color: '#43A047', sec: 14, label: 'ことば',
-      name: 'けいごの　ひろま', sub: 'ことば｜敬語・文の組み立て' },
+      sub: '敬語・文の組み立て' },
 
     // ---------- 6年 ----------
     { key: 'keisan6', grade: 6, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
       color: '#1565C0', sec: 16, label: 'けいさん',
-      name: '分数の　みやこ', sub: 'けいさん｜分数のかけわり・比・文字と式' },
+      sub: '分数のかけわり・比・文字と式' },
     { key: 'zukei6', grade: 6, axis: 'tokei', genre: 'math', icon: '🦋', sprite: 'triangle_ruler',
       color: '#00695C', sec: 18, label: 'ずけい',
-      name: '対称の　きゅうでん', sub: 'ずけい｜対称・円の面積・体積' },
+      sub: '対称・円の面積・体積' },
     { key: 'hirei6', grade: 6, axis: 'bunsho', genre: 'math', icon: '📈', sprite: 'chart',
       color: '#6A1B9A', sec: 22, label: 'ひれい',
-      name: '比例の　かいどう', sub: 'ぶんしょう｜比例・反比例・拡大図' },
+      sub: '比例・反比例・拡大図' },
     { key: 'data6', grade: 6, axis: 'okane', genre: 'math', icon: '🎲', sprite: 'dice',
       color: '#EF6C00', sec: 20, label: 'データ',
-      name: 'データの　てんぼうだい', sub: 'データ｜場合の数・代表値' },
+      sub: '場合の数・代表値' },
     { key: 'kanjiq6', grade: 6, axis: 'kanji', genre: 'kokugo', icon: '🈴', sprite: 'book',
       color: '#5D4037', sec: 12, label: 'ちしき',
-      name: '成り立ちの　やかた', sub: 'ちしき｜熟語の成り立ち・打ち消し' },
+      sub: '熟語の成り立ち・打ち消し' },
     { key: 'kotoba6', grade: 6, axis: 'kotoba', genre: 'kokugo', icon: '📜', sprite: 'scroll',
       color: '#2E7D32', sec: 16, label: 'ことば',
-      name: '古典の　もん', sub: 'ことば｜古文・漢文・敬語' },
+      sub: '古文・漢文・敬語' },
 
     // ---------- 1字ずつ 出す かんじ（1〜3年と 同じ しくみ。ならった 字だけから 出る） ----------
     { key: 'kanji4', grade: 4, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'book',
       color: '#8D6E63', sec: 7, label: 'かんじ', kind: 'kanji',
-      name: 'かんじの　とびら', sub: 'かんじ｜4年生の　漢字（202字）' },
+      sub: '4年生の　漢字（202字）' },
     { key: 'kanji5', grade: 5, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'notebook',
       color: '#795548', sec: 7, label: 'かんじ', kind: 'kanji',
-      name: 'かんじの　こかん', sub: 'かんじ｜5年生の　漢字（193字）' },
+      sub: '5年生の　漢字（193字）' },
     { key: 'kanji6', grade: 6, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'open_textbook',
       color: '#6D4C41', sec: 7, label: 'かんじ', kind: 'kanji',
-      name: 'かんじの　おくのま', sub: 'かんじ｜6年生の　漢字（191字）' },
+      sub: '6年生の　漢字（191字）' },
 
     // ---------- じゅくご（よみ⇔かんじを 4たくで えらぶ。1〜3年と 同じ しくみ） ----------
     { key: 'kanjiWord4', grade: 4, axis: 'kanji', genre: 'kokugo', icon: '📖', sprite: 'bookshelf',
       color: '#A1887F', sec: 9, label: 'じゅくご', kind: 'kanjiWord',
-      name: 'じゅくごの　いずみ', sub: 'じゅくご｜よみと　かんじ（4年）' },
+      sub: 'よみと　かんじ（4年）' },
     { key: 'kanjiWord5', grade: 5, axis: 'kanji', genre: 'kokugo', icon: '📖', sprite: 'bookshelf',
       color: '#8D6E63', sec: 9, label: 'じゅくご', kind: 'kanjiWord',
-      name: 'じゅくごの　たき', sub: 'じゅくご｜よみと　かんじ（5年）' },
+      sub: 'よみと　かんじ（5年）' },
     { key: 'kanjiWord6', grade: 6, axis: 'kanji', genre: 'kokugo', icon: '📖', sprite: 'bookshelf',
       color: '#795548', sec: 9, label: 'じゅくご', kind: 'kanjiWord',
-      name: 'じゅくごの　とう', sub: 'じゅくご｜よみと　かんじ（6年）' },
+      sub: 'よみと　かんじ（6年）' },
   ];
+
+  const QUIZ_AREA = {};                // モードキー → 'figure' / 'text'
+  const EXTRA_MODE_KEYS = new Set();   // 学年の レベルを 下げない モード
 
   // 上の 定義を、1〜3年と 同じ 表に 流しこむ。
   // ここで 流しこんで おけば、画面がわは 1〜3年の モードと まったく 同じに あつかえる。
@@ -3803,10 +4131,20 @@
     MODE_KIND[q.key] = q.kind || 'kotoba';   // とくに 書かなければ 4たくクイズ
     MODE_GENRE[q.key] = q.genre;
     QUEST_SPRITES[q.key] = q.sprite;
-    QUEST_INFO[q.key] = { icon: q.icon, name: q.name, sub: q.sub };
+    QUEST_INFO[q.key] = { icon: q.icon, sub: q.sub };
     (GRADE_STATUS_KEYS[q.grade] = GRADE_STATUS_KEYS[q.grade] || []).push(q.key);
     const axes = (PARAM_AXIS_MODES[q.grade] = PARAM_AXIS_MODES[q.grade] || {});
     (axes[q.axis] = axes[q.axis] || []).push(q.key);
+    if (q.pace) LEVEL_SECONDS_BY_KEY[q.key] = KOTOBA_LEVEL_SECONDS.map(sec => Math.round(sec * q.pace));
+    if (q.enemy) {
+      MONSTER_SPRITES[q.key] = q.enemy[0];
+      MONSTERS[q.key] = { face: q.enemy[1], name: q.enemy[2] };
+    }
+    if (q.area) {
+      QUIZ_AREA[q.key] = q.area;
+      WEIGHTED_MODE_KEYS.add(q.key);
+    }
+    if (q.extra) EXTRA_MODE_KEYS.add(q.key);
   });
 
   // モードキー → { grade, axis }（どの学年のどの軸にポイントを入れるか）
@@ -3835,7 +4173,7 @@
     addStep1: 5, addStep2: 7,
     word10: 15, word20: 15,
     clock1: 8, clock2: 8, clock3: 20,
-    coin1: 20,
+    coin1: 20, coin2: 40,
     kanji1: 6, kanji2: 6, kanji3: 6,
     kotoba1: 8, kotoba2: 8,
     kuku2: 4,
@@ -4127,10 +4465,10 @@
         </div>
       `;
     }
-    const bestText = info.best === null ? 'まだまんてんの　きろくがないよ。まずは　まんてんを　めざそう！' : `いまの　さいこうきろく：${info.best}秒`;
+    const bestText = info.best === null ? 'まちがいを　1もんまでに　できた　きろくが　まだないよ。まずは　ゆっくり　ていねいに　やってみよう！' : `いまの　さいこうきろく：${info.best}秒`;
     return `
       <div class="status-detail">
-        <p class="status-next">つぎの「${nextName}」まで：まんてん＆${info.nextThreshold}秒いないで　こたえよう！</p>
+        <p class="status-next">つぎの「${nextName}」まで：まちがい　1もんまで＆${info.nextThreshold}秒いないで　こたえよう！</p>
         <p class="status-best">${bestText}</p>
         ${chartHtml}
       </div>
@@ -4613,7 +4951,7 @@
     const places = [];
     for (let i = width - 1; i >= 0; i--) places.push(i);
 
-    const colCls = (i) => (i === focus && step > 0 ? ' hissan-col-active' : '');
+    const colCls = (i) => (i === focus && (step > 0 || v.focus != null) ? ' hissan-col-active' : '');
     const heads = places.map(i =>
       `<div class="hissan-cell hissan-head${colCls(i)}">${LESSON_PLACE_LABELS[i] || ''}の<br>くらい</div>`).join('');
 
@@ -4840,6 +5178,10 @@
 
   function needsPrestudy(key) {
     return (!!PRESTUDY_TOPICS[key] || isKanjiQuest(key)) && levelInfoForKey(loadHistory(), key).level < PRESTUDY_LEVEL;
+  }
+
+  function hasSeenPrestudy(key) {
+    return (Number(getState('prestudy_count', {})[key]) || 0) > 0;
   }
 
   function openPrestudy(key) {
@@ -5093,25 +5435,12 @@
     return typeof HISSAN_DATA === 'undefined' ? [] : HISSAN_DATA;
   }
 
-  // いま見ているもんだいを、くらいごとにばらしておく。
-  // くり上がり／くり下がりはデータに書かず、数字から判定する（データの書きまちがいでズレないように）。
   function hissanCurrent() {
     const types = hissanTypes();
     if (types.length === 0) return null;
     const type = types[hissanTypeIndex] || types[0];
     const [a, b] = type.problems[hissanProblemIndex % type.problems.length];
-    const isAdd = type.op === '+';
-    const answer = isAdd ? a + b : a - b;
-    const aOnes = a % 10, aTens = Math.floor(a / 10);
-    const bOnes = b % 10, bTens = Math.floor(b / 10);
-    return {
-      type, a, b, answer, isAdd,
-      aOnes, aTens, bOnes, bTens,
-      ansOnes: answer % 10,
-      ansTens: Math.floor(answer / 10),
-      carry: isAdd && aOnes + bOnes >= 10,
-      borrow: !isAdd && aOnes < bOnes,
-    };
+    return hissanParts(a, b, type.op === '+');
   }
 
   function renderHissanTypeGrid() {
@@ -5123,52 +5452,15 @@
     `).join('');
   }
 
-  // ひっ算のマス目。いま計算しているくらいの列だけ色をつけて、どこを見ればいいか分かるようにする。
   function renderHissanBoard(q) {
-    const tensOn = hissanStep === 3 ? ' hissan-col-active' : '';
-    const onesOn = hissanStep === 2 ? ' hissan-col-active' : '';
-    const sign = q.isAdd ? '＋' : '－';
-    const showMemo = hissanStep >= 2; // くり上がりの1・くり下がりのメモは一のくらいを計算してから出す
-
-    let tensMemo = '';
-    let onesMemo = '';
-    let struck = '';
-    if (showMemo && q.carry) {
-      // くり上がり：十のくらいの上に小さい1を書く
-      tensMemo = '<span class="hissan-carry hissan-pop">1</span>';
-    } else if (showMemo && q.borrow) {
-      // くり下がり：十のくらいの数字に斜線をひき、1へらした数を上に書く。一のくらいには「かりてきた1」
-      tensMemo = `<span class="hissan-borrow hissan-pop">${q.aTens - 1}</span>`;
-      onesMemo = '<span class="hissan-borrow hissan-pop">1</span>';
-      struck = ' hissan-struck';
-    }
-
-    const ansTens = hissanStep >= 3 ? `<span class="${hissanStep === 3 ? 'hissan-pop' : ''}">${q.ansTens}</span>` : '';
-    const ansOnes = hissanStep >= 2 ? `<span class="${hissanStep === 2 ? 'hissan-pop' : ''}">${q.ansOnes}</span>` : '';
-
-    el.hissanBoard.innerHTML = `
-      <div class="hissan-cell hissan-head"></div>
-      <div class="hissan-cell hissan-head${tensOn}">十の<br>くらい</div>
-      <div class="hissan-cell hissan-head${onesOn}">一の<br>くらい</div>
-
-      <div class="hissan-cell hissan-memo"></div>
-      <div class="hissan-cell hissan-memo${tensOn}">${tensMemo}</div>
-      <div class="hissan-cell hissan-memo${onesOn}">${onesMemo}</div>
-
-      <div class="hissan-cell hissan-sign"></div>
-      <div class="hissan-cell${tensOn}${struck}">${q.aTens}</div>
-      <div class="hissan-cell${onesOn}">${q.aOnes}</div>
-
-      <div class="hissan-cell hissan-sign">${sign}</div>
-      <div class="hissan-cell${tensOn}">${q.bTens}</div>
-      <div class="hissan-cell${onesOn}">${q.bOnes}</div>
-
-      <div class="hissan-rule"></div>
-
-      <div class="hissan-cell hissan-sign"></div>
-      <div class="hissan-cell hissan-ans${tensOn}">${ansTens}</div>
-      <div class="hissan-cell hissan-ans${onesOn}">${ansOnes}</div>
-    `;
+    const answerHTML = (step, digit) =>
+      (hissanStep >= step ? `<span class="${hissanStep === step ? 'hissan-pop' : ''}">${digit}</span>` : '');
+    el.hissanBoard.innerHTML = hissanCellsHTML(q, {
+      active: { 2: 'ones', 3: 'tens' }[hissanStep],
+      memo: hissanStep >= 2, // くり上がりの1・くり下がりのメモは一のくらいを計算してから出す
+      onesHTML: answerHTML(2, q.ansOnes),
+      tensHTML: answerHTML(3, q.ansTens),
+    });
   }
 
   // ステップごとの説明文（声に出して読んであげる用。<strong>のところが今やっている計算）
@@ -5659,13 +5951,12 @@
     const tierAfter = avatarTierFor(equipmentInfo(history, selectedHomeGrade));
     const banners = [];
     if (levelAfter > levelBefore) {
-      const info = QUEST_INFO[key];
       banners.push(`
         <span class="reward-banner lv">
           <span class="rb-icon">⬆️</span>
           <span class="rb-text">
             <b class="dot">Lv.アップ！</b>
-            <span>${info ? info.name : modeLabel(key)}　Lv.${levelBefore} → <b>Lv.${levelAfter}</b></span>
+            <span>${modeLabel(key)}　Lv.${levelBefore} → <b>Lv.${levelAfter}</b></span>
           </span>
         </span>`);
     }
@@ -5749,12 +6040,11 @@
   // 結果画面のいちばん上の帯。クエスト名と、クリアできたかを出す。
   // 高さは CSS で きめうちに して、下の ボタンの いちが 毎回 ずれないように して ある。
   function renderResultQuestHeader(key, correct, total) {
-    const info = QUEST_INFO[key];
     const monster = MONSTERS[key] || { face: '👾', name: 'てき' };
     // ぜんもん 正かいで はじめて「クリア」。1つでも まちがえたら HP が のこる。
     const perfect = total > 0 && correct === total;
     const hpLeft = Math.max(0, total - correct);
-    const title = key === 'review' ? '🔁 ふくしゅう' : (info ? info.name : modeLabel(key));
+    const title = key === 'review' ? '🔁 ふくしゅう' : modeLabel(key);
     el.resultQuest.className = `result-quest${perfect ? ' perfect' : ''}`;
     el.resultQuest.innerHTML = `
       <span class="rq-monster">${perfect ? '💥' : spriteHTML(MONSTER_SPRITES[key], monster.face)}</span>
@@ -5818,6 +6108,8 @@
     el.battleStartBtn.classList.toggle('hidden', MODE_KIND[key] !== 'number');
     state.prestudy = !skipPrestudy && needsPrestudy(key);
     el.gameStartNote.classList.toggle('hidden', !state.prestudy);
+    el.skipPrestudyBtn.classList.toggle('hidden', !state.prestudy || !hasSeenPrestudy(key));
+    el.modeRecordBtn.classList.remove('hidden');
     resetHintUI();
     el.gameStart.classList.remove('hidden');
     el.problem.classList.add('hidden');
@@ -5847,6 +6139,8 @@
     el.battleStartBtn.classList.add('hidden');
     state.prestudy = false;
     el.gameStartNote.classList.add('hidden');
+    el.skipPrestudyBtn.classList.add('hidden');
+    el.modeRecordBtn.classList.add('hidden');
     resetHintUI();
     el.gameStart.classList.remove('hidden');
     el.problem.classList.add('hidden');
@@ -6130,7 +6424,7 @@
       .filter(key => MODE_GENRE[key] === selectedHomeGenre);
 
     el.questList.innerHTML = keys.map(key => {
-      const info = QUEST_INFO[key] || { icon: '❓', name: modeLabel(key), sub: '' };
+      const info = QUEST_INFO[key] || { icon: '❓', sub: '' };
       const level = levelInfoForKey(history, key).level;
       const isMaster = level >= LEVELS.length;
       const isToday = todaysModes.has(key) && !playedToday.has(key);
@@ -6145,7 +6439,7 @@
         <button class="quest-card${isToday ? ' is-today' : ''}${isMaster ? ' is-master' : ''}" data-key="${key}">
           <span class="q-icon" style="--qc:${MODE_COLORS[key] || '#888'}">${spriteHTML(QUEST_SPRITES[key], info.icon)}</span>
           <span class="q-body">
-            <span class="q-name">${tag}${info.name}</span>
+            <span class="q-name">${tag}${modeLabel(key)}</span>
             <span class="q-sub">${info.sub}</span>
             <span class="q-lv"><span class="q-lv-num dot">Lv.${level}</span>${questLevelBlocks(level)}</span>
             <span class="q-record">${record}</span>
@@ -6187,6 +6481,14 @@
     else beginRound();
   });
 
+  el.skipPrestudyBtn.addEventListener('click', () => {
+    ensureAudio();
+    state.prestudy = false;
+    beginRound();
+  });
+
+  el.modeRecordBtn.addEventListener('click', () => openModeHistory(state.key));
+
   el.prestudyBtn.addEventListener('click', () => {
     if (!prestudyActive || !prestudyDone) return;
     ensureAudio();
@@ -6216,7 +6518,12 @@
       scheduleDelayedHints();
     });
   });
-  el.hintBtn.addEventListener('click', showSentenceHint);
+  el.hintBtn.addEventListener('click', () => {
+    const { visual } = state.queue[state.qIndex];
+    if (MODE_KIND[currentItemKey()] === 'hissan') showHissanHint();
+    else if (visual && visual.type === 'hissan') showColumnHint(visual);
+    else showSentenceHint();
+  });
 
   el.battleStartBtn.addEventListener('click', () => {
     ensureAudio();
@@ -6359,11 +6666,19 @@
 
   el.historyLinkBtn.addEventListener('click', () => {
     pendingDeleteId = null;
+    historyModeKey = null;
     renderHistoryList();
     showScreen(el.historyScreen);
   });
 
-  el.historyBackBtn.addEventListener('click', () => goToHomeScreen());
+  el.historyBackBtn.addEventListener('click', () => {
+    if (historyModeKey) {
+      historyModeKey = null;
+      showScreen(el.gameScreen); // スタート画面は そのまま のこって いる
+      return;
+    }
+    goToHomeScreen();
+  });
 
   el.statusLinkBtn.addEventListener('click', () => {
     pendingStatusKey = null;
@@ -7101,7 +7416,6 @@
       if (!cache.history.some(x => x.id === h.id)) cache.history.push(h);
     });
     cache.history.sort((a, b) => new Date(a.date) - new Date(b.date));
-    while (cache.history.length > MAX_HISTORY) cache.history.shift();
 
     // かんじ せいせき：seen・correct それぞれ「多いほう」をのこす
     const legacyStats = readLegacy(LEGACY_KEYS.kanjiStats, {}) || {};
