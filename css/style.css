@@ -253,12 +253,12 @@ body.game-active #app {
 }
 
 /* ---------- サクランボ式のヒント（くり上がり・くり下がり） ----------
-   問題が出てから2びょう後に、うっすら 浮かび上がる。
+   問題が出てから3びょう後に、うっすら 浮かび上がる。
    ヒントが出ても せんたくしボタンの いちが ずれないよう、
    #problem.number に さいだいの 高さぶんの padding-bottom を つねに とってある
    （CLAUDE.md「連打するボタンの上に可変の高さを置かない」ルール）。 */
 #problem.number {
-  padding-bottom: 100px;
+  padding-bottom: 132px; /* 2だんめの ヒント（10の下に 書く数）まで 入る 高さ */
   margin-bottom: 10px;
 }
 .num-term {
@@ -344,6 +344,40 @@ body.game-active #app {
   color: #0277bd;
 }
 .step-group.now .step-total { color: #e65100; }
+
+/* くり下がりの 2だんめ：10と 引く数に ななめせん → 10の下に のこりの数。
+   のこりの数と、もう1つの 丸を おなじ みどりに して「この 2つを たす」と 気づかせる。
+   たし算の 式や こたえは 書かない（さいごは 自分で 考える）。 */
+.sakuranbo-step2 { opacity: 0; }
+.sakuranbo-step2.show { opacity: 1; }
+.sakuranbo .strike { stroke: #546e7a; stroke-width: 5; }
+.sakuranbo .pair { fill: none; stroke: #2e7d32; stroke-width: 6; }
+.sakuranbo .rest { fill: #2e7d32; font-size: 38px; }
+.num-strike {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.num-strike::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.15em;
+  height: 5px;
+  border-radius: 3px;
+  background: #546e7a;
+  opacity: 0.6;
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+/* ななめせんが 先、そのあとに のこりの数が 出る */
+.sakuranbo-step2.show .strike, .num-strike.show::after { animation: sakuranbo-strike-in 0.5s ease-out both; }
+.sakuranbo-step2.show .rest, .sakuranbo-step2.show .pair { animation: sakuranbo-rest-in 0.6s ease-out 0.7s both; }
+@keyframes sakuranbo-strike-in { from { opacity: 0; } }
+@keyframes sakuranbo-rest-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .sakuranbo-step2.show *, .num-strike.show::after { animation: none; }
+}
 
 /* じゅくご（かんじ２）の「なにを こたえるか」の 見出し。
    よみを えらぶ 問題と かんじを えらぶ 問題が まざるので、語の上に 小さく 出す。 */

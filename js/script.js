@@ -1161,8 +1161,11 @@
   //   たしざん  9 + 4 → 小さい 4 を 1 と 3 に わける（9 + 1 = 10、そこに 3）
   //   たしざん  3 + 9 → 小さい 3 を 2 と 1 に わける（9 + 1 = 10、そこに 2）
   //   ひきざん 14 - 8 → まえの 14 を 10 と 4 に わける（10 - 8 を 先に 計算する「げんかほう」）
-  const SAKURANBO_DELAY_MS = 2000;
-  // かんじの「べつのよみ」ヒントを 出すまでの 時間。さくらんぼより 少し 長くして ある
+  const SAKURANBO_DELAY_MS = 3000;
+  // くり下がりの 2だんめの ヒント（10と 引く数に ななめせんを 引いて、のこりを 書く）。
+  // さくらんぼが 出てから、さらに 3びょう まよったら 出す。
+  const SAKURANBO_STEP2_DELAY_MS = SAKURANBO_DELAY_MS + 3000;
+  // かんじの「べつのよみ」ヒントを 出すまでの 時間
   //（よみを 思い出す 時間を 先に あげたいため）。
   const KANJI_HINT_DELAY_MS = 3000;
 
@@ -1186,7 +1189,8 @@
     // ひきざんは 引かれる数（まえ）を 10 と のこり に わけないと 「10 から引く」形に ならないので、
     // こちらは 小さい ほうでは なく まえの数を わる。
     if (q.op === '-' && q.a > 10 && q.b < 10 && q.a % 10 < q.b) {
-      return { target: 'a', left: 10, right: q.a - 10 };
+      // rest は 2だんめの ヒントで 10の下に 書く数（15 - 7 なら 10 - 7 = 3。あとは 3 と 5 を たすだけ）
+      return { target: 'a', left: 10, right: q.a - 10, rest: 10 - q.b };
     }
     return null;
   }
@@ -1201,6 +1205,11 @@
           <circle cx="104" cy="68" r="27" />
           <text x="36" y="68">${split.left}</text>
           <text x="104" y="68">${split.right}</text>
+          ${split.rest ? `<g class="sakuranbo-step2">
+            <line class="strike" x1="14" y1="90" x2="58" y2="46" />
+            <circle class="pair" cx="104" cy="68" r="27" />
+            <text class="rest" x="36" y="117">${split.rest}</text>
+          </g>` : ''}
         </svg>
       </span>
     `;
@@ -1210,7 +1219,8 @@
   function renderNumberFormulaHTML(q) {
     const split = sakuranboSplit(q);
     const term = (value, name) =>
-      `<span class="num-term">${value}${split && split.target === name ? sakuranboHTML(split) : ''}</span>`;
+      `<span class="num-term">${value}${split && split.target === name ? sakuranboHTML(split) : ''}${
+        split && split.rest && name === 'b' ? '<span class="sakuranbo-step2 num-strike" aria-hidden="true"></span>' : ''}</span>`;
     return `${term(q.a, 'a')} ${q.op} ${term(q.b, 'b')} = ?`;
   }
 
@@ -1225,14 +1235,19 @@
   }
 
   // いま出ている問題に しこんである ヒントを、それぞれの まち時間のあとに フェードインさせる。
-  //   .sakuranbo   … くり上がり・くり下がりの わけかた（2びょう）
+  //   .sakuranbo   … くり上がり・くり下がりの わけかた（3びょう）
+  //   .sakuranbo-step2 … くり下がりの つづき。10から 引いた のこり（6びょう）
   //   .kanji-hint  … おなじ字の べつのよみ（3びょう）
   function scheduleDelayedHints() {
     clearDelayedHints();
-    [['.sakuranbo', SAKURANBO_DELAY_MS], ['.kanji-hint', KANJI_HINT_DELAY_MS]].forEach(([selector, delay]) => {
-      const hint = el.problem.querySelector(selector);
-      if (!hint) return;
-      hintTimers.push(setTimeout(() => hint.classList.add('show'), delay));
+    [
+      ['.sakuranbo', SAKURANBO_DELAY_MS],
+      ['.sakuranbo-step2', SAKURANBO_STEP2_DELAY_MS],
+      ['.kanji-hint', KANJI_HINT_DELAY_MS],
+    ].forEach(([selector, delay]) => {
+      const hints = Array.from(el.problem.querySelectorAll(selector));
+      if (hints.length === 0) return;
+      hintTimers.push(setTimeout(() => hints.forEach(h => h.classList.add('show')), delay));
     });
   }
 
