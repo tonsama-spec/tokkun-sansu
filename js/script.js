@@ -408,6 +408,60 @@
     });
   }
 
+  // ---------- 問題の まえの べんきょう ----------
+  // どの 学年の クエストも、レベルが これより 下の うちは
+  // 「スタート → まなびのもりの 内容 → もんだい スタート！」の じゅんに する。
+  const PRESTUDY_LEVEL = 5;
+  // クエスト → さきに べんきょうする 内容。1回に 1つずつ、はじめる たびに じゅんばんに かわる。
+  //   [題材のキー, その中の なん番め]（九九は だん。のこりは タブの ばんごうで、0はじまり）
+  // かんじ・じゅくごは ここに 書かない（これから 出る 字を その場で レッスンに する。kanjiPrestudyLesson）。
+  const PRESTUDY_TOPICS = {
+    add10:    [['kazu1', 0], ['kazu1', 1]],
+    sub10:    [['kazu1', 1], ['kazu1', 0]],
+    add20:    [['kuriagari1', 0]],
+    sub20:    [['kurisagari1', 0]],
+    addStep1: [['tobitashi1', 0]],
+    addStep2: [['tobitashi1', 1]],
+    word10:   [['bunsho1', 0], ['bunsho1', 1]],
+    word20:   [['bunsho1', 1], ['bunsho1', 0]],
+    clock1:   [['tokei1', 0]],
+    clock2:   [['tokei1', 1]],
+    clock3:   [['tokei1', 2]],
+    coin1:    [['okane1', 0]],
+    kotoba1:  [['kotobaNakama1', 0], ['kana1', 0]],
+    dokkai1:  [['yomitori1', 0], ['yomitori1', 1]],
+
+    dokkai2: [['yomitori2', 0], ['yomitori2', 1]],
+    kuku2:   [2, 5, 3, 4, 6, 7, 8, 9, 1].map(dan => ['kuku', dan]),
+    hissan1: [['hissan', 0], ['hissan', 1]],
+    hissan2: [['hissan', 2], ['hissan', 3]],
+    clock4:  [['tokei', 0], ['tokei', 1]],
+    clock5:  [['tokei', 2]],
+    clock6:  [['tokei', 3]],
+    kotoba2: [['shugoJutsugo', 0], ['shugoJutsugo', 1], ['shugoJutsugo', 2], ['nakamaKotoba2', 0], ['nakamaKotoba2', 1]],
+
+    keisan4: [['ookikazu4', 0], ['gaisuu4', 0], ['warizanHissan4', 0], ['shousuuKake4', 0], ['bunsuu4', 0]],
+    zukei4:  [['kakudo4', 0], ['suichoku4', 0], ['suichoku4', 1], ['menseki4', 0]],
+    bunsho4: [['kawarikata4', 0], ['warizanHissan4', 0], ['shousuuKake4', 0]],
+    data4:   [['oregraph4', 0]],
+    kanjiq4: [['douon4', 0]],
+    kotoba4: [['tsunagi4', 0], ['kojiseigo4', 0], ['keigo4', 0]],
+
+    keisan5: [['baisuuyakusuu5', 0], ['baisuuyakusuu5', 1], ['baisuuyakusuu5', 2], ['shousuu5', 0], ['shousuu5', 1], ['bunsuu5', 0], ['bunsuu5', 1]],
+    zukei5:  [['menseki5', 0], ['menseki5', 1], ['taiseki5', 0], ['enshuu5', 0], ['kakuchuu5', 0], ['zukeiKaku5', 0]],
+    wariai5: [['hayasa5', 0], ['tanniryou5', 0], ['wariai5', 0]],
+    data5:   [['heikin5', 0], ['obigraph5', 0]],
+    kanjiq5: [['wagokango5', 0], ['fukugougo5', 0]],
+    kotoba5: [['keigo5', 0], ['bunKumitate5', 0]],
+
+    keisan6: [['bunsuuKake6', 0], ['bunsuuKake6', 1], ['hi6', 0], ['mojiShiki6', 0]],
+    zukei6:  [['taishou6', 0], ['enMenseki6', 0], ['kakuchuTaiseki6', 0], ['kakudaizu6', 0]],
+    hirei6:  [['hirei6', 0], ['hirei6', 1]],
+    data6:   [['baai6', 0], ['data6', 0]],
+    kanjiq6: [['jukugo6', 0]],
+    kotoba6: [['koten6', 0], ['koten6', 1]],
+  };
+
   // その学年で まなびのもりに ならべる キー（かんじずかんは いちばん 下に する）
   function learnKeysFor(grade) {
     const fixed = GRADE_LEARN_FIXED[grade] || [];
@@ -1987,6 +2041,8 @@
     gameStart: document.getElementById('game-start'),
     gameStartLabel: document.getElementById('game-start-label'),
     gameStartBtn: document.getElementById('game-start-btn'),
+    gameStartNote: document.getElementById('game-start-note'),
+    prestudyBtn: document.getElementById('prestudy-btn'),
     startHintToggle: document.getElementById('start-hint-toggle'),
     gameHintToggle: document.getElementById('game-hint-toggle'),
     hintRow: document.getElementById('hint-row'),
@@ -4074,7 +4130,7 @@
     switch (v.type) {
       case 'text':
         // mono: true は ひっ算など「けたを たてに そろえたい」とき（はんかくスペースを のこす）
-        return `<div class="lv-text ${v.mono ? 'lv-mono' : ''}">${lessonText(v.text)}</div>` +
+        return `<div class="lv-text ${v.mono ? 'lv-mono' : ''} ${v.big ? 'lv-big' : ''}">${lessonText(v.text)}</div>` +
           (v.sub ? `<div class="lv-text-sub">${lessonText(v.sub)}</div>` : '');
 
       case 'sentence':
@@ -4490,6 +4546,7 @@
       return;
     }
 
+    updatePrestudyBtn(lessonPage >= pages - 1); // たしかめの 無い レッスンは さいごの ページで おわり
     const step = steps[lessonPage] || {};
     el.lessonHeading.innerHTML = lessonText(step.heading);
     el.lessonVisual.innerHTML = lessonVisualHTML(step.visual);
@@ -4528,6 +4585,7 @@
       return;
     }
     if (lessonQuizIndex >= quiz.length) {
+      updatePrestudyBtn(true);
       el.lessonQuiz.innerHTML = `
         <div class="lesson-quiz-done">
           <div class="lesson-quiz-done-emoji">🎉</div>
@@ -4570,11 +4628,11 @@
     reserveLessonQuizSpace(quiz);
   }
 
-  function openLessonScreen(key) {
+  function openLessonScreen(key, topicIndex = 0) {
     const lesson = LESSONS[key];
     if (!lesson) return;
     lessonKey = key;
-    lessonTopicIndex = 0;
+    lessonTopicIndex = topicIndex;
     lessonPage = 0;
     lessonQuizIndex = 0;
     lessonQuizPicked = null;
@@ -4585,6 +4643,87 @@
     renderLessonTopicGrid();
     renderLessonStage();
     showScreen(el.manabuLessonScreen);
+  }
+
+  // ---------- 問題の まえの べんきょう（まなびのもりの 画面を そのまま つかう） ----------
+  let prestudyActive = false;
+  let prestudyDone = false;
+
+  function isKanjiQuest(key) {
+    return MODE_KIND[key] === 'kanji' || MODE_KIND[key] === 'kanjiWord';
+  }
+
+  // かんじ・じゅくごは、これから 出る ものから 5つを 1ページずつ 見せる レッスンに する
+  const PRESTUDY_KANJI_COUNT = 5;
+  function kanjiPrestudyLesson(key) {
+    const isWord = MODE_KIND[key] === 'kanjiWord';
+    const steps = state.queue.slice(0, PRESTUDY_KANJI_COUNT).map(q => (isWord ? {
+      heading: 'こえに　だして　よもう',
+      visual: { type: 'text', text: q.word, big: true, sub: q.reading },
+      body: `「${q.reading}」と　よむよ。`,
+    } : {
+      heading: 'こえに　だして　よもう',
+      visual: { type: 'text', text: q.kanji, big: true, sub: q.reading },
+      body: q.sentence.replace('＿＿', q.kanji),
+    }));
+    return {
+      key: 'prestudyKanji', icon: '📘',
+      name: isWord ? 'じゅくごを　おぼえよう' : 'かんじを　おぼえよう',
+      topics: [{ key: 'today', main: '', sub: '', steps }],
+    };
+  }
+
+  function needsPrestudy(key) {
+    return (!!PRESTUDY_TOPICS[key] || isKanjiQuest(key)) && levelInfoForKey(loadHistory(), key).level < PRESTUDY_LEVEL;
+  }
+
+  function openPrestudy(key) {
+    const topics = PRESTUDY_TOPICS[key] || [['prestudyKanji', 0]];
+    const count = Number(getState('prestudy_count', {})[key]) || 0;
+    const [learnKey, index] = topics[count % topics.length];
+    if (isKanjiQuest(key)) LESSONS.prestudyKanji = kanjiPrestudyLesson(key);
+    prestudyActive = true;
+    prestudyDone = false;
+    document.body.classList.add('prestudy');
+    if (learnKey === 'kuku') {
+      manabuKukuDan = index;
+      openManabuKukuScreen();
+    } else if (learnKey === 'hissan') {
+      hissanTypeIndex = index;
+      hissanProblemIndex = Math.floor(count / topics.length); // おなじ しゅるいでも 数を かえる
+      openManabuHissanScreen();
+    } else if (learnKey === 'tokei') {
+      openManabuTokeiScreen(index);
+    } else {
+      openLessonScreen(learnKey, index);
+    }
+    // 「もんだい スタート！」は「まえ／つぎ」の すぐ下に 置く（図の 高さで いちが ずれないように）
+    const screen = document.querySelector('.screen.active');
+    screen.querySelector('.manabu-nav').after(el.prestudyBtn);
+    window.scrollTo(0, 0);
+    updatePrestudyBtn();
+  }
+
+  // さいごまで すすんだら「もんだい スタート！」を おせるように する
+  function updatePrestudyBtn(finished) {
+    if (!prestudyActive) return;
+    const justDone = finished && !prestudyDone;
+    if (justDone) prestudyDone = true;
+    el.prestudyBtn.disabled = !prestudyDone;
+    el.prestudyBtn.textContent = prestudyDone ? '⚔️ もんだい　スタート！' : '🌲 さいごまで　やったら　もんだい　スタート！';
+    if (justDone) el.prestudyBtn.scrollIntoView({ block: 'nearest' });
+  }
+
+  function endPrestudy() {
+    prestudyActive = false;
+    document.body.classList.remove('prestudy');
+    showScreen(el.gameScreen);
+  }
+
+  // 学習画面の「もどる」。問題の まえの べんきょう中は スタート画面へ もどる
+  function leaveLearnScreen() {
+    if (prestudyActive) endPrestudy();
+    else goToManabiScreen();
   }
 
   // ---------- かんじずかん ----------
@@ -4751,6 +4890,7 @@
     el.manabuStepLabel.textContent = `${dan} × ${step}`;
     el.manabuPrevBtn.disabled = step <= 1;
     el.manabuNextBtn.disabled = step >= 9;
+    updatePrestudyBtn(step >= 9);
 
     el.manabuGroups.innerHTML = Array.from({ length: step }, (_, i) => {
       const isNew = i === step - 1;
@@ -4905,6 +5045,7 @@
     el.hissanStepLabel.textContent = `ステップ ${hissanStep} / ${HISSAN_STEP_COUNT}`;
     el.hissanPrevBtn.disabled = hissanStep <= 1;
     el.hissanNextBtn.disabled = hissanStep >= HISSAN_STEP_COUNT;
+    updatePrestudyBtn(hissanStep >= HISSAN_STEP_COUNT);
     el.hissanBoard.classList.toggle('done', hissanStep >= HISSAN_STEP_COUNT);
     renderHissanBoard(q);
     el.hissanExplain.innerHTML = hissanExplainText(q);
@@ -5169,6 +5310,7 @@
     el.tokeiStepLabel.textContent = `ステップ ${tokeiStep} / ${topic.steps}`;
     el.tokeiPrevBtn.disabled = tokeiStep <= 1;
     el.tokeiNextBtn.disabled = tokeiStep >= topic.steps;
+    updatePrestudyBtn(tokeiStep >= topic.steps);
     el.tokeiQuestion.textContent = data.question;
     el.tokeiExplain.innerHTML = data.explain;
 
@@ -5213,8 +5355,8 @@
     tokeiHandsTotal = data.total;
   }
 
-  function openManabuTokeiScreen() {
-    tokeiTopicIndex = 0;
+  function openManabuTokeiScreen(topicIndex = 0) {
+    tokeiTopicIndex = topicIndex;
     tokeiStep = 1;
     tokeiFaceKey = '';
     renderTokeiTopicGrid();
@@ -5485,7 +5627,8 @@
   }
 
   // ---------- ゲーム開始 ----------
-  function startGame(key) {
+  // skipPrestudy … 「もう一回！」の とき。さっき べんきょうした ばかりなので、すぐ 問題に する
+  function startGame(key, skipPrestudy = false) {
     if (!hasEnoughLearnedKanji(key)) {
       openKanjiLearnScreenForMode(key);
       return;
@@ -5504,6 +5647,8 @@
     resetMonster(key);
     el.gameStartLabel.textContent = `${modeLabel(key)}　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.toggle('hidden', MODE_KIND[key] !== 'number');
+    state.prestudy = !skipPrestudy && needsPrestudy(key);
+    el.gameStartNote.classList.toggle('hidden', !state.prestudy);
     resetHintUI();
     el.gameStart.classList.remove('hidden');
     el.problem.classList.add('hidden');
@@ -5531,6 +5676,8 @@
     resetMonster('review');
     el.gameStartLabel.textContent = `🔁 復習　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.add('hidden');
+    state.prestudy = false;
+    el.gameStartNote.classList.add('hidden');
     resetHintUI();
     el.gameStart.classList.remove('hidden');
     el.problem.classList.add('hidden');
@@ -5857,10 +6004,24 @@
 
   el.gameStartBtn.addEventListener('click', () => {
     ensureAudio();
+    if (state.prestudy) openPrestudy(state.key);
+    else beginRound();
+  });
+
+  el.prestudyBtn.addEventListener('click', () => {
+    if (!prestudyActive || !prestudyDone) return;
+    ensureAudio();
+    stopTokeiAnim();
+    // つぎに はじめる ときは つぎの 内容に する
+    const counts = Object.assign({}, getState('prestudy_count', {}));
+    counts[state.key] = (Number(counts[state.key]) || 0) + 1;
+    setState('prestudy_count', counts);
+    state.prestudy = false;
+    endPrestudy();
     beginRound();
   });
 
-  el.retryBtn.addEventListener('click', () => startGame(state.key));
+  el.retryBtn.addEventListener('click', () => startGame(state.key, true));
 
   el.homeBtn.addEventListener('click', () => {
     if (gameFromDailyGoal) {
@@ -6125,7 +6286,7 @@
   });
 
   el.manabuKukuBackBtn.addEventListener('click', () => {
-    goToManabiScreen();
+    leaveLearnScreen();
   });
 
   el.manabuDanGrid.addEventListener('click', (e) => {
@@ -6150,7 +6311,7 @@
   });
 
   el.manabuHissanBackBtn.addEventListener('click', () => {
-    goToManabiScreen();
+    leaveLearnScreen();
   });
 
   el.hissanTypeGrid.addEventListener('click', (e) => {
@@ -6183,7 +6344,7 @@
 
   el.manabuTokeiBackBtn.addEventListener('click', () => {
     stopTokeiAnim();
-    goToManabiScreen();
+    leaveLearnScreen();
   });
 
   el.tokeiTopicGrid.addEventListener('click', (e) => {
@@ -6209,7 +6370,7 @@
 
   // ---------- レッスン（データで つくる 学習ページ） ----------
   el.lessonBackBtn.addEventListener('click', () => {
-    goToManabiScreen();
+    leaveLearnScreen();
   });
 
   el.lessonTopicGrid.addEventListener('click', (e) => {
