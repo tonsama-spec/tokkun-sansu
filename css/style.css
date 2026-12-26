@@ -284,39 +284,39 @@ html, body {
 }
 
 /* ---------- おなじ数ずつ たす（たしざん３・４）の「まとまり」の図 ----------
-   わくは いつも 4つ、●は 3れつ×3だん（9こ）ぶんの 高さで 固定。
+   わくは いつも 9つ（5つ＋4つの 2だん）、●は 3れつ×3だん（9こ）ぶんの 高さで 固定。
    問題が すすんでも 下の せんたくしボタンの いちが 動かない ように する ため。 */
 .step-groups {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
   max-width: 420px;
-  margin: 14px auto 0;
+  margin: 10px auto 0;
   letter-spacing: 0;
 }
 .step-group {
   border: 3px solid #81d4fa;
   border-radius: 14px;
   background: var(--card-bg);
-  padding: 8px 4px 4px;
+  padding: 6px 2px 2px;
 }
 .step-group.now { border-color: #ffa726; background: #fff8e1; }
 .step-group.empty { border-style: dashed; border-color: #cfd8dc; background: transparent; }
 .step-dots {
   display: grid;
-  grid-template-columns: repeat(3, 14px);
-  grid-auto-rows: 14px;
-  gap: 4px;
+  grid-template-columns: repeat(3, 11px);
+  grid-auto-rows: 11px;
+  gap: 3px;
   justify-content: center;
-  height: 50px;
+  height: 39px;
 }
 .step-dots i { border-radius: 50%; background: #29b6f6; }
 .step-group.now .step-dots i { background: #fb8c00; }
 .step-total {
   display: block;
-  height: 32px;
-  line-height: 32px;
-  font-size: 1.4rem;
+  height: 26px;
+  line-height: 26px;
+  font-size: 1.2rem;
   color: #0277bd;
 }
 .step-group.now .step-total { color: #e65100; }

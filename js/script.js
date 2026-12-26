@@ -799,10 +799,10 @@
   const DOKKAI_LEVEL_SECONDS = [300, 265, 235, 205, 180, 158, 138, 120, 100];
   // 2年生のよみとりは本文が10文ぜんごと長いので、1年生ぶんより さらに ゆるめ。
   const DOKKAI_LEVEL_SECONDS_G2 = [430, 385, 345, 305, 270, 240, 210, 185, 160];
-  // たしざん３・４（おなじ数ずつ たす）は 12問。1問ごとに こたえあわせを 見せる
-  // 1.2びょう（あわせて やく14びょう）も ふくまれるので、そのぶんも 入れて ある。
-  const STEP_ADD_LEVEL_SECONDS = [140, 122, 107, 94, 82, 71, 61, 52, 44];
-  const STEP_ADD_LEVEL_SECONDS_HARD = [180, 158, 139, 122, 106, 92, 79, 67, 57];
+  // たしざん３・４（おなじ数ずつ たす）は 16問。1問ごとに こたえあわせを 見せる
+  // 1.2びょう（あわせて やく19びょう）も ふくまれるので、そのぶんも 入れて ある。
+  const STEP_ADD_LEVEL_SECONDS = [185, 162, 142, 125, 110, 96, 83, 71, 60];
+  const STEP_ADD_LEVEL_SECONDS_HARD = [240, 210, 184, 161, 141, 123, 106, 91, 77];
   const LEVEL_SECONDS_BY_KEY = {
     addStep1: STEP_ADD_LEVEL_SECONDS, addStep2: STEP_ADD_LEVEL_SECONDS_HARD,
     add10: NUMBER_LEVEL_SECONDS, add20: NUMBER_LEVEL_SECONDS_20,
@@ -1496,16 +1496,22 @@
 
   // ---------- おなじ数ずつ たす（たしざん３・４。かけ算の じゅんび） ----------
   // 2＋2＝4 → 4＋2＝6 → 6＋2＝8 のように、まえの こたえに おなじ数を たしていく。
-  // 1つの数に つき 3問で 1セット。モードの 数を ぜんぶ 1回ずつ 出す（4セット＝12問）。
+  // 九九の「だん」を ながれで おぼえられるように、1つの数を 9つぶん（6なら 54）まで
+  // とちゅうで ほかの数を まぜずに 8問 つづけて 出す。
+  // 1ラウンドは 2つの数で 16問。どの 2つに するかは 日がわり（下の 2くみを 1日おき）で、
+  // おなじ日は 何回 やっても おなじ数が 出る（くりかえして おぼえるため）。
   // 1年生は「×」を まだ ならわないので、式には 出さず「2が 4つで 8」と ことばで 見せる。
-  const STEP_ADD_NUMBERS = { addStep1: [2, 3, 4, 5], addStep2: [6, 7, 8, 9] };
-  const STEP_ADD_PER_SET = 3;
+  const STEP_ADD_NUMBERS = { addStep1: [[2, 4], [3, 5]], addStep2: [[6, 8], [7, 9]] };
+  const STEP_ADD_GROUPS = 9;
 
-  // 出す じゅんばんは、セットの 中では かえずに「どの数から やるか」だけ まぜる
   function buildStepAddItems(key) {
     const items = [];
-    shuffle(STEP_ADD_NUMBERS[key]).forEach(n => {
-      for (let i = 1; i <= STEP_ADD_PER_SET; i++) items.push({ a: n * i, b: n, op: '+' });
+    const now = new Date();
+    // 0:00 きりかわりの 日づけを 通し番号に する（月を またいでも かならず 1日おきに なる）
+    const dayNumber = Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    const pairs = STEP_ADD_NUMBERS[key];
+    pairs[dayNumber % pairs.length].forEach(n => {
+      for (let i = 1; i < STEP_ADD_GROUPS; i++) items.push({ a: n * i, b: n, op: '+' });
     });
     return items;
   }
@@ -1515,7 +1521,7 @@
   // 問題が すすんでも 高さが かわらない（＝下の せんたくしボタンが 動かない）。
   function renderStepAddHTML(q) {
     const current = q.a / q.b + 1; // いま たす まとまりが 何こめか
-    const groups = Array.from({ length: STEP_ADD_PER_SET + 1 }, (_, i) => {
+    const groups = Array.from({ length: STEP_ADD_GROUPS }, (_, i) => {
       const nth = i + 1;
       const cls = nth === current ? ' now' : (nth > current ? ' empty' : '');
       const dots = nth <= current ? '<i></i>'.repeat(q.b) : '';
