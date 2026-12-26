@@ -820,6 +820,9 @@
     1: '🌾 １ねんせいの　へいげん',
     2: '🌲 ２ねんせいの　もり',
     3: '⛰ ３ねんせいの　やま',
+    4: '🏖 ４ねんせいの　うみべ',
+    5: '🌋 ５ねんせいの　かざん',
+    6: '🏰 ６ねんせいの　おしろ',
   };
 
   // ---------- ステータス（見習い〜マスターの6段階） ----------
@@ -3620,7 +3623,7 @@
 
     // えらんで いる エリアへ でかける ボタン
     el.goAdventureBtn.innerHTML = `
-      <span class="go-adv-label dot">ぼうけんに　でる</span>
+      <span class="go-adv-label dot">もんだいを　とく</span>
       <span class="go-adv-area">${AREA_LABELS[selectedProfileGrade] || AREA_LABELS[1]}</span>
     `;
 
