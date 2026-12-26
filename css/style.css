@@ -2514,7 +2514,7 @@ body.battle-active #app {
 /* ぼうけんの どうぐ */
 /* ボタンの数が かわっても よこはばが そろうように auto-fit に して ある
    （かんじずかんを まなびのもりへ 引っこしたので いまは 2つ） */
-.tool-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+.tool-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
 .tool-btn {
   font-family: inherit; font-weight: 700; font-size: 0.72rem; cursor: pointer;
   color: var(--q-ink); background: var(--q-panel);
@@ -3227,14 +3227,13 @@ body.battle-active #app {
   border: 3px solid #90a4ae; border-radius: 6px;
 }
 .kt-think { font-size: 0.85rem; color: #78909c; background: #fff; padding: 4px 8px; }
-.kt-kanji, .kt-list-kanji {
-  font-family: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif CJK JP", serif;
-  font-weight: 500; line-height: 1; color: #212121;
-}
-.kt-kanji { font-size: min(210px, 27vh); }
+/* 書き順データが 読みこめない ときだけ つかう ふつうの 文字 */
+.kt-kanji { font-size: 7.5rem; line-height: 1; color: #212121; }
+.kt-list-kanji .kt-kanji { font-size: 3rem; }
 .kt-strokes { width: 100%; height: 100%; }
 .kt-strokes path { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
 .kt-strokes .ghost { stroke: #e3e8ea; }
+.kt-strokes .full { stroke: #212121; }
 .kt-strokes .ink { stroke: #212121; visibility: hidden; }
 .kt-strokes .ink.now { stroke: #e53935; visibility: visible; }
 .kt-strokes .ink.done { visibility: visible; }
@@ -3243,11 +3242,24 @@ body.battle-active #app {
 .kt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
 .kt-list-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; font-family: inherit; color: #212121; padding: 16px 0 8px; background: #fff; border: 2px solid #b0bec5; border-radius: 6px; }
 .kt-list-no { position: absolute; top: 3px; left: 6px; font-size: 0.7rem; color: #78909c; }
-.kt-list-kanji { font-size: 3.2rem; }
+.kt-list-kanji { width: 58px; height: 58px; }
 .kt-list-mark { font-size: 0.95rem; font-weight: 700; }
 button.kt-list-item { cursor: pointer; touch-action: manipulation; }
 .kt-btn.chosen { outline: 3px solid #ffb300; outline-offset: 2px; }
 .kt-grade-btn.weak { background: #fff3e0; }
+.kt-grade-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+.kt-grade-btn { flex-wrap: wrap; gap: 2px 10px; }
+#kanji-test-title { font-size: clamp(1.1rem, 5.6vw, 1.4rem); white-space: nowrap; }
+.kt-restart-btn {
+  padding: 0 12px; font-family: inherit; font-size: 0.75rem; font-weight: 700; line-height: 1.4; cursor: pointer;
+  white-space: nowrap;
+  color: var(--q-ink); background: #fff; border: 2px solid var(--q-edge); border-radius: 4px;
+}
+.kt-study-done { display: block; width: 100%; margin-bottom: 12px; }
+.kt-study-done.undo { background: #90a4ae; }
+.kt-study-msg { margin: 0 0 10px; text-align: center; font-size: 1.15rem; font-weight: 900; color: #d84315; }
+.kt-study-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 460px; margin: 0 auto; }
+.kt-study-boxes .kt-box { width: 100%; }
 .kt-weak { margin-top: 18px; }
 .kt-weak summary { padding: 8px 4px; font-weight: 700; cursor: pointer; }
 .kt-credit { margin: 14px 0 0; text-align: center; font-size: 0.65rem; color: #78909c; }

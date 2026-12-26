@@ -7,7 +7,7 @@
 <title>とっくん算数</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Serif+JP:wght@500&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="css/style.css?v=202612261140">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -400,6 +400,7 @@
     <div class="tool-row">
       <button id="status-link-btn" class="tool-btn"><span class="ico">🎖</span>ステータス</button>
       <button id="kanji-learn-link-btn" class="tool-btn"><span class="ico">📝</span>ならったかんじ</button>
+      <button id="kanji-study-link-btn" class="tool-btn"><span class="ico">📖</span>かんじをおぼえる</button>
       <button id="kanji-test-link-btn" class="tool-btn"><span class="ico">✏️</span>かんじテスト</button>
     </div>
 
@@ -419,7 +420,7 @@
     <button id="review-link-btn" class="review-link-btn hidden">🔁 ふくしゅうの　まき（<span id="review-count">0</span>もん）</button>
   </section>
 
-  <!-- かんじテスト（紙に 書く 書き取り用。きろくや お金は つかない） -->
+  <!-- かんじテスト ＆ かんじを おぼえる（どちらも 紙に 書く。お金は つかない） -->
   <!-- おす ボタンは、読みや 字の マスより“上”に置くこと（押しても位置がずれないように） -->
   <section id="kanji-test-screen" class="screen">
     <div class="records-header">
@@ -428,7 +429,7 @@
     </div>
 
     <div id="kanji-test-menu" class="kt-panel">
-      <p class="kanji-learn-intro">よみを　見て、かみに　かんじを　かこう。「ならったかんじ」に　とうろくした　字だけ　でるよ。</p>
+      <p id="kanji-test-intro" class="kanji-learn-intro"></p>
       <div id="kanji-test-grades" class="kt-grades"></div>
       <div id="kanji-test-weak" class="kt-weak"></div>
     </div>
@@ -441,13 +442,29 @@
       </div>
       <div class="kt-actions">
         <button id="kanji-test-answer-btn" class="kt-btn answer">👀 こたえ</button>
-        <button id="kanji-test-stroke-btn" class="kt-btn stroke">🖌 かきじゅん</button>
+        <button id="kanji-test-hint-btn" class="kt-btn stroke">💡 ヒント</button>
         <button id="kanji-test-ok-btn" class="kt-btn ok">⭕ せいかい</button>
         <button id="kanji-test-ng-btn" class="kt-btn ng">❌ ふせいかい</button>
       </div>
       <div id="kanji-test-yomi" class="kt-yomi"></div>
       <div id="kanji-test-box" class="kt-box"></div>
       <p id="kanji-test-note" class="kt-note"></p>
+    </div>
+
+    <div id="kanji-study" class="kt-panel hidden">
+      <div class="manabu-nav">
+        <button id="kanji-study-prev-btn" class="manabu-nav-btn">◀ まえ</button>
+        <div id="kanji-study-count" class="manabu-step-label"></div>
+        <button id="kanji-study-next-btn" class="manabu-nav-btn">つぎ ▶</button>
+      </div>
+      <button id="kanji-study-done-btn" class="kt-btn ok kt-study-done">✨ おぼえた！</button>
+      <p class="kt-study-msg">✏️ ノートに　3かい　かこう！</p>
+      <div id="kanji-study-yomi" class="kt-yomi"></div>
+      <div class="kt-study-boxes">
+        <div id="kanji-study-char" class="kt-box"></div>
+        <div id="kanji-study-anim" class="kt-box"></div>
+      </div>
+      <p id="kanji-study-note" class="kt-note"></p>
     </div>
 
     <div id="kanji-test-end" class="kt-panel hidden">
