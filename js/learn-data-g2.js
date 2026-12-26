@@ -310,28 +310,87 @@ const LEARN_DATA_G2 = [
         steps: [
           {
             heading: 'かさの　たんい',
-            visual: { type: 'table', head: ['たんい', 'よみかた', 'めやす'], rows: [
-              ['1L', 'リットル', 'ぎゅうにゅうパック'],
-              ['1dL', 'デシリットル', 'コップ　はんぶんくらい'],
-              ['1mL', 'ミリリットル', 'スプーン　いっぱいより　すこし　すくない'],
-            ] },
-            body: '水や　ジュースの　かさを　あらわす　たんい。\nおおきさに　よって　つかいわけるよ。',
+            visual: { type: 'kasa', rows: [[
+              { v: 'L', label: '1L', sub: 'リットル\nぎゅうにゅう\nパック　1本' },
+              { v: 'dL', label: '1dL', sub: 'デシリットル\nコップ\nはんぶんくらい' },
+              { v: 'mL', label: '1mL', sub: 'ミリリットル\n小さい　スプーン\nより　すこし' },
+            ]] },
+            body: '水や　ジュースの　かさを　あらわす　たんい。\nますの　大きさを　くらべて　みよう。1mLは　とっても　小さいね。',
             point: 'L　＞　dL　＞　mL。',
           },
           {
-            heading: 'たんいの　かんけい',
-            visual: { type: 'text', text: '1L ＝ 10dL ＝ 1000mL\n1dL ＝ 100mL' },
-            body: '1Lを　10こに　わけた　1つぶんが　1dL。\n1Lを　1000こに　わけた　1つぶんが　1mL。',
-            point: '1L＝10dL、1L＝1000mL。',
+            heading: '水を　入れて　みよう',
+            visual: { type: 'pour' },
+            body: '「水を　出す」を　おして　いる　あいだ、水が　入るよ。\nいま　どれだけ　入ったか、数と　めもりを　見くらべて　みよう。',
+            point: '100mLごとに　1めもり（1dL）　ふえる。',
           },
           {
-            heading: 'かさの　けいさん',
-            visual: { type: 'text', text: '1L 5dL ＋ 3dL ＝ 1L 8dL' },
-            body: 'ながさと　おなじで、おなじ　たんいどうしを　たす。\n10dLに　なったら　1Lに　くりあがるよ。',
+            heading: '1L ＝ 10dL',
+            visual: { type: 'kasa', rows: [
+              [{ v: 'dL', n: 5, size: 28 }],
+              [{ v: 'dL', n: 5, size: 28 }],
+              ['▼'],
+              [{ v: 'L', pour: true, label: '1L ＝ 10dL', marks: { 10: '10dL', 5: '5dL', 1: '1dL' } }],
+            ] },
+            body: '1dLの　ますで　10ぱい　入れると、1Lの　ますが　ちょうど　いっぱいに　なる。\nだから　1Lの　ますの　1めもりは　1dLだよ。',
+            point: '1Lの　中に　1dLが　10ぱい。',
+          },
+          {
+            heading: 'めもりを　よむ',
+            visual: { type: 'kasa', rows: [[
+              { v: 'L', fill: 3, pour: true, size: 130, label: '3dL', marks: { 10: '1L', 5: '5dL' } },
+            ]] },
+            body: '下から　めもりを　かぞえて　みよう。\n1、2、3。3めもりぶん　入って　いるから　3dL。',
+            point: '水の　上の　ところの　めもりを　よむ。',
+          },
+          {
+            heading: '4dL　ぴったりに　できる？',
+            visual: { type: 'pour', goal: 400 },
+            body: '4めもりの　ところまで　水を　入れて　みよう。\n行きすぎたら「からにする」で　やりなおせるよ。',
+            point: '4dL ＝ 400mL。',
+          },
+          {
+            heading: '1dL ＝ 100mL',
+            visual: { type: 'kasa', rows: [[
+              { v: 'dL', size: 130, ticks: true, pour: true, label: '1dL ＝ 100mL', marks: { 10: '100mL', 5: '50mL', 1: '10mL' } },
+            ]] },
+            body: '1dLの　ますを　大きく　して　見た　ところ。\n1めもりは　10mL。10めもりで　100mLに　なる。\n1Lは　1dLが　10ぱいだから　1000mL。',
+            point: '1dL＝100mL、1L＝1000mL。',
+          },
+          {
+            heading: 'かさの　たし算',
+            visual: { type: 'kasa', rows: [
+              [{ v: 'L', size: 64, label: '1L' }, { v: 'L', size: 64, fill: 5, label: '5dL' }, '＋', { v: 'L', size: 64, fill: 3, label: '3dL' }],
+              ['＝', { v: 'L', size: 64, label: '1L' }, { v: 'L', size: 64, fill: 8, pour: true, label: '8dL' }],
+            ] },
+            body: '1L 5dL ＋ 3dL ＝ 1L 8dL。\nながさと　おなじで、おなじ　たんいどうしを　たすよ。',
+            point: 'Lは　Lどうし、dLは　dLどうし。',
+          },
+          {
+            heading: '10dLで　くりあがる',
+            visual: { type: 'kasa', rows: [
+              [{ v: 'L', size: 64, fill: 7, label: '7dL' }, '＋', { v: 'L', size: 64, fill: 5, label: '5dL' }],
+              ['＝', { v: 'L', size: 64, pour: true, label: '1L' }, { v: 'L', size: 64, fill: 2, pour: true, label: '2dL' }],
+            ] },
+            body: '7dL ＋ 5dL ＝ 12dL。\n10dLで　1Lの　ますが　いっぱいに　なって、2dL　あふれるね。\nだから　12dL ＝ 1L 2dL。',
             point: '10dLで　1Lに　くりあがる。',
           },
         ],
         quiz: [
+          {
+            q: '1Lの　ますに　水が　入って　いるよ。何dL？',
+            visual: { type: 'kasa', rows: [[{ v: 'L', fill: 6, size: 120, marks: { 10: '1L' } }]] },
+            choices: ['5dL', '6dL', '7dL'],
+            answer: 1,
+            explain: '下から　6めもりぶん　入って　いるので　6dL。',
+          },
+          {
+            q: 'ぜんぶで　どれだけ？',
+            visual: { type: 'kasa', rows: [[{ v: 'L', size: 80 }, { v: 'L', size: 80, fill: 4 }]] },
+            choices: ['4dL', '5dL', '1L 4dL'],
+            answer: 2,
+            explain: 'いっぱいの　ますが　1Lと、4めもりぶんで　4dL。',
+          },
           {
             q: '1Lは　何dL？',
             choices: ['10dL', '100dL', '1000dL'],

@@ -2060,6 +2060,9 @@
     screen.classList.add('active');
     // たいけつ画面だけは画面ぴったりに固定して、スクロールでガタつかないようにする
     document.body.classList.toggle('battle-active', screen === el.battleScreen);
+    // 問題を とく 画面も 固定する（くわしくは CSS の body.game-active）
+    document.body.classList.toggle('game-active', screen === el.gameScreen);
+    if (screen === el.gameScreen) screen.scrollTop = 0;
   }
 
   // ---------- 画面の拡大を止める ----------
@@ -3970,6 +3973,8 @@
       case 'numberline': return lessonNumberlineHTML(v);
       case 'fraction':   return lessonFractionHTML(v);
       case 'blocks':     return lessonBlocksHTML(v);
+      case 'kasa':       return lessonKasaHTML(v);
+      case 'pour':       return lessonPourHTML(v);
       case 'html':       return v.html || '';
       default:           return '';
     }
@@ -4017,6 +4022,172 @@
       ${v.label ? `<span class="lv-frac-label">${lessonEsc(v.label)}</span>` : ''}
     </div>`;
   }
+
+  // かさ：ますに 入った 水の 図。書きかたは learn-data-g1.js の あたまを 見ること。
+  // ますの 1辺は ほんとうの 立方体と おなじ わりあい（1L＝10cm、1dL＝やく4.6cm、1mL＝1cm）。
+  const KASA_VESSELS = {
+    L:   { size: 100, ticks: true },
+    dL:  { size: 46 },
+    mL:  { size: 10 },
+    cup: { size: 34 },
+  };
+  function lessonKasaHTML(v) {
+    const vessel = (it) => {
+      const base = KASA_VESSELS[it.v] || KASA_VESSELS.L;
+      const s = Number(it.size || base.size);
+      const fill = Math.max(0, Math.min(10, it.fill == null ? 10 : Number(it.fill)));
+      const pad = 2;
+      const y = (n) => pad + s * (1 - n / 10); // n = 下から 何めもりめか（10が いっぱい）
+      const marks = it.marks || {};
+      const markW = Object.keys(marks).length ? 44 : 0;
+      let ticks = '';
+      if (base.ticks || it.ticks) {
+        for (let n = 1; n <= 9; n++) {
+          ticks += `<line class="lv-kasa-tick" x1="${pad}" x2="${pad + s * (n === 5 ? 0.4 : 0.22)}" y1="${y(n)}" y2="${y(n)}"/>`;
+        }
+      }
+      const texts = Object.keys(marks).map(n =>
+        `<text class="lv-kasa-mark" x="${pad + s + 6}" y="${y(Number(n))}">${lessonEsc(marks[n])}</text>`).join('');
+      const w = s + pad * 2 + markW;
+      const h = s + pad * 2;
+      return `<span class="lv-kasa-item">
+        <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+          <rect class="lv-kasa-water ${it.pour ? 'pour' : ''}" x="${pad}" y="${y(fill)}" width="${s}" height="${s * fill / 10}"/>
+          ${ticks}
+          <path class="lv-kasa-wall" ${s < 20 ? 'style="stroke-width:1.5"' : ''} d="M${pad} ${pad}V${pad + s}H${pad + s}V${pad}"/>
+          ${texts}
+        </svg>
+        ${it.label ? `<span class="lv-kasa-label">${lessonText(it.label)}</span>` : ''}
+        ${it.sub ? `<span class="lv-kasa-sub">${lessonText(it.sub)}</span>` : ''}
+      </span>`;
+    };
+    return `<div class="lv-kasa">${(v.rows || []).map(row => `<div class="lv-kasa-row">${row.map(it => {
+      if (typeof it === 'string') return `<span class="lv-kasa-op">${lessonEsc(it)}</span>`;
+      return vessel(it).repeat(Math.max(1, Math.min(10, Number(it.n || 1)))); // n = おなじ ますを いくつ ならべるか
+    }).join('')}</div>`).join('')}</div>`;
+  }
+
+  // ---------- 水を 入れて みる（おして いる あいだ 水が 出て、かさが その場で かわる） ----------
+  // ボタンは ますより 上に ある。文字の らんは 高さを きめて あるので、水が ふえても ボタンは 動かない。
+  const POUR_MAX_ML = 1000;           // 1Lの ます
+  const POUR_ML_PER_SECOND = 120;     // おしっぱなしで 1Lに なるまで やく8びょう
+  const POUR_VESSEL = { x: 60, y: 34, size: 170 };
+
+  function pourAmountText(ml) {
+    const l = Math.floor(ml / 1000);
+    const dl = Math.floor((ml % 1000) / 100);
+    const rest = ml % 100;
+    return [l ? `${l}L` : '', dl ? `${dl}dL` : '', rest || ml === 0 ? `${rest}mL` : ''].filter(Boolean).join('　');
+  }
+
+  // goal（mL）を 書くと「ぴったり」を ねらう あそびに なる
+  function lessonPourHTML(v) {
+    const { x, y, size } = POUR_VESSEL;
+    let ticks = '';
+    for (let n = 1; n <= 10; n++) {
+      const ty = y + size * (1 - n / 10);
+      if (n < 10) ticks += `<line class="lv-kasa-tick" x1="${x}" x2="${x + (n === 5 ? 60 : 34)}" y1="${ty}" y2="${ty}"/>`;
+      ticks += `<text class="lv-kasa-mark" x="${x + size + 8}" y="${ty}">${n === 10 ? '1L' : `${n}dL`}</text>`;
+    }
+    return `<div class="lv-pour" data-ml="0" data-goal="${Number(v.goal || 0)}">
+      <div class="lv-pour-buttons">
+        <button type="button" class="lv-pour-btn main" data-pour="hold">水を　出す<small>おして　いる　あいだ　出るよ</small></button>
+        <button type="button" class="lv-pour-btn" data-pour="100">＋1dL</button>
+        <button type="button" class="lv-pour-btn" data-pour="10">＋10mL</button>
+        <button type="button" class="lv-pour-btn" data-pour="reset">からにする</button>
+      </div>
+      <div class="lv-pour-now">いま　<b class="lv-pour-ml">0mL</b></div>
+      <div class="lv-pour-dl">＝　0mL</div>
+      <svg class="lv-pour-svg" viewBox="0 0 290 210" aria-hidden="true">
+        <path class="lv-pour-tap" d="M70 4H138Q152 4 152 18V26H138V18H70Z"/>
+        <rect class="lv-pour-stream" x="140" y="26" width="10" height="${y + size - 26}"/>
+        <rect class="lv-kasa-water" x="${x}" y="${y + size}" width="${size}" height="0"/>
+        ${ticks}
+        <path class="lv-kasa-wall" d="M${x} ${y}V${y + size}H${x + size}V${y}"/>
+      </svg>
+      <div class="lv-pour-msg" aria-live="polite"></div>
+    </div>`;
+  }
+
+  // 入って いる 水の 量を かえて、図と 文字を いっしょに 書きなおす
+  function setPourAmount(box, raw) {
+    const ml = Math.max(0, Math.min(POUR_MAX_ML, raw));
+    box.dataset.ml = ml;
+    const shown = Math.floor(ml / 10 + 1e-6) * 10; // 文字は 10mLきざみ（1mLずつだと 速くて 読めない）
+    const h = POUR_VESSEL.size * ml / POUR_MAX_ML;
+    const water = box.querySelector('.lv-kasa-water');
+    water.setAttribute('y', POUR_VESSEL.y + POUR_VESSEL.size - h);
+    water.setAttribute('height', h);
+    box.querySelector('.lv-pour-ml').textContent = `${shown}mL`;
+    box.querySelector('.lv-pour-dl').textContent = `＝　${pourAmountText(shown)}`;
+  }
+
+  // 水を 止めた ときの ひとこと
+  function showPourMessage(box) {
+    const ml = Number(box.dataset.ml);
+    const goal = Number(box.dataset.goal);
+    let msg = '';
+    if (goal && ml === goal) msg = `⭕ ぴったり　${pourAmountText(goal)}！`;
+    else if (goal && ml > goal) msg = 'いれすぎ！「からにする」で　もういちど';
+    else if (goal && ml > 0) msg = `あと　${pourAmountText(goal - ml)}`;
+    else if (ml >= POUR_MAX_ML) msg = 'いっぱい！　1L ＝ 10dL ＝ 1000mL';
+    box.querySelector('.lv-pour-msg').textContent = msg;
+  }
+
+  let stopPouring = null; // 水が 出て いる あいだだけ、止める ための 関数が 入る
+
+  function startPouring(box) {
+    if (stopPouring) stopPouring();
+    let last = performance.now();
+    let frame = 0;
+    box.classList.add('pouring');
+    box.querySelector('.lv-pour-msg').textContent = '';
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      stopPouring = null;
+      box.classList.remove('pouring');
+      // はなした ところの 文字と 水の 高さが ずれないように、10mLきざみに そろえる
+      setPourAmount(box, Math.floor(Number(box.dataset.ml) / 10 + 1e-6) * 10);
+      showPourMessage(box);
+    };
+    const tick = (now) => {
+      // 「つぎ」などで ページが かわったら 止める
+      if (!box.isConnected) { stop(); return; }
+      setPourAmount(box, Number(box.dataset.ml) + POUR_ML_PER_SECOND * Math.max(0, now - last) / 1000);
+      last = now;
+      if (Number(box.dataset.ml) >= POUR_MAX_ML) { stop(); return; }
+      frame = requestAnimationFrame(tick);
+    };
+    stopPouring = stop;
+    frame = requestAnimationFrame(tick);
+  }
+
+  el.lessonVisual.addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest('[data-pour="hold"]');
+    if (!btn || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    startPouring(btn.closest('.lv-pour'));
+  });
+  // 指が ボタンから すべって はなれても かならず 止まるように、画面ぜんたいで うける
+  ['pointerup', 'pointercancel', 'blur'].forEach(type => {
+    window.addEventListener(type, () => { if (stopPouring) stopPouring(); });
+  });
+  // ながおしで 出る ブラウザの メニューを 出さない
+  el.lessonVisual.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('.lv-pour')) e.preventDefault();
+  });
+  el.lessonVisual.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-pour]');
+    if (!btn) return;
+    const box = btn.closest('.lv-pour');
+    const kind = btn.dataset.pour;
+    if (kind === 'hold') {
+      if (e.detail !== 0) return;      // 指・マウスは pointerdown で すんで いる
+      setPourAmount(box, Number(box.dataset.ml) + 50); // キーボードで おした とき
+    } else {
+      setPourAmount(box, kind === 'reset' ? 0 : Number(box.dataset.ml) + Number(kind));
+    }
+    showPourMessage(box);
+  });
 
   // マス（かけ算・面積・分数の いくつぶん など）
   function lessonBlocksHTML(v) {

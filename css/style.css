@@ -18,8 +18,9 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  /* iOSのダブルタップ拡大（連打で画面が拡大される）を無効化する */
-  touch-action: manipulation;
+  /* 指で うごかせるのは たてスクロールだけ。よこずれ・ピンチ拡大・ダブルタップ拡大は させない。
+     （よこに ながい 表は .lv-table-wrap が 自分で よこスクロールする） */
+  touch-action: pan-y;
   -webkit-text-size-adjust: 100%;
   font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic", "Meiryo", -apple-system, sans-serif;
   color: var(--text);
@@ -36,6 +37,7 @@ html, body {
   padding: 16px;
   display: flex;
   flex-direction: column;
+  overflow-x: clip; /* アニメなどが はみ出しても よこスクロールを 出さない（stickyは きく） */
 }
 
 .screen { display: none; flex: 1; flex-direction: column; }
@@ -92,6 +94,28 @@ html, body {
 .section-heading { margin: 24px 0 10px; font-size: 1rem; }
 
 /* ---------- ゲーム画面 ---------- */
+/* 問題を といている あいだは、ページを 画面ぴったりに 固定して 動かなくする
+   （ボタンを おす ときに 指が すこし すべると、画面ごと ずれて いたため）。
+   よみとりなど、1画面に 入りきらない 問題だけ この中で たてに スクロールする。 */
+body.game-active { overflow: hidden; }
+body.game-active #app {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  padding: 0;
+}
+#game-screen.active {
+  min-height: 0;
+  padding: 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
+}
+/* ボタンの上から はじまった 指の うごきでは、スクロールも させない */
+#game-screen button { touch-action: none; }
+/* よみとりは せんたくしが 画面の 下はんぶんを うめるので、そこからも スクロールできるように する */
+#game-screen .choices-grid.dokkai .choice-btn { touch-action: pan-y; }
+
 .game-header {
   display: flex;
   align-items: center;
@@ -1884,6 +1908,16 @@ body.battle-active #app {
   .battle-choices { grid-template-columns: repeat(4, 1fr); }
 }
 
+/* ---------- たてが みじかい スマホ：問題と ボタンを 1画面に おさめる ---------- */
+@media (max-height: 640px) {
+  #game-screen .game-header { margin-bottom: 8px; }
+  #game-screen #problem { margin-top: 4px; }
+  #game-screen .clock-face-wrap { margin: 4px 0 10px; }
+  #game-screen .clock-face-wrap:not(.detailed) svg { width: 140px; height: 140px; }
+  #game-screen .choices-grid { gap: 10px; }
+  #game-screen .choices-grid:not(.dokkai) .choice-btn { padding: 12px 0; }
+}
+
 /* ---------- よみこみ／つうしんエラー ---------- */
 .loading-card {
   margin: auto;
@@ -2819,6 +2853,57 @@ body.battle-active #app {
 .lv-hissan.done .hissan-ans { animation: hissan-ans-glow 0.6s ease; }
 
 /* マス（かけ算・面積など） */
+/* かさ（ますに 入った 水） */
+.lv-kasa { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.lv-kasa-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 8px 10px; }
+.lv-kasa-item { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.lv-kasa-item svg { display: block; overflow: visible; }
+.lv-kasa-wall { fill: none; stroke: #78909c; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.lv-kasa-water { fill: #4fc3f7; }
+.lv-kasa-tick { stroke: #455a64; stroke-width: 1.5; }
+.lv-kasa-mark { font-size: 12px; font-weight: bold; fill: #455a64; dominant-baseline: central; }
+.lv-kasa-label { font-size: 1.05rem; font-weight: bold; color: #0277bd; line-height: 1.3; }
+.lv-kasa-sub { font-size: 0.72rem; color: #777; line-height: 1.4; }
+.lv-kasa-op { font-size: 1.5rem; font-weight: bold; align-self: center; }
+/* 水が そこから めもりまで ふえる うごき */
+.lv-kasa-water.pour {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: lv-kasa-pour 1.4s ease-out;
+}
+@keyframes lv-kasa-pour { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .lv-kasa-water.pour { animation: none; } }
+
+/* 水を 入れて みる。文字の らんは 高さを 固定して、ボタンも ますも 動かない ように する */
+.lv-pour { max-width: 340px; margin: 0 auto; }
+.lv-pour-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lv-pour-btn {
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: bold;
+  color: #0277bd;
+  background: #e1f5fe;
+  border: 2px solid #81d4fa;
+  border-radius: 12px;
+  padding: 10px 2px;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.lv-pour-btn.main { grid-column: 1 / -1; font-size: 1.2rem; color: #fff; background: #0288d1; border-color: #0277bd; }
+.lv-pour-btn small { display: block; font-size: 0.72rem; }
+.lv-pour.pouring .lv-pour-btn.main { background: #01579b; }
+.lv-pour-now { margin-top: 10px; height: 44px; line-height: 44px; font-weight: bold; white-space: nowrap; }
+.lv-pour-ml { display: inline-block; min-width: 5em; font-size: 2rem; color: #0277bd; font-variant-numeric: tabular-nums; }
+.lv-pour-dl { height: 26px; line-height: 26px; font-size: 1.1rem; font-weight: bold; color: #e65100; white-space: nowrap; }
+.lv-pour-svg { display: block; width: 100%; max-width: 290px; margin: 4px auto 0; }
+.lv-pour-tap { fill: #90a4ae; }
+.lv-pour-stream { fill: #81d4fa; visibility: hidden; }
+.lv-pour.pouring .lv-pour-stream { visibility: visible; }
+.lv-pour-msg { height: 28px; line-height: 28px; font-size: 0.95rem; font-weight: bold; color: #2e7d32; white-space: nowrap; }
+
 .lv-blocks-wrap { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
 .lv-blocks { display: grid; gap: 3px; }
 .lv-block {
