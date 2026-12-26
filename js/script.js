@@ -292,7 +292,7 @@
   // とけい４・５で出す「分」のきざみ。5＝5分ごと、1＝1分ごと（1のときは5の倍数を出さない）
   const CLOCK_MIN_STEP = { clock4: 5, clock5: 1 };
   // 1ラウンド（そのモードの問題を全部ときおわる）ごとにもらえるお金（円）。
-  // むかしは「1問せいかいごとに1〜3円」だったが、たしざん・ひきざんは1ラウンド36問あって
+  // むかしは「1問せいかいごとに1〜3円」だったが、たしざん・ひきざんは1ラウンドの問題が多くて
   // もらいすぎになったので、どのモードも「ときおわったら5円」の固定にした。
   const MONEY_PER_ROUND = 5;
   // ステータス（見習い〜マスター）の対象モード。新しいモードを追加するときはここにも必ず追加する。
@@ -764,17 +764,24 @@
   // レベルアップ条件：満点をとった回のうち、いちばん速かった時間（秒）がこの値以下だったらレベルアップ
   // レベルが10段階になったぶん、しきい値も9個ずつ（Lv.2〜Lv.10）。さいごの目標（マスター／Lv.10）はこれまでと同じ時間のまま、
   // 一番下のレベル（Lv.1→Lv.2）だけ、さらにゆるめた（最初の一歩をもっと軽くするため、1段目だけ差を大きくしてある）。
-  const NUMBER_LEVEL_SECONDS = [260, 200, 180, 160, 140, 120, 100, 80, 60];
+  // たしざん・ひきざん（add10・add20・sub10・sub20）の 1ラウンドの問題数。
+  // 2026-12-26 までは 36問 ぜんぶ 出して いた。下の 秒数は 36問の ときに きめた ものなので、
+  // perRound() で いまの 問題数ぶんに ちぢめて つかう（1問あたりの はやさの 基準は かわらない）。
+  const NUMBER_ROUND_LENGTH = 25;
+  const NUMBER_OLD_ROUND_LENGTH = 36;
+  const NUMBER_ROUND_KEYS = ['add10', 'add20', 'sub10', 'sub20'];
+  const perRound = (list) => list.map(sec => Math.ceil(sec * NUMBER_ROUND_LENGTH / NUMBER_OLD_ROUND_LENGTH));
+  const NUMBER_LEVEL_SECONDS = perRound([260, 200, 180, 160, 140, 120, 100, 80, 60]);
   // 20までのたしざん・ひきざんは繰り上がり・繰り下がりがあって難しいので、ふつうより30秒ずつゆるめにする
-  const NUMBER_LEVEL_SECONDS_20 = [290, 230, 210, 190, 170, 150, 130, 110, 90];
+  const NUMBER_LEVEL_SECONDS_20 = perRound([290, 230, 210, 190, 170, 150, 130, 110, 90]);
   // ひきざんは、たしざんと同じ実力でも どうしても 時間が かかる。
   //   ・「3＋8」は「8から3つ数えたす」と ひっくりかえせるが、「8－3」は ひっくりかえせない
   //   ・多くの子が「3に いくつ たすと 8？」と、たしざんに 直して 解くので ひと手間 多い
   //   ・たしざんほど 暗記が すすまず、最後まで 計算で 解く ことが 多い
   // そのため、たしざんと同じ秒数だと ひきざんだけ レベルが 上がりにくく なる。
   // たしざんより だいたい15%ぶん ゆるめた 秒数を つかう。
-  const SUB_LEVEL_SECONDS = [300, 230, 205, 185, 165, 140, 115, 95, 70];
-  const SUB_LEVEL_SECONDS_20 = [335, 265, 240, 220, 195, 175, 150, 125, 105];
+  const SUB_LEVEL_SECONDS = perRound([300, 230, 205, 185, 165, 140, 115, 95, 70]);
+  const SUB_LEVEL_SECONDS_20 = perRound([335, 265, 240, 220, 195, 175, 150, 125, 105]);
   // 文章題は読む時間もかかるので、ぜんたいてきに　もうすこしゆるめにした
   const WORD_LEVEL_SECONDS = [230, 200, 170, 145, 120, 100, 85, 70, 55];
   const CLOCK_LEVEL_SECONDS = [115, 100, 90, 80, 70, 60, 52, 45, 38];
@@ -1618,11 +1625,11 @@
   // ============================================================
   // にがてな問題ほど出やすくする（正答率による重みづけ抽選）
   // ------------------------------------------------------------
-  // たし算・ひき算（add/sub）は1ラウンドで ぜんぶの問題を出すので、えらびなおす意味がなく対象外。
   // かんじ１（kanji）は、字ごとの せいせき（tokkun_kanji_stats）を つかった しくみが べつに あるので そのまま。
   // ここで あつかうのは「たくさんの中から 一部だけ 出す」モード。
   // ============================================================
   const WEIGHTED_MODE_KEYS = new Set([
+    'add10', 'add20', 'sub10', 'sub20',
     'word10', 'word20',
     'clock1', 'clock2', 'clock3', 'clock4', 'clock5', 'clock6',
     'coin1', 'kotoba1', 'kotoba2', 'kuku2', 'hissan1', 'hissan2',
@@ -1876,7 +1883,8 @@
     }
 
     const op = key.startsWith('add') ? '+' : '-';
-    return PROBLEM_SETS[key].map(([a, b]) => ({ a, b, op }));
+    // 36問の 中から 25問。にがてな 問題ほど 出やすい
+    return pickWeightedItems(key, PROBLEM_SETS[key].map(([a, b]) => ({ a, b, op })), NUMBER_ROUND_LENGTH);
   }
 
   const state = {
@@ -2735,13 +2743,27 @@
     return Array.isArray(dates) ? dates : [];
   }
 
+  // 36問だった ころの きろくを、いまの 25問ぶんに なおして くらべる。
+  // そのまま くらべると、むかしの タイムが おそく 見えて レベルが 下がったり、
+  // むかしの「36問せいかい」が ずっと ベストの ままに なったり するため。
+  // （きろくの データそのものは 書きかえない）
+  function roundScale(h) {
+    return NUMBER_ROUND_KEYS.includes(h.key) && h.total > NUMBER_ROUND_LENGTH ? NUMBER_ROUND_LENGTH / h.total : 1;
+  }
+  function comparableSeconds(h) {
+    return Math.round(h.seconds * roundScale(h) * 10) / 10;
+  }
+  function comparableCorrect(h) {
+    return Math.floor(h.correct * roundScale(h) + 1e-6);
+  }
+
   function fastestTimeForKey(history, key) {
-    const times = history.filter(h => h.key === key && typeof h.seconds === 'number').map(h => h.seconds);
+    const times = history.filter(h => h.key === key && typeof h.seconds === 'number').map(comparableSeconds);
     return times.length ? Math.min(...times) : null;
   }
 
   function bestForKey(history, key) {
-    const scores = history.filter(h => h.key === key).map(h => h.correct);
+    const scores = history.filter(h => h.key === key).map(comparableCorrect);
     return scores.length ? Math.max(...scores) : null;
   }
 
@@ -2749,7 +2771,7 @@
   function bestPerfectTimeForKey(history, key) {
     const perfects = history
       .filter(h => h.key === key && h.correct === h.total && typeof h.seconds === 'number')
-      .map(h => h.seconds);
+      .map(comparableSeconds);
     return perfects.length ? Math.min(...perfects) : null;
   }
 
@@ -2909,7 +2931,8 @@
   function modeLabel(key) { return MODE_LABELS[key] || key; }
 
   function renderOneChart(key, entries) {
-    const data = entries.filter(h => typeof h.seconds === 'number').slice(-15);
+    const data = entries.filter(h => typeof h.seconds === 'number').slice(-15)
+      .map(h => Object.assign({}, h, { seconds: comparableSeconds(h) }));
     const color = MODE_COLORS[key] || '#999';
     if (data.length < 2) {
       return `<div class="chart-card"><h4>⏱ ${modeLabel(key)}</h4><p class="chart-empty">まだデータが足りません</p></div>`;
@@ -5525,7 +5548,7 @@
     renderBattleSideRound('bottom');
   }
 
-  // 先に目標数（36問など）せいかいした方のかち（はやおし対決）
+  // 先に目標数（25問など）せいかいした方のかち（はやおし対決）
   function endBattle(winnerSide) {
     battleState.active = false;
     const scoreTop = battleState.top.score;
