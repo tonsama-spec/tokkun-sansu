@@ -2413,6 +2413,16 @@
     kanjiStudyChar: document.getElementById('kanji-study-char'),
     kanjiStudyAnim: document.getElementById('kanji-study-anim'),
     kanjiStudyNote: document.getElementById('kanji-study-note'),
+    kanjiTestUndoBtn: document.getElementById('kanji-test-undo-btn'),
+    kanjiTestJudgeBtn: document.getElementById('kanji-test-judge-btn'),
+    kanjiStudyWriteBtn: document.getElementById('kanji-study-write-btn'),
+    kanjiStudyUndoBtn: document.getElementById('kanji-study-undo-btn'),
+    kanjiStudyJudgeBtn: document.getElementById('kanji-study-judge-btn'),
+    kanjiStudyMsg: document.getElementById('kanji-study-msg'),
+    kanjiStudyPadWrap: document.getElementById('kanji-study-pad-wrap'),
+    kanjiStudySample: document.getElementById('kanji-study-sample'),
+    kanjiStudyPad: document.getElementById('kanji-study-pad'),
+    kanjiStudyBoxes: document.getElementById('kanji-study-boxes'),
     kanjiTestOkBtn: document.getElementById('kanji-test-ok-btn'),
     kanjiTestNgBtn: document.getElementById('kanji-test-ng-btn'),
     kanjiTestScore: document.getElementById('kanji-test-score'),
@@ -6763,7 +6773,7 @@
   //   ❌の 字は「にがてな かんじ」に たまり、⭕が KANJI_WEAK_CLEAR 回 つづくと はずれる。
   // おぼえる：まだ とうろくして いない 字を 1つずつ 見せる。「おぼえた！」で「ならったかんじ」に 入る。
   const kanjiTest = { view: 'test', grade: 1, items: [], index: 0, token: 0 };
-  const kanjiStudy = { grade: 1, items: [], index: 0, unlockTimer: null };
+  const kanjiStudy = { grade: 1, items: [], index: 0, unlockTimer: null, writing: false, round: 0, judged: null };
   const KANJI_WEAK_CLEAR = 2;
   const KANJI_WEAK_KEY = 'weak'; // startKanjiTest に 学年の かわりに わたすと「にがて」の ふくしゅう
   const KANJI_STROKE_SPEED = 1.3; // 大きいほど はやい
@@ -6947,39 +6957,168 @@
     return row('おんよみ', on) + row('くんよみ', kun) + `<p class="kt-sentence">${sentence}</p>`;
   }
 
+  function saveCurrentKanjiProgress() {
+    const { items, index, grade } = kanjiTest;
+    saveKanjiProgress(grade, { index, items: items.map(i => [i.kanji, i.result, i.weakBefore]) });
+  }
+
   function renderKanjiTest() {
     kanjiTest.token++;
-    const { items, index, grade } = kanjiTest;
+    const { items, index } = kanjiTest;
     const item = items[index];
-    if (index > 0 || items.some(i => i.result)) {
-      saveKanjiProgress(grade, { index, items: items.map(i => [i.kanji, i.result, i.weakBefore]) });
-    }
+    if (index > 0 || items.some(i => i.result)) saveCurrentKanjiProgress();
     el.kanjiTestCount.textContent = `${index + 1} / ${items.length}`;
     el.kanjiTestPrevBtn.disabled = index === 0;
     el.kanjiTestNextBtn.textContent = index === items.length - 1 ? 'おわり ▶' : 'つぎ ▶';
     el.kanjiTestYomi.innerHTML = kanjiYomiHTML(item.kanji, item.sentence);
-    el.kanjiTestBox.innerHTML = '<span class="kt-think">かみに　かいてみよう</span>';
+    kanjiTestPad.reset('<span class="kt-think">かみか　ゆびで　かこう</span>');
+    kanjiTestPad.setEnabled(true);
     el.kanjiTestNote.textContent = '';
     el.kanjiTestAnswerBtn.textContent = '👀 こたえ';
     el.kanjiTestHintBtn.disabled = false;
-    // まるつけは「こたえ」の あと
-    [el.kanjiTestOkBtn, el.kanjiTestNgBtn].forEach(b => { b.disabled = true; });
-    el.kanjiTestOkBtn.classList.toggle('chosen', item.result === 'ok');
-    el.kanjiTestNgBtn.classList.toggle('chosen', item.result === 'ng');
+    // まるつけは「こたえ」「はんてい」の あと
+    showKanjiTestMarks(false);
+    paintKanjiTestMarks();
   }
+
+  function paintKanjiTestMarks() {
+    const { result } = kanjiTest.items[kanjiTest.index];
+    el.kanjiTestOkBtn.classList.toggle('chosen', result === 'ok');
+    el.kanjiTestNgBtn.classList.toggle('chosen', result === 'ng');
+  }
+
+  // 同じ ばしょで「けす・はんてい」と「⭕・❌」を いれかえる。
+  // はんていを 連打して そのまま ❌を おして しまわない ように、出て すぐは おせなく する
+  let kanjiTestMarkTimer = null;
+  function showKanjiTestMarks(show) {
+    [el.kanjiTestOkBtn, el.kanjiTestNgBtn].forEach(b => { b.classList.toggle('hidden', !show); b.disabled = true; });
+    [el.kanjiTestUndoBtn, el.kanjiTestJudgeBtn].forEach(b => { b.classList.toggle('hidden', show); b.disabled = true; });
+    clearTimeout(kanjiTestMarkTimer);
+    if (show) {
+      kanjiTestMarkTimer = setTimeout(() => {
+        [el.kanjiTestOkBtn, el.kanjiTestNgBtn].forEach(b => { b.disabled = false; });
+      }, 500);
+    }
+  }
+
+  // ゆびで 書いた 字を はんていして、⭕❌まで つける（ちがうと 思ったら ⭕❌の ボタンで なおせる）。
+  // 書き取りの まるつけと 同じで、字の かたちが 合って いれば 書き順が ちがっても ⭕。
+  async function judgeKanjiTestWriting() {
+    const item = kanjiTest.items[kanjiTest.index];
+    const verdict = await judgeKanjiPad(kanjiTestPad, item, el.kanjiTestYomi);
+    if (!verdict || kanjiTest.items[kanjiTest.index] !== item) return;
+    markKanjiTest(item, verdict.result === 'ng' ? 'ng' : 'ok');
+    kanjiTestPad.setEnabled(false);
+    kanjiTestPad.showResult(kanjiGhostHTML(item.kanji), verdict.bad);
+    el.kanjiTestNote.textContent = '';
+    showKanjiMessage(el.kanjiTestYomi, KANJI_VERDICT_LABEL[verdict.result] + verdict.message);
+    el.kanjiTestHintBtn.disabled = true;
+    showKanjiTestMarks(true);
+    paintKanjiTestMarks();
+    saveCurrentKanjiProgress();
+  }
+
+  // ---------- ゆびで 書く マス ----------
+  const KANJI_VERDICT_LABEL = { ok: '⭕ ごうかく！', order: '🔺 ', ng: '❌ ' };
+
+  // box（.kt-box）に ゆび・ペンで 線を 書けるように する。いちは 書き順データと 同じ 109×109 で もつ
+  function createKanjiPad(box, onChange) {
+    const pad = { strokes: [], background: '', enabled: false, pointerId: null };
+    const line = (points, cls) => `<polyline class="${cls}" points="${points.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}"/>`;
+    const svg = (inner) => `<svg class="kt-strokes" viewBox="0 0 109 109" aria-hidden="true">${inner}</svg>`;
+    const draw = () => {
+      box.innerHTML = pad.strokes.length ? svg((pad.ghost || '') + pad.strokes.map(s => line(s, 'pen')).join('')) : pad.background;
+    };
+    const place = (e) => {
+      const r = box.getBoundingClientRect();
+      const limit = v => Math.min(109, Math.max(0, v));
+      return [limit((e.clientX - r.left) / r.width * 109), limit((e.clientY - r.top) / r.height * 109)];
+    };
+    // background … まだ 何も 書いて いない ときの なかみ　ghost … なぞる ための うすい 字
+    pad.reset = (background = '', ghost = '') => {
+      Object.assign(pad, { strokes: [], pointerId: null, background: ghost ? svg(ghost) : background, ghost });
+      draw();
+      onChange();
+    };
+    pad.setEnabled = (on) => {
+      pad.enabled = on;
+      pad.pointerId = null;
+      box.classList.toggle('writable', on);
+    };
+    pad.undo = () => { pad.strokes.pop(); draw(); onChange(); };
+    pad.showResult = (ghost, bad) => {
+      box.innerHTML = svg(ghost + pad.strokes.map((s, i) => line(s, bad.includes(i) ? 'pen bad' : 'pen')).join(''));
+    };
+    box.addEventListener('pointerdown', (e) => {
+      if (!pad.enabled || pad.pointerId !== null || (e.pointerType === 'mouse' && e.button !== 0)) return; // 2本めの ゆび・手のひらは むし
+      e.preventDefault();
+      kanjiTest.token++; // ヒントの アニメを とめる
+      pad.pointerId = e.pointerId;
+      try { box.setPointerCapture(e.pointerId); } catch (err) { /* 書く ことは できる */ }
+      pad.strokes.push([place(e)]);
+      draw();
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== pad.pointerId) return;
+      const stroke = pad.strokes[pad.strokes.length - 1];
+      const moves = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      (moves.length ? moves : [e]).forEach(m => stroke.push(place(m)));
+      box.querySelector('svg').lastElementChild.setAttribute('points', stroke.map(p => p.map(v => v.toFixed(1)).join(',')).join(' '));
+    });
+    const finish = (e) => {
+      if (e.pointerId !== pad.pointerId) return;
+      pad.pointerId = null;
+      const stroke = pad.strokes[pad.strokes.length - 1];
+      const length = stroke.reduce((sum, p, i) => (i ? sum + Math.hypot(p[0] - stroke[i - 1][0], p[1] - stroke[i - 1][1]) : 0), 0);
+      if (length < 3) pad.strokes.pop(); // さわった だけ
+      draw();
+      onChange();
+    };
+    box.addEventListener('pointerup', finish);
+    box.addEventListener('pointercancel', finish);
+    // iPhoneで、書いて いる ときに 画面が うごかない ように する
+    box.addEventListener('touchmove', (e) => { if (pad.enabled) e.preventDefault(); }, { passive: false });
+    return pad;
+  }
+
+  // はんていの けっかは 例文の ばしょに 出す（マスの 下だと、スマホでは 画面の そとに かくれる）
+  function showKanjiMessage(yomiEl, text) {
+    const line = yomiEl.querySelector('.kt-sentence');
+    line.classList.add('message');
+    line.textContent = text;
+  }
+
+  async function judgeKanjiPad(pad, item, yomiEl) {
+    if (!pad.strokes.length) return null;
+    try {
+      await loadKanjiStrokes(item.grade);
+    } catch (e) {
+      showKanjiMessage(yomiEl, 'よみこめなかったよ。もう　いちど　おしてね。');
+      return null;
+    }
+    return pad.strokes.length ? KANJI_JUDGE.judge(pad.strokes, item.kanji, window.KANJI_STROKES) : null;
+  }
+
+  const kanjiTestPad = createKanjiPad(el.kanjiTestBox, () => {
+    const empty = kanjiTestPad.strokes.length === 0;
+    el.kanjiTestUndoBtn.disabled = empty;
+    el.kanjiTestJudgeBtn.disabled = empty;
+  });
 
   // こたえ：うすい 字の 上を、書き順で なぞって 見せる
   function showKanjiTestAnswer() {
     const { kanji, grade } = kanjiTest.items[kanjiTest.index];
     el.kanjiTestAnswerBtn.textContent = '🔄 もういちど';
     el.kanjiTestHintBtn.disabled = true;
-    [el.kanjiTestOkBtn, el.kanjiTestNgBtn].forEach(b => { b.disabled = false; });
+    kanjiTestPad.setEnabled(false);
+    if (el.kanjiTestOkBtn.classList.contains('hidden')) showKanjiTestMarks(true);
     playKanjiStrokes({ kanji, grade, box: el.kanjiTestBox, note: el.kanjiTestNote });
   }
 
   // ヒント：ぜんぶの 画の 半分だけ（6画なら 3画まで。きりすて）
   function showKanjiTestHint() {
     const { kanji, grade } = kanjiTest.items[kanjiTest.index];
+    kanjiTestPad.reset(); // ヒントの あとは はじめから 書く
     playKanjiStrokes({ kanji, grade, box: el.kanjiTestBox, note: el.kanjiTestNote, half: true });
   }
 
@@ -7006,6 +7145,10 @@
 
   function kanjiStrokesOf(kanji) {
     return ((window.KANJI_STROKES || {})[kanji] || '').split('|').filter(Boolean);
+  }
+
+  function kanjiGhostHTML(kanji) {
+    return kanjiStrokesOf(kanji).map(d => `<path class="ghost" d="${d}"/>`).join('');
   }
 
   // 書き順と おなじ 線の 字（データが まだ 無い ときは ふつうの 文字）
@@ -7037,7 +7180,7 @@
       return;
     }
     do {
-      const ghost = half ? '' : all.map(d => `<path class="ghost" d="${d}"/>`).join('');
+      const ghost = half ? '' : kanjiGhostHTML(kanji);
       box.innerHTML = `<svg class="kt-strokes" viewBox="0 0 109 109" aria-hidden="true">${ghost}${strokes.map(d => `<path class="ink" d="${d}"/>`).join('')}</svg>`;
       const inks = box.querySelectorAll('.ink');
       await wait(300 / KANJI_STROKE_SPEED);
@@ -7083,6 +7226,7 @@
     kanjiStudy.grade = grade;
     kanjiStudy.index = 0;
     kanjiStudy.items = pool.map(d => ({ data: d, done: false }));
+    kanjiStudy.writing = false;
     el.kanjiTestTitle.textContent = `📖 ${GRADE_STATUS_LABELS[grade]}の　かんじ`;
     showKanjiTestPanel(el.kanjiStudy);
     renderKanjiStudy();
@@ -7093,7 +7237,7 @@
     const { data, done } = items[index];
     const { kanji } = data;
     el.kanjiStudyCount.textContent = `のこり ${items.filter(i => !i.done).length}`;
-    el.kanjiStudyDoneBtn.textContent = done ? '↩ おぼえたを　とりけす' : '✨ おぼえた！';
+    el.kanjiStudyDoneBtn.textContent = done ? '↩ とりけす' : '✨ おぼえた！';
     el.kanjiStudyDoneBtn.classList.toggle('undo', done);
     // 連打で つぎの 字まで とうろくして しまわない ように、出て すぐは おせなく する
     el.kanjiStudyDoneBtn.disabled = true;
@@ -7103,11 +7247,76 @@
     el.kanjiStudyChar.innerHTML = '';
     el.kanjiStudyAnim.innerHTML = '';
     el.kanjiStudyNote.textContent = '';
+    [el.kanjiStudyPadWrap, el.kanjiStudyUndoBtn, el.kanjiStudyJudgeBtn].forEach(e => e.classList.toggle('hidden', !kanjiStudy.writing));
+    [el.kanjiStudyBoxes, el.kanjiStudyMsg].forEach(e => e.classList.toggle('hidden', kanjiStudy.writing));
+    el.kanjiStudyWriteBtn.textContent = kanjiStudy.writing ? '📖 おてほん' : '👆 かいてみる';
+    if (kanjiStudy.writing) {
+      kanjiTest.token++; // うごいて いる 書き順を とめる
+      kanjiStudy.round = 0;
+      startKanjiStudyRound();
+      return;
+    }
     playKanjiStrokes({ kanji, grade, box: el.kanjiStudyAnim, note: el.kanjiStudyNote, loop: true });
     const showChar = () => {
       if (kanjiStudy.items[kanjiStudy.index].data === data) el.kanjiStudyChar.innerHTML = kanjiGlyphHTML(kanji);
     };
     loadKanjiStrokes(grade).then(showChar, showChar);
+  }
+
+  // ゆびで 3回 書く。1回めは なぞり、2回めは お手本を 見ながら、3回めは 見ないで
+  const KANJI_STUDY_ROUNDS = ['うすい　字を　なぞろう', 'おてほんを　見て　かこう', '見ないで　かこう'];
+
+  const kanjiStudyPad = createKanjiPad(el.kanjiStudyPad, () => {
+    const empty = kanjiStudyPad.strokes.length === 0;
+    el.kanjiStudyUndoBtn.disabled = empty;
+    el.kanjiStudyJudgeBtn.disabled = empty;
+  });
+
+  async function startKanjiStudyRound() {
+    const { items, index, grade, round } = kanjiStudy;
+    const { kanji } = items[index].data;
+    const same = () => kanjiStudy.writing && kanjiStudy.round === round && kanjiStudy.items === items && kanjiStudy.index === index;
+    kanjiStudy.judged = null;
+    showKanjiMessage(el.kanjiStudyYomi, `${round + 1}かいめ：${KANJI_STUDY_ROUNDS[round]}`);
+    el.kanjiStudyJudgeBtn.textContent = '✍️ はんてい';
+    el.kanjiStudySample.innerHTML = '';
+    kanjiStudyPad.setEnabled(false);
+    kanjiStudyPad.reset();
+    try {
+      await loadKanjiStrokes(grade);
+    } catch (e) {
+      if (same()) showKanjiMessage(el.kanjiStudyYomi, 'よみこめなかったよ。「おてほん」を　おして　やりなおしてね。');
+      return;
+    }
+    if (!same()) return;
+    if (round < 2) el.kanjiStudySample.innerHTML = kanjiGlyphHTML(kanji);
+    kanjiStudyPad.reset('', round === 0 ? kanjiGhostHTML(kanji) : '');
+    kanjiStudyPad.setEnabled(true);
+  }
+
+  // 「はんてい」→ 合格なら「つぎへ」、不合格なら「もういちど」に かわる 1つの ボタン。
+  // おぼえる ときは 書き順も 大事なので、書き順まで 合って いる ときだけ 合格
+  async function pressKanjiStudyJudge() {
+    const { items, index, grade, round, judged } = kanjiStudy;
+    if (judged) {
+      if (judged === 'ok') kanjiStudy.round = (round + 1) % KANJI_STUDY_ROUNDS.length;
+      startKanjiStudyRound();
+      return;
+    }
+    const { kanji } = items[index].data;
+    const verdict = await judgeKanjiPad(kanjiStudyPad, { kanji, grade }, el.kanjiStudyYomi);
+    if (!verdict || kanjiStudy.judged || kanjiStudy.items !== items || kanjiStudy.index !== index || !kanjiStudy.writing) return;
+    kanjiStudy.judged = verdict.result;
+    kanjiStudyPad.setEnabled(false);
+    kanjiStudyPad.showResult(kanjiGhostHTML(kanji), verdict.bad);
+    const passed = verdict.result === 'ok';
+    const finished = passed && round === KANJI_STUDY_ROUNDS.length - 1;
+    showKanjiMessage(el.kanjiStudyYomi, finished ? '👑 3かい　ごうかく！「おぼえた！」を　おそう' : KANJI_VERDICT_LABEL[verdict.result] + verdict.message);
+    el.kanjiStudyJudgeBtn.textContent = passed && !finished ? 'つぎへ ▶' : '🔄 もういちど';
+    el.kanjiStudyUndoBtn.disabled = true;
+    // 連打で けっかを 見ないまま すすまない ように
+    el.kanjiStudyJudgeBtn.disabled = true;
+    setTimeout(() => { if (kanjiStudy.judged) el.kanjiStudyJudgeBtn.disabled = false; }, 600);
   }
 
   function moveKanjiStudy(step) {
@@ -7136,6 +7345,14 @@
   el.kanjiStudyPrevBtn.addEventListener('click', () => moveKanjiStudy(-1));
   el.kanjiStudyNextBtn.addEventListener('click', () => moveKanjiStudy(1));
   el.kanjiStudyDoneBtn.addEventListener('click', toggleKanjiStudyDone);
+  el.kanjiStudyWriteBtn.addEventListener('click', () => {
+    kanjiStudy.writing = !kanjiStudy.writing;
+    renderKanjiStudy();
+  });
+  el.kanjiStudyUndoBtn.addEventListener('click', () => kanjiStudyPad.undo());
+  el.kanjiStudyJudgeBtn.addEventListener('click', pressKanjiStudyJudge);
+  el.kanjiTestUndoBtn.addEventListener('click', () => kanjiTestPad.undo());
+  el.kanjiTestJudgeBtn.addEventListener('click', judgeKanjiTestWriting);
   el.kanjiTestBackBtn.addEventListener('click', () => {
     if (el.kanjiTestMenu.classList.contains('hidden')) {
       openKanjiTestMenu();

@@ -3306,7 +3306,7 @@ body.battle-active #app {
 .kt-strokes .ink { stroke: #212121; visibility: hidden; }
 .kt-strokes .ink.now { stroke: #e53935; visibility: visible; }
 .kt-strokes .ink.done { visibility: visible; }
-.kt-note { height: 1.6em; margin: 8px 0; text-align: center; font-weight: 700; }
+.kt-note { min-height: 3em; margin: 8px 0; text-align: center; font-size: 0.95rem; font-weight: 700; line-height: 1.5; }
 .kt-end-msg { text-align: center; font-weight: 700; }
 .kt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
 .kt-list-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; font-family: inherit; color: #212121; padding: 16px 0 8px; background: #fff; border: 2px solid #b0bec5; border-radius: 6px; }
@@ -3324,8 +3324,17 @@ button.kt-list-item { cursor: pointer; touch-action: manipulation; }
   white-space: nowrap;
   color: var(--q-ink); background: #fff; border: 2px solid var(--q-edge); border-radius: 4px;
 }
-.kt-study-done { display: block; width: 100%; margin-bottom: 12px; }
-.kt-study-done.undo { background: #90a4ae; }
+.kt-btn.hidden, .kt-pad-wrap.hidden, .kt-study-boxes.hidden, .kt-study-msg.hidden { display: none; }
+.kt-btn.undo { background: #90a4ae; }
+.kt-btn.judge { background: linear-gradient(160deg, #ab47bc, #8e24aa); }
+.kt-btn.undo:disabled, .kt-btn.judge:disabled { background: #cfd8dc; }
+/* ゆびで 書く マス。書いて いる ときに 画面が スクロールしない ように する */
+.kt-box.writable { touch-action: none; cursor: crosshair; border-color: #8e24aa; user-select: none; -webkit-user-select: none; }
+.kt-strokes polyline { fill: none; stroke: #212121; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.kt-strokes polyline.bad { stroke: #e53935; }
+.kt-pad-wrap { display: flex; justify-content: center; gap: 10px; }
+.kt-pad-wrap .kt-box { margin: 0; }
+.kt-pad-wrap .kt-sample { width: 58px; height: 58px; flex: none; align-self: flex-start; border-width: 2px; }
 .kt-study-msg { margin: 0 0 10px; text-align: center; font-size: 1.15rem; font-weight: 900; color: #d84315; }
 .kt-study-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 460px; margin: 0 auto; }
 .kt-study-boxes .kt-box { width: 100%; }
@@ -3333,3 +3342,11 @@ button.kt-list-item { cursor: pointer; touch-action: manipulation; }
 .kt-weak summary { padding: 8px 4px; font-weight: 700; cursor: pointer; }
 .kt-credit { margin: 14px 0 0; text-align: center; font-size: 0.65rem; color: #78909c; }
 .kt-credit a { color: inherit; }
+/* 例文の ばしょに 出す、はんていの けっか・つぎに する こと */
+.kt-sentence.message { font-weight: 700; color: #6a1b9a; }
+/* せまい 画面では 読みを 小さくして、マスの いちを そろえる */
+@media (max-width: 340px) {
+  .kt-yomi { padding: 8px 10px; }
+  .kt-yomi-row { font-size: 1.02rem; margin-bottom: 4px; }
+  .kt-sentence { margin-top: 6px; padding-top: 6px; font-size: 0.92rem; }
+}

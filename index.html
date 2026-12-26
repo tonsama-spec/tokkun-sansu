@@ -445,6 +445,9 @@
       <div class="kt-actions">
         <button id="kanji-test-answer-btn" class="kt-btn answer">👀 こたえ</button>
         <button id="kanji-test-hint-btn" class="kt-btn stroke">💡 ヒント</button>
+        <!-- 下の 2つは「こたえ」「はんてい」の あと、同じ ばしょで ⭕❌に いれかわる -->
+        <button id="kanji-test-undo-btn" class="kt-btn undo">↩ 1かく　けす</button>
+        <button id="kanji-test-judge-btn" class="kt-btn judge">✍️ はんてい</button>
         <button id="kanji-test-ok-btn" class="kt-btn ok">⭕ せいかい</button>
         <button id="kanji-test-ng-btn" class="kt-btn ng">❌ ふせいかい</button>
       </div>
@@ -459,10 +462,19 @@
         <div id="kanji-study-count" class="manabu-step-label"></div>
         <button id="kanji-study-next-btn" class="manabu-nav-btn">つぎ ▶</button>
       </div>
-      <button id="kanji-study-done-btn" class="kt-btn ok kt-study-done">✨ おぼえた！</button>
-      <p class="kt-study-msg">✏️ ノートに　3かい　かこう！</p>
+      <div class="kt-actions">
+        <button id="kanji-study-write-btn" class="kt-btn stroke">👆 かいてみる</button>
+        <button id="kanji-study-done-btn" class="kt-btn ok">✨ おぼえた！</button>
+        <button id="kanji-study-undo-btn" class="kt-btn undo hidden">↩ 1かく　けす</button>
+        <button id="kanji-study-judge-btn" class="kt-btn judge hidden">✍️ はんてい</button>
+      </div>
+      <p id="kanji-study-msg" class="kt-study-msg">✏️ ノートに　3かい　かこう！</p>
       <div id="kanji-study-yomi" class="kt-yomi"></div>
-      <div class="kt-study-boxes">
+      <div id="kanji-study-pad-wrap" class="kt-pad-wrap hidden">
+        <div id="kanji-study-sample" class="kt-box kt-sample"></div>
+        <div id="kanji-study-pad" class="kt-box"></div>
+      </div>
+      <div id="kanji-study-boxes" class="kt-study-boxes">
         <div id="kanji-study-char" class="kt-box"></div>
         <div id="kanji-study-anim" class="kt-box"></div>
       </div>
@@ -519,6 +531,7 @@
 <script src="js/kanji-data-g5.js?v=202612270750"></script>
 <script src="js/kanji-data-g6.js?v=202612270750"></script>
 <script src="js/kanji-yomi.js?v=202612270750"></script>
+<script src="js/kanji-judge.js?v=202612270750"></script>
 <script src="js/kanji-word-data.js?v=202612270750"></script>
 <script src="js/kanji-word-data-g2.js?v=202612270750"></script>
 <script src="js/kanji-word-data-g3.js?v=202612270750"></script>
