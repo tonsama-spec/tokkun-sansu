@@ -6178,17 +6178,17 @@
   // ---------- たいけつモード（画面を半分にして2人でタップ対決、きろくは残さない） ----------
   // 2人は同じ順番の問題を解くが、はやおし（連動）ではなくそれぞれ自分のペースで進む
   // （どちらかが正解しても、もう片方の問題は変わらない）。
-  // 「ぜんぶでN問」はせいかいの目標数（＝さきにN問せいかいした方のかち）。
-  // 進捗バーはせいかい数／目標数で進み、誤答しても戻ったり止まったりしない（誤答は-1点して次の問題へ）。
-  // 目標数ぶん問題がなくなっても、同じ並び順の問題をくり返して出し続ける。
+  // さきに BATTLE_GOAL 問 せいかいした方のかち。といた数に上限はない。
+  // 数字と進捗バーは、どちらも「せいかい数／目標数」。誤答しても へらない（せいかいを見せる 0.7秒ぶん おくれるだけ）。
+  // 用意した問題がなくなっても、同じ並び順の問題をくり返して出し続ける。
+  const BATTLE_GOAL = 25;
   const battleState = {
     key: 'add10',
     queue: [],
-    total: 0,
     active: false,
     startTime: 0,
-    top: { attemptIndex: 0, correctCount: 0, score: 0, locked: false, correctAnswer: null },
-    bottom: { attemptIndex: 0, correctCount: 0, score: 0, locked: false, correctAnswer: null },
+    top: { attemptIndex: 0, correctCount: 0, locked: false, correctAnswer: null },
+    bottom: { attemptIndex: 0, correctCount: 0, locked: false, correctAnswer: null },
   };
 
   function battleSideEls(side) {
@@ -6234,9 +6234,10 @@
     if (!battleState.active) return;
     const s = battleState[side];
     const sideEls = battleSideEls(side);
-    sideEls.progressFill.style.width = `${Math.min(100, (s.correctCount / battleState.total) * 100)}%`;
+    sideEls.progressFill.style.width = `${Math.min(100, (s.correctCount / BATTLE_GOAL) * 100)}%`;
+    sideEls.score.textContent = `⭕ ${s.correctCount} / ${BATTLE_GOAL}`;
 
-    if (s.correctCount >= battleState.total) {
+    if (s.correctCount >= BATTLE_GOAL) {
       sideEls.problem.textContent = '🎉 ゴール！';
       sideEls.choices.innerHTML = '';
       endBattle(side);
@@ -6262,20 +6263,16 @@
 
     if (value === s.correctAnswer) {
       // せいかい時はスピード対決のテンポをくずさないよう、待たずにすぐ次の問題を出す
-      s.score++;
       s.correctCount++;
       playCorrectSound();
-      sideEls.score.textContent = s.score;
       s.attemptIndex++;
       renderBattleSideRound(side);
     } else {
       // ごかい時だけ、せいかいを見せてから次の問題へ（はやおしの勢いは落ちないよう短めに）
-      s.score--;
       btnEl.classList.add('wrong');
       const correctBtn = buttons.find(b => Number(b.dataset.value) === s.correctAnswer);
       if (correctBtn) correctBtn.classList.add('correct');
       playWrongSound();
-      sideEls.score.textContent = s.score;
 
       setTimeout(() => {
         if (!battleState.active) return;
@@ -6289,24 +6286,19 @@
     clearDelayedHints();
     battleState.key = key;
     battleState.queue = shuffle(buildQueueItems(key));
-    battleState.total = battleState.queue.length;
     battleState.active = true;
     battleState.startTime = Date.now();
-    battleState.top = { attemptIndex: 0, correctCount: 0, score: 0, locked: false, correctAnswer: null };
-    battleState.bottom = { attemptIndex: 0, correctCount: 0, score: 0, locked: false, correctAnswer: null };
-    el.battleScoreTop.textContent = '0';
-    el.battleScoreBottom.textContent = '0';
+    battleState.top = { attemptIndex: 0, correctCount: 0, locked: false, correctAnswer: null };
+    battleState.bottom = { attemptIndex: 0, correctCount: 0, locked: false, correctAnswer: null };
     el.battleResult.classList.add('hidden');
     showScreen(el.battleScreen);
     renderBattleSideRound('top');
     renderBattleSideRound('bottom');
   }
 
-  // 先に目標数（25問など）せいかいした方のかち（はやおし対決）
+  // 先に BATTLE_GOAL 問 せいかいした方のかち（はやおし対決）
   function endBattle(winnerSide) {
     battleState.active = false;
-    const scoreTop = battleState.top.score;
-    const scoreBottom = battleState.bottom.score;
     const seconds = Math.round((Date.now() - battleState.startTime) / 100) / 10;
     let emoji, title;
     if (winnerSide === 'top') {
@@ -6321,7 +6313,7 @@
     }
     el.battleResultEmoji.textContent = emoji;
     el.battleResultTitle.textContent = title;
-    el.battleResultDetail.innerHTML = `🔴 あか ${scoreTop}てん － ${scoreBottom}てん あお 🔵<br>⏱ タイム: ${seconds}秒`;
+    el.battleResultDetail.innerHTML = `🔴 あか ⭕${battleState.top.correctCount} － ⭕${battleState.bottom.correctCount} あお 🔵<br>⏱ タイム: ${seconds}秒`;
     el.battleResult.classList.remove('hidden');
   }
 
