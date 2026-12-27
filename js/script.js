@@ -7108,14 +7108,14 @@
     el.kanjiTestJudgeBtn.disabled = empty;
   });
 
-  // こたえ：うすい 字の 上を、書き順で なぞって 見せる
+  // こたえ：うすい 字の 上を、書き順で なぞって 見せる（つぎへ すすむまで くりかえす）
   function showKanjiTestAnswer() {
     const { kanji, grade } = kanjiTest.items[kanjiTest.index];
     el.kanjiTestAnswerBtn.textContent = '🔄 もういちど';
     el.kanjiTestHintBtn.disabled = true;
     kanjiTestPad.setEnabled(false);
     if (el.kanjiTestOkBtn.classList.contains('hidden')) showKanjiTestMarks(true);
-    playKanjiStrokes({ kanji, grade, box: el.kanjiTestBox, note: el.kanjiTestNote });
+    playKanjiStrokes({ kanji, grade, box: el.kanjiTestBox, note: el.kanjiTestNote, loop: true });
   }
 
   // ヒント：ぜんぶの 画の 半分だけ（6画なら 3画まで。きりすて）
