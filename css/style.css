@@ -2015,18 +2015,25 @@ body.battle-active #app {
 .battle-mid-bar {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 2px 4px;
+  gap: 10px;
+  padding: 4px 14px 4px 8px;
   flex-shrink: 0;
 }
+.battle-mid-bar .icon-btn { flex-shrink: 0; }
 
+/* 2本とも 左はしから のびるので、長さの ちがいが そのまま 差に 見える */
+.battle-race {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 .battle-progress-bar {
-  width: calc(100% - 20px); /* 左右の margin ぶん。100% だと 右はしが 切れる */
-  height: 12px;
-  background: rgba(255,255,255,0.5);
+  height: 18px;
+  background: rgba(0,0,0,0.1);
   border-radius: 10px;
   overflow: hidden;
-  margin: 0 10px;
 }
 .battle-progress-fill {
   height: 100%;
@@ -2034,8 +2041,8 @@ body.battle-active #app {
   border-radius: 10px;
   transition: width 0.3s ease;
 }
-.battle-half-top .battle-progress-fill { background: linear-gradient(90deg, #ff8a80, #ff5252); }
-.battle-half-bottom .battle-progress-fill { background: linear-gradient(90deg, #82b1ff, #448aff); }
+#battle-progress-fill-top { background: linear-gradient(90deg, #ff8a80, #ff5252); }
+#battle-progress-fill-bottom { background: linear-gradient(90deg, #82b1ff, #448aff); }
 
 .battle-result {
   position: fixed;
