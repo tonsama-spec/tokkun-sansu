@@ -6772,7 +6772,7 @@
   // ---------- かんじテスト・かんじを おぼえる（どちらも 紙に 書く） ----------
   // テスト：読みを 見せて、紙に 書いてから「こたえ」（書き順アニメ）で たしかめる。
   //   「ならったかんじ」に とうろくした 字を、学年ごとに ぜんぶ 出す。お金・レベルには かかわらない。
-  //   とちゅうで やめても、つぎは つづきから できる。
+  //   とちゅうで やめても、つぎは つづきから できる。にがてな 字などを さきに 出す（sortKanjiTestItems）。
   //   ❌の 字は「にがてな かんじ」に たまり、⭕が KANJI_WEAK_CLEAR 回 つづくと はずれる。
   // おぼえる：まだ とうろくして いない 字を 1つずつ 見せる。「おぼえた！」で「ならったかんじ」に 入る。
   const kanjiTest = { view: 'test', grade: 1, items: [], index: 0, token: 0 };
@@ -6885,6 +6885,27 @@
     };
   }
 
+  // 出す じゅんばん：にがてな 字 → さいきん おぼえた 字 → のこり。
+  // それぞれの 中では、しばらく テストして いない 字が さき（同じ 日なら もとの ならびの まま）
+  const KANJI_RECENT_DAYS = 7;
+  function sortKanjiTestItems(items) {
+    const weak = loadKanjiWeak();
+    const learned = loadKanjiLearned();
+    const last = getState('kanji_test_last', {});
+    const recentFrom = Date.now() - KANJI_RECENT_DAYS * 24 * 60 * 60 * 1000;
+    const group = k => (weak[k] ? 0 : (new Date((learned[k] || {}).updatedAt || 0).getTime() >= recentFrom ? 1 : 2));
+    const keyed = items.map(item => ({ item, group: group(item.kanji), last: last[item.kanji] || 0 }));
+    keyed.sort((a, b) => a.group - b.group || a.last - b.last);
+    return keyed.map(k => k.item);
+  }
+
+  // さいごに テストした 日 { 漢字: その日の 0時の ミリ秒 }（dateKey は 0うめ して いなくて 大小を くらべられない）
+  function saveKanjiLastTested(kanji) {
+    const last = getState('kanji_test_last', {});
+    const today = new Date().setHours(0, 0, 0, 0);
+    if (last[kanji] !== today) setState('kanji_test_last', { ...last, [kanji]: today });
+  }
+
   function startKanjiTest(grade, fresh = false) {
     const pool = kanjiTestPool(grade);
     if (pool.length === 0) return;
@@ -6894,18 +6915,22 @@
     kanjiTest.index = 0;
     let items = [];
     if (progress) {
-      // つづきから。とうろくを はずした 字は のぞき、あたらしく おぼえた 字は うしろに 足す
+      // つづきから。とうろくを はずした 字は のぞく
       const byKanji = Object.fromEntries(pool.map(d => [d.kanji, d]));
       progress.items.forEach(([kanji, result, weakBefore], i) => {
         if (!byKanji[kanji]) return;
-        if (i < progress.index) kanjiTest.index++;
         const item = newKanjiTestItem(byKanji[kanji]);
         if (result) Object.assign(item, { result, weakBefore });
+        item.passed = i < progress.index;
+        if (item.passed) kanjiTest.index++;
         items.push(item);
       });
     }
     const inTest = new Set(items.map(i => i.kanji));
     items = items.concat(shuffle(pool.filter(d => !inTest.has(d.kanji))).map(newKanjiTestItem));
+    // もう すすんだ ぶんは そのまま。のこりは（つづきの ときも）大事な 字から
+    const isPast = i => i.passed || i.result;
+    items = items.filter(isPast).concat(sortKanjiTestItems(items.filter(i => !isPast(i))));
     kanjiTest.items = items;
     kanjiTest.index = Math.min(kanjiTest.index, items.length - 1);
     el.kanjiTestTitle.textContent = grade === KANJI_WEAK_KEY ? '🔁 にがての　ふくしゅう' : `✏️ ${GRADE_STATUS_LABELS[grade]}の　テスト`;
@@ -6921,6 +6946,7 @@
 
   function markKanjiTest(item, result) {
     item.result = result;
+    saveKanjiLastTested(item.kanji);
     const left = result === 'ng' ? KANJI_WEAK_CLEAR : Math.max(0, item.weakBefore - 1);
     const weak = { ...loadKanjiWeak() };
     if ((weak[item.kanji] || 0) === left) return;
