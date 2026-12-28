@@ -88,6 +88,19 @@ create table if not exists tokkun_mistakes (
 );
 create index if not exists tokkun_mistakes_created_at_idx on tokkun_mistakes (created_at);
 
+-- ---------- 8) きろくの明細（きろくを1件タップしたときに出す「1問ずつの中み」） ----------
+-- 1ラウンド＝1行。id は そのラウンドの きろく（tokkun_history）と おなじ id にしてあるので、
+-- きろくを1件けしたら、この行も おなじ id で けせる。
+--   items … 出した じゅんばんに [{q:問題文, a:せいかい, c:こたえたの, ok:合っていたか, s:秒}, ...]
+--           モードごとに 形が ちがわないよう、ぜんぶ 画面に出す 文字列に して から 入れる。
+create table if not exists tokkun_round_details (
+  id         text        primary key,
+  mode_key   text        not null,
+  items      jsonb       not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists tokkun_round_details_created_at_idx on tokkun_round_details (created_at);
+
 -- ============================================================
 -- むかし作ったテーブルに主キーが無いと upsert が失敗する（エラー 42P10）ので、
 -- 無ければ付ける。重複行があって付けられないときは NOTICE を出して先へすすむ。
@@ -132,7 +145,8 @@ begin
     'tokkun_money_ledger',
     'tokkun_param_ledger',
     'tokkun_state',
-    'tokkun_mistakes'
+    'tokkun_mistakes',
+    'tokkun_round_details'
   ] loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists tokkun_anon_all on %I', t);
@@ -161,7 +175,8 @@ end $$;
 --   union all select 'money_ledger', count(*) from tokkun_money_ledger
 --   union all select 'param_ledger', count(*) from tokkun_param_ledger
 --   union all select 'state', count(*) from tokkun_state
---   union all select 'mistakes', count(*) from tokkun_mistakes;
+--   union all select 'mistakes', count(*) from tokkun_mistakes
+--   union all select 'round_details', count(*) from tokkun_round_details;
 --
 -- パラメータの合計（学年・軸ごと）
 --   select grade, axis, sum(points) from tokkun_param_ledger group by grade, axis order by grade, axis;

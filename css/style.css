@@ -1050,6 +1050,7 @@ body.game-active #app {
 .chart-card svg { display: block; width: 100%; height: auto; }
 .chart-empty { text-align: center; color: #999; font-size: 0.8rem; padding: 6px 0; }
 
+.history-intro { font-size: 0.85rem; color: #777; margin: 0 0 14px; }
 .records-list { display: flex; flex-direction: column; gap: 10px; }
 
 .record-delete-btn {
@@ -1111,6 +1112,87 @@ body.game-active #app {
   background: linear-gradient(90deg, #81d4fa, #4fc3f7);
   border-radius: 6px;
 }
+
+/* 行ぜんたい（🗑 いがい）が「くわしい きろく」をひらくボタンになる */
+.record-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+.record-open:active { transform: scale(0.99); }
+.record-info { min-width: 0; }
+.record-chevron {
+  flex-shrink: 0;
+  font-size: 1.3rem;
+  color: #bbb;
+  line-height: 1;
+}
+
+/* ---------- くわしい きろく（1問ずつの中み） ---------- */
+.record-detail-summary { margin-bottom: 12px; }
+.record-detail-card {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: 0 2px 0 rgba(0,0,0,0.06);
+}
+.record-detail-date { font-size: 0.8rem; color: #888; margin-bottom: 8px; }
+.record-detail-stats { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.record-detail-stat { display: flex; flex-direction: column; }
+.record-detail-stat span { font-size: 0.7rem; color: #999; }
+.record-detail-stat strong { font-size: 1.05rem; }
+
+.record-detail-list { display: flex; flex-direction: column; gap: 6px; }
+.record-detail-note {
+  text-align: center;
+  color: #777;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  margin: 20px 0;
+}
+.record-detail-note.sub { margin: 0 0 4px; font-size: 0.75rem; color: #999; }
+
+.qd-row {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 2px 0 rgba(0,0,0,0.06);
+  border-left: 5px solid var(--correct);
+}
+.qd-row.ng { border-left-color: var(--wrong); background: #fff6f6; }
+.qd-no {
+  flex-shrink: 0;
+  width: 24px;
+  text-align: center;
+  font-size: 0.75rem;
+  color: #aaa;
+}
+.qd-main { flex: 1; min-width: 0; }
+.qd-q {
+  font-size: 0.95rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.qd-wrong {
+  font-size: 0.75rem;
+  color: var(--wrong);
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.qd-right {
+  flex-shrink: 0;
+  text-align: right;
+  min-width: 56px;
+}
+.qd-mark { font-size: 0.9rem; }
+.qd-sec { display: block; font-size: 0.75rem; color: #999; margin-top: 1px; }
 
 /* ---------- ショップ ---------- */
 .shop-money-row {
