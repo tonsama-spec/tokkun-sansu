@@ -407,6 +407,7 @@
       <button id="kanji-learn-link-btn" class="tool-btn"><span class="ico">📝</span>ならったかんじ</button>
       <button id="kanji-study-link-btn" class="tool-btn"><span class="ico">📖</span>かんじをおぼえる</button>
       <button id="kanji-test-link-btn" class="tool-btn"><span class="ico">✏️</span>かんじテスト</button>
+      <button id="kanji-search-link-btn" class="tool-btn wide"><span class="ico">🔍</span>かんじを　さがす</button>
     </div>
 
     <!-- のうりょく -->
@@ -482,6 +483,23 @@
         <div id="kanji-study-anim" class="kt-box"></div>
       </div>
       <p id="kanji-study-note" class="kt-note"></p>
+    </div>
+
+    <div id="kanji-search" class="kt-panel hidden">
+      <form id="kanji-search-form">
+        <input id="kanji-search-input" class="kt-search-input" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="よみ か かんじ" aria-label="さがす　よみか　かんじ">
+      </form>
+      <p id="kanji-search-msg" class="kanji-learn-intro kt-search-msg"></p>
+      <div id="kanji-search-list" class="kt-list"></div>
+    </div>
+
+    <div id="kanji-search-detail" class="kt-panel hidden">
+      <div id="kanji-search-yomi" class="kt-yomi"></div>
+      <div class="kt-study-boxes">
+        <div id="kanji-search-char" class="kt-box"></div>
+        <div id="kanji-search-anim" class="kt-box"></div>
+      </div>
+      <p id="kanji-search-note" class="kt-note"></p>
     </div>
 
     <div id="kanji-test-end" class="kt-panel hidden">

@@ -3350,6 +3350,18 @@ button.kt-list-item { cursor: pointer; touch-action: manipulation; }
 .kt-credit { margin: 14px 0 0; text-align: center; font-size: 0.65rem; color: #78909c; }
 .kt-credit a { color: inherit; }
 /* 例文の ばしょに 出す、はんていの けっか・つぎに する こと */
+.tool-btn.wide { grid-column: 1 / -1; }
+/* 16px より 小さいと iPhone が 入力の ときに かってに 拡大する */
+.kt-search-input {
+  width: 100%; box-sizing: border-box; min-height: 54px; padding: 8px 14px;
+  font-family: inherit; font-size: 1.3rem; font-weight: 700; color: var(--q-ink);
+  background: #fff; border: 3px solid var(--q-edge); border-radius: 4px;
+  -webkit-appearance: none; appearance: none;
+}
+.kt-search-msg { min-height: 3em; margin: 10px 0; }
+#kanji-search-yomi .kt-sentence { line-height: 2.2; } /* ふりがなの ぶん */
+.kt-sentence ruby { color: #d84315; font-weight: 700; }
+.kt-sentence rt { font-size: 0.65em; }
 .kt-sentence.message { font-weight: 700; color: #6a1b9a; }
 /* せまい 画面では 読みを 小さくして、マスの いちを そろえる */
 @media (max-width: 340px) {

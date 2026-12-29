@@ -2395,6 +2395,17 @@
     zukanGrid: document.getElementById('zukan-grid'),
     kanjiTestScreen: document.getElementById('kanji-test-screen'),
     kanjiTestBackBtn: document.getElementById('kanji-test-back-btn'),
+    kanjiSearchLinkBtn: document.getElementById('kanji-search-link-btn'),
+    kanjiSearch: document.getElementById('kanji-search'),
+    kanjiSearchForm: document.getElementById('kanji-search-form'),
+    kanjiSearchInput: document.getElementById('kanji-search-input'),
+    kanjiSearchMsg: document.getElementById('kanji-search-msg'),
+    kanjiSearchList: document.getElementById('kanji-search-list'),
+    kanjiSearchDetail: document.getElementById('kanji-search-detail'),
+    kanjiSearchYomi: document.getElementById('kanji-search-yomi'),
+    kanjiSearchChar: document.getElementById('kanji-search-char'),
+    kanjiSearchAnim: document.getElementById('kanji-search-anim'),
+    kanjiSearchNote: document.getElementById('kanji-search-note'),
     kanjiTestLinkBtn: document.getElementById('kanji-test-link-btn'),
     kanjiTestTitle: document.getElementById('kanji-test-title'),
     kanjiTestMenu: document.getElementById('kanji-test-menu'),
@@ -6807,7 +6818,7 @@
 
   function showKanjiTestPanel(panel) {
     kanjiTest.token++; // うごいて いる 書き順を とめる
-    [el.kanjiTestMenu, el.kanjiTestPlay, el.kanjiTestEnd, el.kanjiStudy].forEach(p => p.classList.toggle('hidden', p !== panel));
+    [el.kanjiTestMenu, el.kanjiTestPlay, el.kanjiTestEnd, el.kanjiStudy, el.kanjiSearch, el.kanjiSearchDetail].forEach(p => p.classList.toggle('hidden', p !== panel));
     window.scrollTo(0, 0);
   }
 
@@ -7371,6 +7382,102 @@
     else moveKanjiStudy(step);
   }
 
+  // ---------- かんじを さがす ----------
+  // よみ（音・訓）、じゅくごの よみ、かんじ そのもの で さがす。小学校の 1026字ぜんぶが あいて（とうろくは かかわらない）
+  let kanjiSearchIndex = null;
+  let kanjiSearchScroll = 0; // 字を 見て もどった とき、けっかの つづきから 見られる ように
+
+  function toSearchKana(text) {
+    return text.normalize('NFKC').replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s/g, '');
+  }
+
+  function getKanjiSearchIndex() {
+    if (!kanjiSearchIndex) {
+      kanjiSearchIndex = Object.keys(ZUKAN_GRADE_KEY).map(Number).flatMap(grade => KANJI_DATASETS[ZUKAN_GRADE_KEY[grade]].data.map(data => {
+        const yomi = (KANJI_YOMI[data.kanji] || '|').split('|').slice(0, 2).flatMap(y => toSearchKana(y).split('・')).filter(Boolean);
+        const full = yomi.map(y => y.replace(/[()]/g, ''));             // まな(ぶ) → まなぶ
+        const stems = yomi.map(y => y.replace(/\(.*$/, ''));           // まな(ぶ) → まな
+        return { data, grade, full, exact: new Set([...full, ...stems, ...data.patterns.map(p => toSearchKana(p.reading))]) };
+      }));
+    }
+    return kanjiSearchIndex;
+  }
+
+  // ぴったりの 字 → じゅくごに 入って いる 字 → よみの はじめが おなじ 字 の じゅん
+  function searchKanji(query) {
+    const index = getKanjiSearchIndex();
+    const byKanji = chars => [...chars].map(c => index.find(k => k.data.kanji === c)).filter(Boolean);
+    const typed = byKanji(query);
+    if (typed.length) return [...new Set(typed)];
+    const words = Object.values(KANJI_WORD_DATASETS).flat().filter(w => toSearchKana(w.reading) === query);
+    return [...new Set([
+      ...index.filter(k => k.exact.has(query)),
+      ...words.flatMap(w => byKanji(w.word)),
+      ...index.filter(k => k.full.some(y => y.startsWith(query))),
+    ])];
+  }
+
+  function renderKanjiSearch() {
+    // ローマ字で うって いる とちゅうの「k」などは むしする
+    const query = toSearchKana(el.kanjiSearchInput.value).replace(/[a-z]+$/i, '');
+    const found = query ? searchKanji(query) : [];
+    if (!query) el.kanjiSearchMsg.textContent = 'ひらがなで　よみを　いれてね。（れい：やま、がっこう）　小学校の　かんじが　ぜんぶ　さがせるよ。';
+    else if (!found.length) el.kanjiSearchMsg.textContent = 'みつからなかったよ。べつの　よみで　さがしてみよう。';
+    else el.kanjiSearchMsg.textContent = `${found.length}字　みつかったよ。見たい　字を　おしてね。`;
+    el.kanjiSearchList.innerHTML = found.map(k => `
+      <button class="kt-list-item" data-kanji="${k.data.kanji}"><span class="kt-list-kanji" data-kanji="${k.data.kanji}">${kanjiGlyphHTML(k.data.kanji)}</span><span class="kt-list-mark">${k.grade}年生</span></button>`).join('');
+    // 書き順データが とどいたら、おなじ 書体に そろえる
+    [...new Set(found.map(k => k.grade))].forEach(grade => {
+      loadKanjiStrokes(grade).then(() => {
+        el.kanjiSearchList.querySelectorAll('.kt-list-kanji').forEach(s => {
+          if (s.querySelector('.kt-kanji')) s.innerHTML = kanjiGlyphHTML(s.dataset.kanji);
+        });
+      }).catch(() => {});
+    });
+  }
+
+  function openKanjiSearch() {
+    el.kanjiTestTitle.textContent = '🔍 かんじを　さがす';
+    showKanjiTestPanel(el.kanjiSearch);
+    showScreen(el.kanjiTestScreen);
+  }
+
+  function showKanjiSearchDetail(kanji) {
+    const { data, grade } = getKanjiSearchIndex().find(k => k.data.kanji === kanji);
+    kanjiSearchScroll = window.scrollY;
+    el.kanjiSearchInput.blur(); // キーボードを しまう
+    el.kanjiTestTitle.textContent = `🔍 ${GRADE_STATUS_LABELS[grade]}の　かんじ`;
+    const own = (KANJI_YOMI[kanji] || '').split('|')[2];
+    const sentences = own ? [own.replace('＿＿', `<ruby>${kanji}</ruby>`)]
+      : data.patterns.map(p => p.sentence.replace('＿＿', `<ruby>${kanji}<rt>${p.reading}</rt></ruby>`));
+    el.kanjiSearchYomi.innerHTML = kanjiYomiHTML(kanji, sentences.join('<br>'));
+    el.kanjiSearchChar.innerHTML = '';
+    el.kanjiSearchAnim.innerHTML = '';
+    el.kanjiSearchNote.textContent = '';
+    showKanjiTestPanel(el.kanjiSearchDetail);
+    window.scrollTo(0, 0);
+    playKanjiStrokes({ kanji, grade, box: el.kanjiSearchAnim, note: el.kanjiSearchNote, loop: true });
+    const token = kanjiTest.token;
+    const showChar = () => { if (token === kanjiTest.token) el.kanjiSearchChar.innerHTML = kanjiGlyphHTML(kanji); };
+    loadKanjiStrokes(grade).then(showChar, showChar);
+  }
+
+  el.kanjiSearchLinkBtn.addEventListener('click', () => {
+    el.kanjiSearchInput.value = '';
+    renderKanjiSearch();
+    openKanjiSearch();
+    el.kanjiSearchInput.focus();
+  });
+  el.kanjiSearchInput.addEventListener('input', renderKanjiSearch);
+  el.kanjiSearchForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    el.kanjiSearchInput.blur();
+  });
+  el.kanjiSearchList.addEventListener('click', (e) => {
+    const cell = e.target.closest('.kt-list-item');
+    if (cell) showKanjiSearchDetail(cell.dataset.kanji);
+  });
+
   el.kanjiTestLinkBtn.addEventListener('click', () => openKanjiTestMenu('test'));
   el.kanjiStudyLinkBtn.addEventListener('click', () => openKanjiTestMenu('study'));
   el.kanjiStudyPrevBtn.addEventListener('click', () => moveKanjiStudy(-1));
@@ -7385,6 +7492,16 @@
   el.kanjiTestUndoBtn.addEventListener('click', () => kanjiTestPad.undo());
   el.kanjiTestJudgeBtn.addEventListener('click', judgeKanjiTestWriting);
   el.kanjiTestBackBtn.addEventListener('click', () => {
+    if (!el.kanjiSearchDetail.classList.contains('hidden')) {
+      openKanjiSearch(); // 入れた ことばと けっかは そのまま
+      window.scrollTo(0, kanjiSearchScroll);
+      return;
+    }
+    if (!el.kanjiSearch.classList.contains('hidden')) {
+      renderProfileScreen();
+      showScreen(el.recordsScreen);
+      return;
+    }
     if (el.kanjiTestMenu.classList.contains('hidden')) {
       openKanjiTestMenu();
       return;
