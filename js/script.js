@@ -7303,6 +7303,8 @@
     };
     box.addEventListener('pointerup', finish);
     box.addEventListener('pointercancel', finish);
+    // iPhoneの 虫めがね（ながおし・ダブルタップ）と 拡大は、さわった しゅんかんに 打ち消さないと 止まらない
+    box.addEventListener('touchstart', (e) => { if (pad.enabled) e.preventDefault(); }, { passive: false });
     // iPhoneで、書いて いる ときに 画面が うごかない ように する
     box.addEventListener('touchmove', (e) => { if (pad.enabled) e.preventDefault(); }, { passive: false });
     return pad;
@@ -7325,6 +7327,11 @@
     }
     return pad.strokes.length ? KANJI_JUDGE.judge(pad.strokes, item.kanji, window.KANJI_STROKES) : null;
   }
+
+  // ながおしの メニューを 出さない（入力らんは はりつけなどに つかうので のこす）
+  document.getElementById('kanji-test-screen').addEventListener('contextmenu', (e) => {
+    if (!e.target.closest('input')) e.preventDefault();
+  });
 
   const kanjiTestPad = createKanjiPad(el.kanjiTestBox, () => {
     const empty = kanjiTestPad.strokes.length === 0;

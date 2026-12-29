@@ -3417,6 +3417,14 @@ button.kt-list-item { cursor: pointer; touch-action: manipulation; }
 .kt-btn.undo { background: #90a4ae; }
 .kt-btn.judge { background: linear-gradient(160deg, #ab47bc, #8e24aa); }
 .kt-btn.undo:disabled, .kt-btn.judge:disabled { background: #cfd8dc; }
+/* ながおしの 虫めがね・文字の せんたく・メニューを 出さない（Safariは -webkit- つきしか きかない）。
+   入力らんまで none に すると 文字が うてなく なるので のぞく */
+#kanji-test-screen, #kanji-test-screen *:not(input) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#kanji-test-screen input { -webkit-user-select: text; user-select: text; }
 /* ゆびで 書く マス。書いて いる ときに 画面が スクロールしない ように する */
 .kt-box.writable { touch-action: none; cursor: crosshair; border-color: #8e24aa; user-select: none; -webkit-user-select: none; }
 .kt-strokes polyline { fill: none; stroke: #212121; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
