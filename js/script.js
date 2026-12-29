@@ -28,7 +28,7 @@
     paintFatalError('Promise: ' + ((r && (r.message || r.error_description)) || r));
   });
 
-  const HISTORY_PAGE_SIZE = 500; // 1回の よみこみで とる 件数（Supabase は 1回 1000件まで）
+  const HISTORY_PAGE_SIZE = 1000; // 1回の よみこみで とる 件数（Supabase の 1回の 上限）
   const MAX_HISTORY_ROWS = 50;   // 「きろく」の 画面に ならべる 件数
   // データはすべてクラウド（Supabase）で管理する。どの端末で開いても同じ内容になるようにするため、
   // ブラウザのローカル保存（localStorage）は「むかしのデータを1回だけクラウドへ引っこす」ときしか使わない。
@@ -80,6 +80,10 @@
     params: [],        // tokkun_param_ledger（六角形パラメータの増分・古い順）
     state: {},         // tokkun_state（学年・きょうのもくひょう・日課ボーナス受取日）
     mistakes: [],      // tokkun_mistakes（まだ復習していない、まちがえた問題）
+    // tokkun_round_details（きろく1件ぶんの「1問ずつの中み」）。
+    // 50件ぜんぶを起動時に読むと重いので、ここだけは「タップした1件を そのとき読む」。
+    // { きろくのid: [{q,a,c,ok,s}, ...] }。読んで見つからなかったときは null を入れておく（二度読みしない目印）。
+    roundDetails: {},
   };
 
   function reportSaveError(what, error) {
@@ -141,12 +145,52 @@
   // よみこみに失敗した理由をおぼえておき、エラー画面に出す（原因しらべ用）
   let lastLoadError = '';
 
-  // レベルは「いままでの さいこう記録」で きまるので、きろくは ぜんぶ よみこむ（古い順）
+  // きろく1ページぶん（古い順）。range は 0はじまりの「何件めから 何件めまで」。
+  function fetchHistoryPage(from) {
+    return supa.from('tokkun_history').select('*')
+      .order('played_at').order('id').range(from, from + HISTORY_PAGE_SIZE - 1);
+  }
+
+  // レベルは「いままでの さいこう記録」で きまるので、きろくは ぜんぶ よみこむ（古い順）。
+  //
+  // 遊ぶほど きろくは ふえつづける（日課が1日10こ＝年3650件）。
+  // 1ページずつ 順ばんに 取ると、件数ぶんだけ つうしんの 往復が ふえて、
+  // 2万件では 21往復＝回線しだいで よみこみの 15秒うちきり（loadAllFromCloud）に とどいてしまう。
+  // そこで
+  //   ① さきに 件数だけ きく（1往復）
+  //   ② いるページを ぜんぶ 同時に 取る（まとめて1往復ぶんの 待ち時間）
+  // の2段がまえにして、件数が ふえても 待ち時間が ふえないようにしてある。
   async function fetchAllHistory() {
+    const { count, error: countError } = await supa.from('tokkun_history')
+      .select('id', { count: 'exact', head: true });
+    // 件数が とれなかった ときは、むかしながらの「1ページずつ」に もどす（取りこぼすよりは おそいほうがよい）
+    if (countError || typeof count !== 'number') return fetchAllHistorySerially();
+
+    // 取っている あいだに ほかの 端末で 1回 あそばれる ことが あるので、1ページ 多めに 取る
+    const pages = Math.floor(count / HISTORY_PAGE_SIZE) + 1;
+    const results = await Promise.all(
+      Array.from({ length: pages }, (_, i) => fetchHistoryPage(i * HISTORY_PAGE_SIZE))
+    );
+    const bad = results.find(r => r.error || !r.data);
+    if (bad) return { data: null, error: bad.error };
+
+    // ページを 取って いる あいだに 行が ふえたり 消えたり すると、
+    // 何件めから 何件めまで が ずれて おなじ行が 2回 来る ことが ある。id で まとめて ふせぐ。
+    const seen = new Set();
+    const all = [];
+    results.forEach(r => r.data.forEach(row => {
+      if (seen.has(row.id)) return;
+      seen.add(row.id);
+      all.push(row);
+    }));
+    return { data: all, error: null };
+  }
+
+  // 件数が とれなかった ときの よび。おわりが 来るまで 1ページずつ 取る。
+  async function fetchAllHistorySerially() {
     const all = [];
     for (;;) {
-      const { data, error } = await supa.from('tokkun_history').select('*')
-        .order('played_at').order('id').range(all.length, all.length + HISTORY_PAGE_SIZE - 1);
+      const { data, error } = await fetchHistoryPage(all.length);
       if (error || !data) return { data: null, error };
       all.push(...data);
       if (data.length < HISTORY_PAGE_SIZE) return { data: all, error: null };
@@ -2291,6 +2335,7 @@
     queue: [],
     total: 0,
     mistakes: [],
+    details: [],          // 1問ずつの きろく（あとで「くわしい きろく」に出す。くわしくは pushAnswerDetail）
   };
 
   const el = {
@@ -2371,6 +2416,11 @@
     historyTitle: document.getElementById('history-title'),
     historyLinkBtn: document.getElementById('history-link-btn'),
     historyBackBtn: document.getElementById('history-back-btn'),
+    recordDetailScreen: document.getElementById('record-detail-screen'),
+    recordDetailTitle: document.getElementById('record-detail-title'),
+    recordDetailSummary: document.getElementById('record-detail-summary'),
+    recordDetailList: document.getElementById('record-detail-list'),
+    recordDetailBackBtn: document.getElementById('record-detail-back-btn'),
     statusScreen: document.getElementById('status-screen'),
     statusLinkBtn: document.getElementById('status-link-btn'),
     statusBackBtn: document.getElementById('status-back-btn'),
@@ -2934,6 +2984,7 @@
     const isCorrect = state.coinTotal === state.currentAnswer;
     flashMonster(isCorrect);
     recordItemAnswer(currentItemKey(), state.queue[state.qIndex], isCorrect);
+    pushAnswerDetail(`${state.currentAnswer}円`, `${state.coinTotal}円`, isCorrect);
     el.coinConfirmBtn.disabled = true;
     el.coinResetBtn.disabled = true;
     document.querySelectorAll('.coin-btn').forEach(b => { b.disabled = true; });
@@ -2989,6 +3040,11 @@
     const isCorrect = current.hour === state.currentAnswer.hour && current.minute === state.currentAnswer.minute;
     flashMonster(isCorrect);
     recordItemAnswer(currentItemKey(), state.queue[state.qIndex], isCorrect);
+    pushAnswerDetail(
+      timeLabelFull(state.currentAnswer.hour, state.currentAnswer.minute),
+      timeLabelFull(current.hour, current.minute),
+      isCorrect,
+    );
     el.clocksetConfirmBtn.disabled = true;
     el.clocksetResetBtn.disabled = true;
     document.querySelectorAll('.clockset-btn').forEach(b => { b.disabled = true; });
@@ -3024,6 +3080,23 @@
     }, 1200);
   });
 
+  // 1問 こたえるたびに、その1問ぶんを state.details に ためる。
+  // あとで「くわしい きろく」に そのまま 出すので、モードごとに 形が ちがわないよう
+  // 問題文・こたえは ぜんぶ 画面に出す 文字列に して から 入れる。
+  //   q … 問題文 / a … せいかい / c … こたえたの / ok … 合っていたか / s … その1問にかかった秒
+  // ※ かならず「答え合わせの あと・つぎの問題に すすむ まえ」に よぶこと
+  //   （state.questionStartTime は renderProblem でまた 上書きされるため）。
+  function pushAnswerDetail(correctLabel, chosenLabel, isCorrect) {
+    const seconds = Math.round(Math.max(0, Date.now() - state.questionStartTime) / 100) / 10;
+    state.details.push({
+      q: String(state.currentQuestionLabel),
+      a: String(correctLabel),
+      c: String(chosenLabel),
+      ok: isCorrect,
+      s: seconds,
+    });
+  }
+
   function handleAnswer(value, btnEl) {
     ensureAudio();
     const q = state.queue[state.qIndex];
@@ -3041,6 +3114,9 @@
     // にがてな問題を また出す ための せいせき（かんじ１いがい）
     recordItemAnswer(itemKey, q, value === state.currentAnswer);
 
+    const chosenLabel = value === KANJI_DONT_KNOW ? 'わからない' : value;
+    pushAnswerDetail(state.currentAnswer, chosenLabel, value === state.currentAnswer);
+
     flashMonster(value === state.currentAnswer);
     if (value === state.currentAnswer) {
       state.correct++;
@@ -3052,7 +3128,6 @@
         el.feedback.textContent = PRAISE[randInt(0, PRAISE.length - 1)];
       }
     } else {
-      const chosenLabel = value === KANJI_DONT_KNOW ? 'わからない' : value;
       state.mistakes.push({ question: state.currentQuestionLabel, correct: state.currentAnswer, chosen: chosenLabel });
       recordMistakeForReview(itemKey, q);
       playWrongSound();
@@ -3436,10 +3511,42 @@
   function deleteHistoryEntry(id) {
     cache.history = cache.history.filter(h => h.id !== id);
     cloudDeleteById('tokkun_history', id, 'きろくのさくじょ');
+    deleteRoundDetails(id);
     if (cache.params.some(r => r.id === id)) {
       cache.params = cache.params.filter(r => r.id !== id);
       cloudDeleteById('tokkun_param_ledger', id, 'パラメータのさくじょ');
     }
+  }
+
+  // ---------- きろくの明細（1問ずつの中み） ----------
+  // きろく1件ぶんを 1行に まとめて 保存する。id は そのラウンドの きろくと おなじ。
+  // あとから 足した テーブルなので、db/schema.sql を まだ 実行していなくても
+  // 遊べなく ならないように する（保存に しっぱいしたら 画面の帯で 知らせるだけ）。
+  function saveRoundDetails(roundId, modeKey, items) {
+    if (!roundId || !items || items.length === 0) return;
+    cache.roundDetails[roundId] = items;
+    cloudUpsert('tokkun_round_details',
+      { id: roundId, mode_key: modeKey, items, created_at: new Date().toISOString() },
+      'くわしいきろく');
+  }
+
+  function deleteRoundDetails(id) {
+    delete cache.roundDetails[id];
+    cloudDeleteById('tokkun_round_details', id, 'くわしいきろくのさくじょ');
+  }
+
+  // きろくを タップした ときに、その1件だけ よみに行く（50件ぜんぶを 起動時に 読むと 重いため）。
+  // 見つからなかった ときも null を おぼえておいて、おなじ きろくを 何度も よみに 行かないようにする。
+  async function fetchRoundDetails(id) {
+    if (Object.prototype.hasOwnProperty.call(cache.roundDetails, id)) return cache.roundDetails[id];
+    if (!supa) return null;
+    const { data, error } = await supa.from('tokkun_round_details').select('items').eq('id', id).maybeSingle();
+    if (error) {
+      console.warn('くわしいきろくのよみこみに失敗しました（db/schema.sql を実行したか確認してください）', error);
+      return null; // おぼえない（つうしんが なおったら また よみに行けるように）
+    }
+    cache.roundDetails[id] = data && Array.isArray(data.items) ? data.items : null;
+    return cache.roundDetails[id];
   }
 
   // ---------- ショップ（もちがねの利用） ----------
@@ -3895,18 +4002,103 @@
     const gradeText = !historyModeKey && grade ? `${GRADE_STATUS_LABELS[grade]}　` : '';
     return `
       <div class="record-row">
-        <div class="record-info">
-          <div class="record-mode">${emoji} ${modeLabel(h.key)}</div>
-          <div class="record-date">${gradeText}${timeStr}${monster ? `　${monster.face} ${monster.name}` : ''}</div>
-        </div>
-        <div class="record-score-wrap">
-          <div class="record-score">${h.correct}/${h.total}</div>
-          ${secStr}
-          <div class="record-bar"><div class="record-bar-fill" style="width:${ratio * 100}%"></div></div>
+        <div class="record-open" role="button" tabindex="0" data-detail-id="${h.id}" aria-label="このきろくのくわしいないようをみる">
+          <div class="record-info">
+            <div class="record-mode">${emoji} ${modeLabel(h.key)}</div>
+            <div class="record-date">${gradeText}${timeStr}${monster ? `　${monster.face} ${monster.name}` : ''}</div>
+          </div>
+          <div class="record-score-wrap">
+            <div class="record-score">${h.correct}/${h.total}</div>
+            ${secStr}
+            <div class="record-bar"><div class="record-bar-fill" style="width:${ratio * 100}%"></div></div>
+          </div>
+          <span class="record-chevron" aria-hidden="true">›</span>
         </div>
         <button class="record-delete-btn" data-id="${h.id}" aria-label="このきろくをけす">🗑</button>
       </div>
     `;
+  }
+
+  // ---------- くわしい きろく（きろくの行を タップすると ひらく） ----------
+  // 1問ずつの「どんな問題が 出て・何秒で こたえたか」を ならべる。
+  // 明細は タップした ときに クラウドから 1件だけ 読む（起動を おそく しないため）。
+  let recordDetailId = null; // いま ひらいている きろくの id（おそく とどいた 返事を すてるのに つかう）
+
+  function openRecordDetail(id) {
+    const h = loadHistory().find(x => x.id === id);
+    if (!h) return;
+    recordDetailId = id;
+    el.recordDetailTitle.textContent = `📝 ${modeLabel(h.key)}の　きろく`;
+    el.recordDetailSummary.innerHTML = recordDetailSummaryHtml(h);
+    el.recordDetailList.innerHTML = '<p class="record-detail-note">よみこみちゅう…</p>';
+    showScreen(el.recordDetailScreen);
+    window.scrollTo(0, 0);
+    fetchRoundDetails(id).then(items => {
+      if (recordDetailId !== id) return; // そのあいだに べつの きろくを ひらいていたら すてる
+      el.recordDetailList.innerHTML = recordDetailListHtml(items);
+    });
+  }
+
+  function recordDetailSummaryHtml(h) {
+    const d = new Date(h.date);
+    const WEEK = ['にち', 'げつ', 'か', 'すい', 'もく', 'きん', 'ど'];
+    const dateStr = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${WEEK[d.getDay()]}）`
+      + ` ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const monster = MONSTERS[h.key];
+    const totalSec = typeof h.seconds === 'number'
+      ? `<div class="record-detail-stat"><span>ぜんぶで</span><strong>${h.seconds}秒</strong></div>` : '';
+    const avgSec = typeof h.seconds === 'number' && h.total > 0
+      ? `<div class="record-detail-stat"><span>1もん へいきん</span><strong>${(Math.round(h.seconds / h.total * 10) / 10)}秒</strong></div>` : '';
+    return `
+      <div class="record-detail-card">
+        <div class="record-detail-date">${dateStr}${monster ? `　${monster.face} ${monster.name}` : ''}</div>
+        <div class="record-detail-stats">
+          <div class="record-detail-stat"><span>せいかい</span><strong>${h.correct}/${h.total}もん</strong></div>
+          ${totalSec}
+          ${avgSec}
+        </div>
+      </div>
+    `;
+  }
+
+  function recordDetailListHtml(items) {
+    if (!items || items.length === 0) {
+      return `<p class="record-detail-note">この きろくには くわしい ないようが ないよ。<br>`
+        + `（くわしい きろくは、あたらしく あそんだぶんから 見られるよ）</p>`;
+    }
+    // いちばん はやかった／おそかった 1問に めじるしを つける（どれも おなじ 秒数なら 付けない）
+    const secs = items.map(it => (typeof it.s === 'number' ? it.s : null)).filter(v => v !== null);
+    const minSec = secs.length >= 3 ? Math.min(...secs) : null;
+    const maxSec = secs.length >= 3 ? Math.max(...secs) : null;
+    const marksDiffer = minSec !== null && maxSec !== null && minSec !== maxSec;
+    let fastestDone = false;
+    let slowestDone = false;
+
+    const rows = items.map((it, i) => {
+      // ⚡🐢 は それぞれ 1つだけ（おなじ 秒数が ならんだ ときは さいしょの 1問に つける）
+      let mark = '';
+      if (marksDiffer && !fastestDone && it.s === minSec) { mark = '⚡'; fastestDone = true; }
+      else if (marksDiffer && !slowestDone && it.s === maxSec) { mark = '🐢'; slowestDone = true; }
+      const secStr = typeof it.s === 'number' ? `${it.s}秒` : '';
+      const wrongLine = it.ok ? '' : `
+        <div class="qd-wrong">こたえたのは ${lessonEsc(it.c)}　→　せいかいは <strong>${lessonEsc(it.a)}</strong></div>`;
+      return `
+        <div class="qd-row ${it.ok ? 'ok' : 'ng'}">
+          <span class="qd-no">${i + 1}</span>
+          <div class="qd-main">
+            <div class="qd-q">${lessonEsc(it.q)}</div>
+            ${wrongLine}
+          </div>
+          <div class="qd-right">
+            <span class="qd-mark">${it.ok ? '⭕' : '❌'}</span>
+            <span class="qd-sec">${secStr}${mark}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const okCount = items.filter(it => it.ok).length;
+    return `<p class="record-detail-note sub">ぜんぶで ${items.length}もん／せいかい ${okCount}もん</p>` + rows;
   }
 
   // ============================================================
@@ -5939,6 +6131,7 @@
     const levelBefore = levelInfoForKey(historyBefore, state.key).level;
     const tierBefore = avatarTierFor(equipmentInfo(historyBefore, selectedHomeGrade));
     saveHistoryEntry({ id: roundId, date: new Date().toISOString(), key: state.key, correct: state.correct, total: state.total, seconds });
+    saveRoundDetails(roundId, state.key, state.details);
     renderResultRewards(state.key, levelBefore, tierBefore);
     // 今回もらえるお金は、きろくから計算しなおすのではなく、わかっている額をそのまま加算する。
     // ときおわったぶんの5円＋（たしざん・ひきざんで自己ベストを出したときだけ）スピードボーナス。
@@ -6138,6 +6331,7 @@
     state.correct = 0;
     state.paramPoints = {};
     state.mistakes = [];
+    state.details = [];
     resetMonster(key);
     el.gameStartLabel.textContent = `${modeLabel(key)}　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.toggle('hidden', MODE_KIND[key] !== 'number');
@@ -6169,6 +6363,7 @@
     state.correct = 0;
     state.paramPoints = {};
     state.mistakes = [];
+    state.details = [];
     resetMonster('review');
     el.gameStartLabel.textContent = `🔁 復習　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.add('hidden');
@@ -7741,7 +7936,25 @@
     if (noBtn) {
       pendingDeleteId = null;
       renderHistoryList();
+      return;
     }
+    // 行そのものを タップ → その回の くわしい きろく
+    const openArea = e.target.closest('.record-open');
+    if (openArea) openRecordDetail(openArea.dataset.detailId);
+  });
+
+  // キーボードでも ひらけるように（行は button ではないので じぶんで ひろう）
+  el.recordsList.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const openArea = e.target.closest('.record-open');
+    if (!openArea) return;
+    e.preventDefault();
+    openRecordDetail(openArea.dataset.detailId);
+  });
+
+  el.recordDetailBackBtn.addEventListener('click', () => {
+    recordDetailId = null;
+    showScreen(el.historyScreen);
   });
 
   el.loadingRetryBtn.addEventListener('click', () => location.reload());
