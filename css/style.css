@@ -3441,6 +3441,9 @@ button.kt-list-item { cursor: pointer; touch-action: manipulation; }
 .kt-credit { margin: 14px 0 0; text-align: center; font-size: 0.65rem; color: #78909c; }
 .kt-credit a { color: inherit; }
 /* 例文の ばしょに 出す、はんていの けっか・つぎに する こと */
+/* 問題文が 1ぎょうでも 2ぎょうでも、せんたくしの いちが かわらないように 場所を とって おく */
+#problem.kotoba { min-height: 7.4em; }
+.dokkai-q { min-height: 4.4em; box-sizing: border-box; }
 /* まだ ならって いない 漢字の ふりがな */
 ruby.furi { ruby-align: center; }
 ruby.furi rt { font-size: 0.55em; font-weight: 500; line-height: 1.1; }

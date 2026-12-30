@@ -1738,8 +1738,8 @@
   // ---------- まだ ならって いない 漢字 ----------
   // さきの 学年の 問題を 出す とき、読めない 漢字で つまずかない ように する。
   //   ・下の 学年の 字と、「ならったかんじ」に とうろくした 字は 読める
-  //   ・2年の さんすうは ふりがな（js/furigana.js）を つけるので、そこに ある ことばも 読める
-  //   ・こくごは ふりがなで こたえが わかって しまう ものも あるので、読める 問題だけを 出す
+  //   ・2年の さんすう・ことば・よみとりは ふりがな（js/furigana.js）を つけるので、そこに ある ことばも 読める
+  //   ・じゅくごは ふりがなを つけると こたえが わかって しまうので、読める 問題だけを 出す
   // とうろくが ふえると 読める 問題も ふえて、しぜんに むずかしい 問題まで すすむ。
   const HAN = /[\u3400-\u9fff]/;
   let kanjiGradeMap = null;
@@ -1785,12 +1785,13 @@
     const nodes = [];
     while (walker.nextNode()) {
       const n = walker.currentNode;
-      if (HAN.test(n.data) && !n.parentElement.closest('svg, ruby')) nodes.push(n);
+      if (HAN.test(n.data) && !n.parentElement.closest('svg, ruby, .furi-done')) nodes.push(n);
     }
     nodes.forEach(n => {
       const parts = splitFurigana(n.data);
       if (!parts.some(p => p[1])) return;
       const span = document.createElement('span');
+      span.className = 'furi-done'; // よみとりの 本文は つかいまわすので、2回 つけない ための しるし
       span.innerHTML = parts.map(([text, mark]) => (mark
         ? mark.replace(/([\u3400-\u9fff]+)\[(.*?)\]/g, '<ruby class="furi">$1<rt>$2</rt></ruby>')
         : text.replace(/&/g, '&amp;').replace(/</g, '&lt;'))).join('');
@@ -1799,6 +1800,7 @@
   }
 
   function hasFurigana(key) {
+    if (key === 'kotoba2' || key === 'dokkai2') return true;
     return MODE_GENRE[key] === 'math' && typeof QUIZ_DATA_G2 !== 'undefined' && !!QUIZ_DATA_G2[key];
   }
 
@@ -2931,6 +2933,7 @@
     el.problem.classList.toggle('number', kind === 'number');
     // かんじのときだけ、「べつのよみ」ヒントの ばしょを 下に あけておく
     el.problem.classList.toggle('kanji', kind === 'kanji');
+    el.problem.classList.toggle('kotoba', kind === 'kotoba' && !QUIZ_AREA[itemKey]);
     el.problem.classList.toggle('dokkai', kind === 'dokkai');
     el.problem.classList.toggle('quiz-figure', QUIZ_AREA[itemKey] === 'figure');
     el.problem.classList.toggle('quiz-text', QUIZ_AREA[itemKey] === 'text');
