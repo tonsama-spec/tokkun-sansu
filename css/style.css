@@ -3217,7 +3217,7 @@ body.battle-active #app {
 .fg-seg.b { background: #ffcc80; }
 .fg-seg.g { background: #c5e1a5; }
 .fg-seg.dim { background: #cfd8dc; }
-.fg-seg.x { background: #fff; border-style: dashed; }
+.fg-seg.x { background: #fff; } /* 点線に しない（iPhone では たての 点線が きえて、右はしが 切れて 見える） */
 .fg-tape-under { display: flex; font-size: 0.75rem; font-weight: bold; color: #607d8b; text-align: center; }
 .fg-tape-under > span { min-width: 0; white-space: nowrap; }
 
