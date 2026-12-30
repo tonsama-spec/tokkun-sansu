@@ -1595,6 +1595,7 @@
   function showSentenceHint() {
     el.hintBtn.disabled = true;
     el.hintMsg.textContent = el.hintMsg.dataset.hint;
+    if (hasFurigana(currentItemKey())) addFurigana(el.hintMsg);
     el.hintMsg.classList.add('show');
     const marks = Array.from(el.problem.querySelectorAll('.hint-mark'));
     marks.forEach(m => m.classList.add('show'));
@@ -1732,6 +1733,102 @@
     const ds = KANJI_DATASETS[key];
     const learned = loadKanjiLearned();
     return ds.data.filter(d => isKanjiLearned(d.kanji, learned));
+  }
+
+  // ---------- まだ ならって いない 漢字 ----------
+  // さきの 学年の 問題を 出す とき、読めない 漢字で つまずかない ように する。
+  //   ・下の 学年の 字と、「ならったかんじ」に とうろくした 字は 読める
+  //   ・2年の さんすうは ふりがな（js/furigana.js）を つけるので、そこに ある ことばも 読める
+  //   ・こくごは ふりがなで こたえが わかって しまう ものも あるので、読める 問題だけを 出す
+  // とうろくが ふえると 読める 問題も ふえて、しぜんに むずかしい 問題まで すすむ。
+  const HAN = /[\u3400-\u9fff]/;
+  let kanjiGradeMap = null;
+  function canReadKanji(ch) {
+    if (!kanjiGradeMap) {
+      kanjiGradeMap = {};
+      Object.keys(ZUKAN_GRADE_KEY).forEach(g => KANJI_DATASETS[ZUKAN_GRADE_KEY[g]].data.forEach(d => { kanjiGradeMap[d.kanji] = Number(g); }));
+    }
+    const g = kanjiGradeMap[ch];
+    if (!g || g === 1 || g < currentGrade()) return true; // 小学校で ならわない 字は しらべようが ないので とおす
+    return isKanjiLearned(ch, loadKanjiLearned());
+  }
+
+  const FURIGANA = (typeof FURIGANA_WORDS === 'undefined' ? [] : FURIGANA_WORDS)
+    .map(mark => ({ text: mark.replace(/\[.*?\]/g, ''), mark }))
+    .sort((a, b) => b.text.length - a.text.length);
+
+  // 文を [文字, ふりがなの ことば または null] に 分ける
+  function splitFurigana(text) {
+    const parts = [];
+    let plain = '';
+    for (let i = 0; i < text.length;) {
+      const hit = FURIGANA.find(({ text: w }) => text.startsWith(w, i)
+        && !(HAN.test(w[0]) && HAN.test(text[i - 1] || ''))
+        && !(HAN.test(w[w.length - 1]) && HAN.test(text[i + w.length] || ''))
+        && [...w].some(ch => !canReadKanji(ch)));
+      if (hit) {
+        if (plain) parts.push([plain, null]);
+        plain = '';
+        parts.push([hit.text, hit.mark]);
+        i += hit.text.length;
+      } else {
+        plain += text[i++];
+      }
+    }
+    if (plain) parts.push([plain, null]);
+    return parts;
+  }
+
+  // 画面に 出した 文に ふりがなを つける（図の 中の 文字＝SVG は のぞく）
+  function addFurigana(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) {
+      const n = walker.currentNode;
+      if (HAN.test(n.data) && !n.parentElement.closest('svg, ruby')) nodes.push(n);
+    }
+    nodes.forEach(n => {
+      const parts = splitFurigana(n.data);
+      if (!parts.some(p => p[1])) return;
+      const span = document.createElement('span');
+      span.innerHTML = parts.map(([text, mark]) => (mark
+        ? mark.replace(/([\u3400-\u9fff]+)\[(.*?)\]/g, '<ruby class="furi">$1<rt>$2</rt></ruby>')
+        : text.replace(/&/g, '&amp;').replace(/</g, '&lt;'))).join('');
+      n.replaceWith(span);
+    });
+  }
+
+  function hasFurigana(key) {
+    return MODE_GENRE[key] === 'math' && typeof QUIZ_DATA_G2 !== 'undefined' && !!QUIZ_DATA_G2[key];
+  }
+
+  function isReadableItem(key, item) {
+    const text = MODE_KIND[key] === 'kanjiWord' ? item.word
+      : JSON.stringify(item, (k, v) => (k === 'hint' && !hasFurigana(key) ? undefined : v));
+    const rest = hasFurigana(key) ? splitFurigana(text).filter(p => !p[1]).map(p => p[0]).join('') : text;
+    return [...rest].every(ch => !HAN.test(ch) || canReadKanji(ch));
+  }
+
+  // 1ラウンドに いる 数（よみとりは お題 1つ）と、もとの 問題
+  function readableSourceOf(key) {
+    const kind = MODE_KIND[key];
+    if (kind === 'kotoba') return { items: KOTOBA_DATASETS[key] || [], need: KOTOBA_ROUND_LENGTH };
+    if (kind === 'kanjiWord') return { items: KANJI_WORD_DATASETS[key] || [], need: KANJI_WORD_ROUND_LENGTH };
+    if (kind === 'dokkai') return { items: DOKKAI_DATASETS[key] || [], need: 1 };
+    return null; // けいさん・とけいなど、漢字を 読まなくて よい モード
+  }
+
+  // 読める 問題だけ に する。1ラウンドぶんも 無い ときは、じぶんで えらんで はじめた ときに こまるので ぜんぶ
+  function readableItems(key) {
+    const { items, need } = readableSourceOf(key);
+    const ok = items.filter(item => isReadableItem(key, item));
+    return ok.length >= need ? ok : items;
+  }
+
+  // 日課に 出して よいか（読める 問題が 1ラウンドぶん あるか）
+  function isModeReadable(key) {
+    const src = readableSourceOf(key);
+    return !src || src.items.filter(item => isReadableItem(key, item)).length >= src.need;
   }
 
   // かんじモードは、ならった字が一定数より多くないと問題がつくれない（＆出すぎてやる気をなくさないため）
@@ -2131,6 +2228,71 @@
     itemStatsDirty = true;
   }
 
+  // ---------- まちがえた 漢字の 問題だけ（かんじ・じゅくごの 4たく） ----------
+  // { 'モード|見出し': あと なん回 せいかいで はずれるか }。まちがえると 入り、つづけて 2回 せいかいで はずれる
+  // （書く ほうの にがては kanji_test_weak で、べつに ためる）。
+  const KANJI_MISS_CLEAR = 2;
+
+  function kanjiMissId(key, q) {
+    if (MODE_KIND[key] === 'kanji') return `${key}|${q.kanji}`;
+    return MODE_KIND[key] === 'kanjiWord' ? `${key}|${itemStatId(key, q)}` : null;
+  }
+
+  function kanjiQuizKeys() {
+    return Object.keys(MODE_KIND).filter(k => MODE_KIND[k] === 'kanji' || MODE_KIND[k] === 'kanjiWord');
+  }
+
+  function kanjiQuizItems(key) {
+    if (MODE_KIND[key] === 'kanji') {
+      return learnedDatasetFor(key).map(d => {
+        const p = d.patterns[randInt(0, d.patterns.length - 1)];
+        return { kanji: d.kanji, reading: p.reading, sentence: p.sentence };
+      });
+    }
+    return (KANJI_WORD_DATASETS[key] || []).flatMap(q => ['toReading', 'toKanji'].map(dir => Object.assign({}, q, { dir })));
+  }
+
+  function loadKanjiMiss() {
+    const saved = getState('kanji_quiz_miss', null);
+    if (saved) return saved;
+    // はじめての ときは、これまでの せいせきで せいかいが 8わりに とどかない ものを 入れて おく
+    const miss = {};
+    const kanjiStats = loadKanjiStats();
+    const itemStats = loadItemStats();
+    kanjiQuizKeys().forEach(key => kanjiQuizItems(key).forEach(q => {
+      const id = kanjiMissId(key, q);
+      const s = MODE_KIND[key] === 'kanji' ? kanjiStats[q.kanji] : itemStats[id];
+      const [seen, correct] = Array.isArray(s) ? s : [s ? s.seen : 0, s ? s.correct : 0];
+      if (seen > 0 && correct / seen < 0.8) miss[id] = KANJI_MISS_CLEAR;
+    }));
+    return miss;
+  }
+
+  function recordKanjiMiss(key, q, isCorrect) {
+    const id = kanjiMissId(key, q);
+    if (!id) return;
+    const miss = { ...loadKanjiMiss() };
+    if (isCorrect && !miss[id]) return;
+    const left = isCorrect ? miss[id] - 1 : KANJI_MISS_CLEAR;
+    if (left > 0) miss[id] = left;
+    else delete miss[id];
+    setState('kanji_quiz_miss', miss);
+  }
+
+  // key を 省くと ぜんぶの 学年・モード
+  function kanjiMissItems(key) {
+    const miss = loadKanjiMiss();
+    return (key ? [key] : kanjiQuizKeys()).flatMap(k => kanjiQuizItems(k)
+      .filter(q => miss[kanjiMissId(k, q)]).map(q => Object.assign(q, { __srcKey: k })));
+  }
+
+  // 1ラウンドは 10もんまで。のこりは また つぎに
+  const KANJI_MISS_ROUND_LENGTH = 10;
+  function startKanjiMiss(key) {
+    const items = shuffle(kanjiMissItems(key)).slice(0, KANJI_MISS_ROUND_LENGTH);
+    if (items.length) startReviewRound(items, '❌ まちがえた　かんじ');
+  }
+
   // 1問ごとにクラウドへ送ると通信が多すぎるので、ラウンドのさいごに1回だけ送る
   function flushItemStats() {
     if (!itemStatsDirty) return;
@@ -2254,14 +2416,14 @@
     }
 
     if (kind === 'kotoba') {
-      return pickWeightedItems(key, KOTOBA_DATASETS[key] || [], KOTOBA_ROUND_LENGTH);
+      return pickWeightedItems(key, readableItems(key), KOTOBA_ROUND_LENGTH);
     }
 
     // じゅくごは「よみを えらぶ（toReading）」と「かんじを えらぶ（toKanji）」の2むきを 出す。
     // むきごとに べつの問題として せいせきを ためるので、
     // 「読めるけど 書けない」ほうが しぜんに 多く 出るようになる。
     if (kind === 'kanjiWord') {
-      const pool = KANJI_WORD_DATASETS[key] || [];
+      const pool = readableItems(key);
       const items = [];
       pool.forEach(q => {
         items.push(Object.assign({}, q, { dir: 'toReading' }));
@@ -2285,7 +2447,7 @@
     // 1問ずつに 本文（title・type・text）を もたせておくと、復習で1問だけ出しなおすときも
     // おなじ本文を いっしょに 出せる。
     if (kind === 'dokkai') {
-      const topics = DOKKAI_DATASETS[key] || [];
+      const topics = readableItems(key);
       if (topics.length === 0) return [];
       // お題ぜんたいの正答率で えらぶ（まちがいの多かった お題が また 出やすい）
       const topic = pickWeightedItems(key, topics, 1)[0];
@@ -2356,6 +2518,7 @@
     gameStartLabel: document.getElementById('game-start-label'),
     gameStartBtn: document.getElementById('game-start-btn'),
     gameStartNote: document.getElementById('game-start-note'),
+    kanjiMissBtn: document.getElementById('kanji-miss-btn'),
     skipPrestudyBtn: document.getElementById('skip-prestudy-btn'),
     modeRecordBtn: document.getElementById('mode-record-btn'),
     prestudyBtn: document.getElementById('prestudy-btn'),
@@ -2928,6 +3091,10 @@
       }
     }
 
+    if (hasFurigana(itemKey)) {
+      addFurigana(el.problem);
+      addFurigana(el.choices);
+    }
     prepareHintButton(hint);
     el.gameHintToggle.classList.toggle('hidden', kind !== 'number' || !roundHasSakuranbo());
     state.questionStartTime = Date.now();
@@ -3114,6 +3281,7 @@
       recordKanjiAnswer(state.currentAnswer, value === state.currentAnswer);
     }
     // にがてな問題を また出す ための せいせき（かんじ１いがい）
+    recordKanjiMiss(itemKey, q, value === state.currentAnswer); // recordItemAnswer より さき（はじめの 1回は せいせきから 作るため）
     recordItemAnswer(itemKey, q, value === state.currentAnswer);
 
     const chosenLabel = value === KANJI_DONT_KNOW ? 'わからない' : value;
@@ -3261,6 +3429,16 @@
   // その学年の レベル（しょうごうの Lv.）が ここまで 来たら、つぎの 学年の モードを なんこ まぜるか。
   // 10この うちに ふくむ（ぜんぶの 数は ふえない）。
   const DAILY_NEXT_GRADE_COUNTS = { 7: 1, 8: 2, 9: 3, 10: 4 };
+  // つぎの 学年の モードは、やさしい じゅんに 出す。学年の レベルが 7で 1だんめ、8で 2だんめ…と ひらく。
+  // ここに 無い モードは 1だんめ（漢字が 読めるかは isModeReadable が べつに 見る）。
+  const DAILY_NEXT_STEPS = {
+    hissan2: 2, clock5: 2, coin2: 2, unit2: 2, kasa2: 2, kanjiWord2: 2,
+    clock6: 3, kasaMl2: 3, frac2: 3, shape2: 3, kotoba2: 3,
+    dokkai2: 4,
+  };
+  // まえの モードが この レベルに なるまで、つづきの モードは 出さない
+  const DAILY_NEXT_AFTER_LEVEL = 3;
+  const DAILY_NEXT_AFTER = { hissan2: 'hissan1', clock5: 'clock4', clock6: 'clock5', kasa2: 'unit2', kasaMl2: 'kasa2', dokkai2: 'kotoba2' };
   // 計算の はやさの 基礎練なので、Lv.10に なっても、どの 学年でも まいにち 出す モード。
   // 1年生では 10この うちに ふくみ、2年生いじょうでは「ふくしゅう」に 出す。
   const DAILY_ALWAYS_KEYS = ['add20', 'sub20'];
@@ -3293,7 +3471,9 @@
         && saved.ruleVersion === DAILY_TASK_RULE_VERSION
         && Array.isArray(saved.modes) && saved.modes.length > 0) {
       const known = list => (Array.isArray(list) ? list : []).filter(m => MODE_KIND[m]);
-      return { modes: known(saved.modes), review: known(saved.review) };
+      // きょう えらんで あった ぶんに 読めない 問題が まざって いたら、それだけ はずす
+      const own = [].concat(...Object.keys(GRADE_STATUS_KEYS).filter(g => Number(g) <= grade).map(g => GRADE_STATUS_KEYS[g]));
+      return { modes: known(saved.modes).filter(m => own.includes(m) || isModeReadable(m)), review: known(saved.review) };
     }
 
     // ならった 字が 足りない「かんじ」は、おしても 問題が はじまらないので 出さない
@@ -3321,10 +3501,16 @@
     const addWeakest = (keys, count) => {
       picked = picked.concat(pickWeakest(keys.filter(key => !picked.includes(key)), Math.max(0, count)));
     };
-    addWeakest(own, DAILY_TASK_COUNT - picked.length - nextCount);
+    // まだ 読めない 漢字が 多い モードは あとまわし（ほかで 足りない ときだけ 出す）
+    addWeakest(own.filter(isModeReadable), DAILY_TASK_COUNT - picked.length - nextCount);
     // Lv.10に なって へった ぶんは つぎの 学年から おぎなう
-    addWeakest(candidatesOf(grade + 1),
-      Math.min(DAILY_TASK_COUNT - picked.length, Math.max(nextCount, masteredCount)));
+    const nextReadable = candidatesOf(grade + 1).filter(isModeReadable);
+    const nextStep = Math.max(1, gradeLevel - 6);
+    const nextOpen = nextReadable.filter(key => (DAILY_NEXT_STEPS[key] || 1) <= nextStep
+      && (!DAILY_NEXT_AFTER[key] || levelOf(DAILY_NEXT_AFTER[key]) >= DAILY_NEXT_AFTER_LEVEL));
+    const nextRoom = Math.min(DAILY_TASK_COUNT - picked.length, Math.max(nextCount, masteredCount));
+    addWeakest(nextOpen, nextRoom);
+    addWeakest(own, DAILY_TASK_COUNT - picked.length);
     // 3年生いじょうは モードが 10こ 無いので、まだ 足りない ぶんは 下の 学年から おぎなう
     for (let g = grade - 1; g >= 1 && picked.length < DAILY_TASK_COUNT; g--) {
       addWeakest(candidatesOf(g), DAILY_TASK_COUNT - picked.length);
@@ -5299,6 +5485,7 @@
     el.lessonBody.innerHTML = lessonText(step.body);
     el.lessonPoint.innerHTML = step.point ? `<span class="lesson-point-mark">💡</span>${lessonText(step.point)}` : '';
     el.lessonPoint.classList.toggle('hidden', !step.point);
+    if (LESSONS[lessonKey].grade === 2) addFurigana(el.lessonStepView);
   }
 
   // たしかめ（1問ずつ。こたえると 正かいと わけが 出る）
@@ -5315,6 +5502,7 @@
     box.className = 'lesson-quiz-measure';
     box.innerHTML = quiz.map(q => `<div class="lesson-quiz-top">${lessonQuizTopHTML(q)}</div>
       <div class="lesson-quiz-choices">${q.choices.map(c => `<button class="lesson-quiz-choice">${lessonEsc(c)}</button>`).join('')}</div>`).join('');
+    if (LESSONS[lessonKey].grade === 2) addFurigana(box);
     el.lessonQuiz.appendChild(box);
     ['.lesson-quiz-top', '.lesson-quiz-choices'].forEach(sel => {
       const tallest = Math.max(...[...box.querySelectorAll(sel)].map(n => n.offsetHeight));
@@ -5371,6 +5559,7 @@
       <div class="lesson-quiz-top">${lessonQuizTopHTML(q)}</div>
       <div class="lesson-quiz-choices">${choices}</div>
       <div class="lesson-quiz-feedback">${feedback}</div>`;
+    if (LESSONS[lessonKey].grade === 2) addFurigana(el.lessonQuiz);
     reserveLessonQuizSpace(quiz);
   }
 
@@ -6355,6 +6544,9 @@
     el.gameStartNote.classList.toggle('hidden', !state.prestudy);
     el.skipPrestudyBtn.classList.toggle('hidden', !state.prestudy || !hasSeenPrestudy(key));
     el.modeRecordBtn.classList.remove('hidden');
+    const missCount = isKanjiQuest(key) ? kanjiMissItems(key).length : 0;
+    el.kanjiMissBtn.classList.toggle('hidden', !missCount);
+    el.kanjiMissBtn.textContent = `❌ まちがえた　もんだいだけ（${missCount}）`;
     resetHintUI();
     el.gameStart.classList.remove('hidden');
     el.problem.classList.add('hidden');
@@ -6369,11 +6561,16 @@
   function startReview() {
     const items = todaysMistakes();
     if (items.length === 0) return;
-    clearDelayedHints();
     consumeTodaysMistakes(items); // 出しなおした以上、このぶんはいったん消費ずみにする
-    state.key = 'review';
     // q自体はどのモードの形（{a,b,op}や{hour,minute}など）でも、元のモードキーを__srcKeyに持たせておく
-    state.queue = shuffle(items.map(m => Object.assign({}, m.question, { __srcKey: m.modeKey })));
+    startReviewRound(items.map(m => Object.assign({}, m.question, { __srcKey: m.modeKey })), '🔁 復習');
+  }
+
+  // いろいろな モードの 問題を まぜて 出す（きろく・お金は ふえない）
+  function startReviewRound(queue, label) {
+    clearDelayedHints();
+    state.key = 'review';
+    state.queue = shuffle(queue);
     state.total = state.queue.length;
     state.qIndex = 0;
     state.correct = 0;
@@ -6381,7 +6578,8 @@
     state.mistakes = [];
     state.details = [];
     resetMonster('review');
-    el.gameStartLabel.textContent = `🔁 復習　ぜんぶで${state.total}もん`;
+    el.gameStartLabel.textContent = `${label}　ぜんぶで${state.total}もん`;
+    el.kanjiMissBtn.classList.add('hidden');
     el.battleStartBtn.classList.add('hidden');
     state.prestudy = false;
     el.gameStartNote.classList.add('hidden');
@@ -6719,6 +6917,11 @@
     else beginRound();
   });
 
+  el.kanjiMissBtn.addEventListener('click', () => {
+    ensureAudio();
+    startKanjiMiss(state.key);
+  });
+
   el.skipPrestudyBtn.addEventListener('click', () => {
     ensureAudio();
     state.prestudy = false;
@@ -6993,6 +7196,7 @@
   const kanjiStudy = { grade: 1, items: [], index: 0, unlockTimer: null, writing: false, round: 0, judged: null };
   const KANJI_WEAK_CLEAR = 2;
   const KANJI_WEAK_KEY = 'weak'; // startKanjiTest に 学年の かわりに わたすと「にがて」の ふくしゅう
+  const KANJI_MISS_KEY = 'miss'; // 4たくの かんじ・じゅくごで まちがえた 問題だけ
   const KANJI_STROKE_SPEED = 1.3; // 大きいほど はやい
 
   // { 漢字: あと なん回 ⭕で はずれるか }
@@ -7053,8 +7257,11 @@
       el.kanjiTestWeak.innerHTML = '';
     } else {
       const weakPool = kanjiTestPool(KANJI_WEAK_KEY);
+      const missCount = kanjiMissItems().length;
       el.kanjiTestGrades.innerHTML = button(KANJI_WEAK_KEY, '🔁 にがての　ふくしゅう',
         { on: weakPool.length > 0, text: weakPool.length ? `にがてな字　${weakPool.length}` : 'いまは　なし' }, 'weak')
+        + button(KANJI_MISS_KEY, '❌ まちがえた　4たく',
+          { on: missCount > 0, text: missCount ? `よみ・じゅくご　${missCount}もん` : 'いまは　なし' }, 'weak')
         + grades.map(g => {
           const count = kanjiTestPool(g).length;
           const progress = count ? loadKanjiProgress(g) : null;
@@ -7730,6 +7937,11 @@
   el.kanjiTestGrades.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (!btn || btn.disabled) return;
+    if (btn.dataset.grade === KANJI_MISS_KEY) {
+      gameFromDailyGoal = true; // おわったら マイページに もどる
+      startKanjiMiss();
+      return;
+    }
     const grade = btn.dataset.grade === KANJI_WEAK_KEY ? KANJI_WEAK_KEY : Number(btn.dataset.grade);
     if (kanjiTest.view === 'study') startKanjiStudy(grade);
     else startKanjiTest(grade, btn.classList.contains('kt-restart-btn'));
