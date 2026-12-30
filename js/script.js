@@ -1738,7 +1738,7 @@
   // ---------- まだ ならって いない 漢字 ----------
   // さきの 学年の 問題を 出す とき、読めない 漢字で つまずかない ように する。
   //   ・下の 学年の 字と、「ならったかんじ」に とうろくした 字は 読める
-  //   ・2年の さんすう・ことば・よみとりは ふりがな（js/furigana.js）を つけるので、そこに ある ことばも 読める
+  //   ・1〜3年の クイズ・ことば・よみとりは ふりがな（js/furigana.js）を つけるので、そこに ある ことばも 読める
   //   ・じゅくごは ふりがなを つけると こたえが わかって しまうので、読める 問題だけを 出す
   // とうろくが ふえると 読める 問題も ふえて、しぜんに むずかしい 問題まで すすむ。
   const HAN = /[\u3400-\u9fff]/;
@@ -1754,18 +1754,23 @@
   }
 
   const FURIGANA = (typeof FURIGANA_WORDS === 'undefined' ? [] : FURIGANA_WORDS)
-    .map(mark => ({ text: mark.replace(/\[.*?\]/g, ''), mark }))
+    .map(mark => ({ text: mark.replace(/\[.*?\]|[{}]/g, ''), mark }))
     .sort((a, b) => b.text.length - a.text.length);
+
+  // ならった 字でも 音読み・訓読みを ぜんぶ 知って いる わけでは ないので、
+  // この 学年までは ならった 字にも ふりがなを つける（問題・レッスンも この 学年の ぶんまで）
+  const FURIGANA_ALWAYS_GRADE = 3;
 
   // 文を [文字, ふりがなの ことば または null] に 分ける
   function splitFurigana(text) {
+    const always = currentGrade() <= FURIGANA_ALWAYS_GRADE;
     const parts = [];
     let plain = '';
     for (let i = 0; i < text.length;) {
       const hit = FURIGANA.find(({ text: w }) => text.startsWith(w, i)
         && !(HAN.test(w[0]) && HAN.test(text[i - 1] || ''))
         && !(HAN.test(w[w.length - 1]) && HAN.test(text[i + w.length] || ''))
-        && [...w].some(ch => !canReadKanji(ch)));
+        && (always || [...w].some(ch => !canReadKanji(ch))));
       if (hit) {
         if (plain) parts.push([plain, null]);
         plain = '';
@@ -1793,15 +1798,20 @@
       const span = document.createElement('span');
       span.className = 'furi-done'; // よみとりの 本文は つかいまわすので、2回 つけない ための しるし
       span.innerHTML = parts.map(([text, mark]) => (mark
-        ? mark.replace(/([\u3400-\u9fff]+)\[(.*?)\]/g, '<ruby class="furi">$1<rt>$2</rt></ruby>')
+        ? mark.replace(/(?:\{(.*?)\}|([\u3400-\u9fff]+))\[(.*?)\]/g, (_, a, b, yomi) => `<ruby class="furi">${a || b}<rt>${yomi}</rt></ruby>`)
         : text.replace(/&/g, '&amp;').replace(/</g, '&lt;'))).join('');
       n.replaceWith(span);
     });
   }
 
+  const FURIGANA_QUIZ_KEYS = new Set([
+    typeof QUIZ_DATA_G1 === 'undefined' ? {} : QUIZ_DATA_G1,
+    typeof QUIZ_DATA_G2 === 'undefined' ? {} : QUIZ_DATA_G2,
+    typeof QUIZ_DATA_G3 === 'undefined' ? {} : QUIZ_DATA_G3,
+  ].flatMap(Object.keys));
+
   function hasFurigana(key) {
-    if (key === 'kotoba2' || key === 'dokkai2') return true;
-    return MODE_GENRE[key] === 'math' && typeof QUIZ_DATA_G2 !== 'undefined' && !!QUIZ_DATA_G2[key];
+    return ['kotoba1', 'kotoba2', 'dokkai1', 'dokkai2'].includes(key) || FURIGANA_QUIZ_KEYS.has(key);
   }
 
   function isReadableItem(key, item) {
@@ -3094,7 +3104,7 @@
       }
     }
 
-    if (hasFurigana(itemKey)) {
+    if (hasFurigana(itemKey) && q.type !== 'よみかた') { // 読みかたを きく 問題は こたえが 見えて しまう
       addFurigana(el.problem);
       addFurigana(el.choices);
     }
@@ -5488,7 +5498,7 @@
     el.lessonBody.innerHTML = lessonText(step.body);
     el.lessonPoint.innerHTML = step.point ? `<span class="lesson-point-mark">💡</span>${lessonText(step.point)}` : '';
     el.lessonPoint.classList.toggle('hidden', !step.point);
-    if (LESSONS[lessonKey].grade === 2) addFurigana(el.lessonStepView);
+    if (LESSONS[lessonKey].grade <= FURIGANA_ALWAYS_GRADE) addFurigana(el.lessonStepView);
   }
 
   // たしかめ（1問ずつ。こたえると 正かいと わけが 出る）
@@ -5505,7 +5515,7 @@
     box.className = 'lesson-quiz-measure';
     box.innerHTML = quiz.map(q => `<div class="lesson-quiz-top">${lessonQuizTopHTML(q)}</div>
       <div class="lesson-quiz-choices">${q.choices.map(c => `<button class="lesson-quiz-choice">${lessonEsc(c)}</button>`).join('')}</div>`).join('');
-    if (LESSONS[lessonKey].grade === 2) addFurigana(box);
+    if (LESSONS[lessonKey].grade <= FURIGANA_ALWAYS_GRADE) addFurigana(box);
     el.lessonQuiz.appendChild(box);
     ['.lesson-quiz-top', '.lesson-quiz-choices'].forEach(sel => {
       const tallest = Math.max(...[...box.querySelectorAll(sel)].map(n => n.offsetHeight));
@@ -5562,7 +5572,7 @@
       <div class="lesson-quiz-top">${lessonQuizTopHTML(q)}</div>
       <div class="lesson-quiz-choices">${choices}</div>
       <div class="lesson-quiz-feedback">${feedback}</div>`;
-    if (LESSONS[lessonKey].grade === 2) addFurigana(el.lessonQuiz);
+    if (LESSONS[lessonKey].grade <= FURIGANA_ALWAYS_GRADE) addFurigana(el.lessonQuiz);
     reserveLessonQuizSpace(quiz);
   }
 

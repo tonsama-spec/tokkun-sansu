@@ -3447,6 +3447,7 @@ button.kt-list-item { cursor: pointer; touch-action: manipulation; }
 /* まだ ならって いない 漢字の ふりがな */
 ruby.furi { ruby-align: center; }
 ruby.furi rt { font-size: 0.55em; font-weight: 500; line-height: 1.1; }
+.fg-seg ruby.furi rt { font-size: 0.42em; } /* テープ図は はばが せまい */
 .tool-btn.wide { grid-column: 1 / -1; }
 /* 16px より 小さいと iPhone が 入力の ときに かってに 拡大する */
 .kt-search-input {
