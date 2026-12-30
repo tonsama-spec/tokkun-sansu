@@ -66,44 +66,87 @@ const QUIZ_DATA_G2 = (() => {
       [`${name(a)}と　${name(b)}、大きいのは？`, name(a), [name(b), '同じ'], { type: 'tape', rows: [{ label: name(a), d: a, n: 1 }, { label: name(b), d: b, n: 1 }] }])),
   ];
 
-  // ---------- たんい１（ながさ・かさ） ----------
+  // ---------- たんい１（ながさ） ----------
   const cm = (mm) => [Math.floor(mm / 10) ? `${Math.floor(mm / 10)}cm` : '', mm % 10 ? `${mm % 10}mm` : ''].filter(Boolean).join(' ');
-  const dl = (n) => [Math.floor(n / 10) ? `${Math.floor(n / 10)}L` : '', n % 10 ? `${n % 10}dL` : ''].filter(Boolean).join(' ');
-  const litres = (n) => ({ type: 'kasa', rows: [[...range(1, Math.floor(n / 10)).map(() => ({ v: 'L', size: 84 })), ...(n % 10 ? [{ v: 'L', size: 84, fill: n % 10 }] : [])]] });
   const unit2 = [
     ...group('ものさし', '大きい　めもりが　1cm、小さい　めもりが　1mmだよ。', [30, 45, 52, 60, 63, 28, 71, 36, 14, 59].map(mm =>
       ['テープの　長さは？', cm(mm), wrongs(cm(mm), [mm + 10, mm + 1, mm - 10, mm + 5].map(cm)), { type: 'ruler', cm: 8, bars: [{ from: 0, to: mm / 10, label: '？' }] }])),
-    ...group('かさを　よむ', '1Lの　ますの　1めもりは　1dLだよ。', [3, 6, 8, 14, 17, 12, 25, 21].map(n =>
-      ['水は　ぜんぶで　どれだけ？', dl(n), wrongs(dl(n), [n + 10, n + 1, n - 1, n + 2].map(dl)), litres(n)])),
     ...group('長さの　たんい', '1cm ＝ 10mm。', [
       ...[1, 4, 7, 10].map(n => [`${n}cm　＝　□mm`, n * 10, wrongs(n * 10, [n * 100, n, n + 10])]),
       ...[23, 58, 86, 105].map(mm => [`${cm(mm)}　＝　□mm`, mm, wrongs(mm, [mm * 10, Math.floor(mm / 10) + mm % 10, mm + 10])]),
       ...[60, 90, 34, 72].map(mm => [`${mm}mmは　どれと　同じ？`, cm(mm), wrongs(cm(mm), [`${mm}cm`, cm(mm + 10), cm(mm * 10), cm(mm + 1)])]),
-    ]),
-    ...group('かさの　たんい', '1L ＝ 10dL ＝ 1000mL、1dL ＝ 100mL。', [
-      ...[1, 3, 6].map(n => [`${n}L　＝　□dL`, n * 10, wrongs(n * 10, [n * 100, n * 1000, n])]),
-      ...[1, 2].map(n => [`${n}L　＝　□mL`, n * 1000, wrongs(n * 1000, [n * 100, n * 10, n])]),
-      ...[1, 4, 7].map(n => [`${n}dL　＝　□mL`, n * 100, wrongs(n * 100, [n * 10, n * 1000, n])]),
-      ...[15, 28, 32].map(n => [`${n}dLは　どれと　同じ？`, dl(n), wrongs(dl(n), [`${n}L`, dl(n + 10), dl(n + 1)])]),
     ]),
     ...group('長さの　計算', 'cmは　cmどうし、mmは　mmどうしで　計算するよ。', [
       [45, 30], [23, 14], [60, 25], [52, 36]].map(([a, b]) =>
       [`${cm(a)} ＋ ${cm(b)} ＝ □`, cm(a + b), wrongs(cm(a + b), [a + b + 10, a + b + 1, a + b - 10].map(cm))])
       .concat([[68, 30], [75, 42], [90, 54]].map(([a, b]) =>
         [`${cm(a)} － ${cm(b)} ＝ □`, cm(a - b), wrongs(cm(a - b), [a - b + 10, a - b + 1, a - b + 2].map(cm))]))),
-    ...group('かさの　計算', 'Lは　Lどうし、dLは　dLどうし。10dLで　1Lだよ。', [
-      [15, 3], [7, 5], [24, 13], [8, 6]].map(([a, b]) =>
-      [`${dl(a)} ＋ ${dl(b)} ＝ □`, dl(a + b), wrongs(dl(a + b), [a + b + 10, a + b + 1, a + b - 1].map(dl))])
-      .concat([[18, 5], [27, 14], [10, 3]].map(([a, b]) =>
-        [`${dl(a)} － ${dl(b)} ＝ □`, dl(a - b), wrongs(dl(a - b), [a - b + 10, a - b + 1, a - b + 2].map(dl))]))),
-    ...group('ちょうど　よい　たんい', 'じっさいの　大きさを　思いうかべて　みよう。', [
-      ['えんぴつの　長さは　17□', 'cm', ['mm', 'L']],
-      ['ノートの　あつさは　4□', 'mm', ['cm', 'dL']],
-      ['教科書の　よこの　長さは　18□', 'cm', ['mm', 'mL']],
+    ...group('ちょうど　よい　たんい', 'じっさいの　長さを　思いうかべて　みよう。', [
+      ['えんぴつの　長さは　17□', 'cm', ['mm', 'm']],
+      ['ノートの　あつさは　4□', 'mm', ['cm', 'm']],
+      ['教科書の　よこの　長さは　18□', 'cm', ['mm', 'm']],
+      ['10円玉の　あつさは　およそ　2□', 'mm', ['cm', 'm']],
+      ['はがきの　よこの　長さは　10□', 'cm', ['mm', 'm']],
+    ]),
+  ];
+
+  // ---------- かさ１（Lと dLだけ。mLは むずかしいので かさ２に 分けて ある） ----------
+  const dl = (n) => [Math.floor(n / 10) ? `${Math.floor(n / 10)}L` : '', n % 10 ? `${n % 10}dL` : ''].filter(Boolean).join(' ');
+  const masu = (n, size) => [...range(1, Math.floor(n / 10)).map(() => ({ v: 'L', size })), ...(n % 10 ? [{ v: 'L', size, fill: n % 10 }] : [])];
+  const litres = (n) => ({ type: 'kasa', rows: [masu(n, 84)] });
+  const kasa2 = [
+    ...group('かさを　よむ', '1Lの　ますの　1めもりは　1dLだよ。', [2, 3, 5, 6, 8, 9, 14, 17, 12, 25, 21].map(n =>
+      ['水は　ぜんぶで　どれだけ？', dl(n), wrongs(dl(n), [n + 10, n + 1, n - 1, n + 2].map(dl)), litres(n)])),
+    ...group('1Lは　10dL', '1Lの　ますには、1dLが　10ぱい　入るよ。', [
+      ...[1, 2, 3].map(n => [`${n}L　＝　□dL`, n * 10, wrongs(n * 10, [n * 100, n, n + 10]), litres(n * 10)]),
+      ...[1, 2, 3].map(n => [`${n * 10}dL　＝　□L`, n, wrongs(n, [n * 10, n + 1, n * 100]), litres(n * 10)]),
+      ...[12, 15, 18, 24].map(n => [`${n}dLは　どれと　同じ？`, dl(n), wrongs(dl(n), [`${n}L`, dl(n + 10), dl(n + 1)]), litres(n)]),
+      ...[13, 16].map(n => [`${dl(n)}　＝　□dL`, n, wrongs(n, [n * 10, 1 + n % 10, n + 10]), litres(n)]),
+    ]),
+    ...group('かさの　たし算', 'Lは　Lどうし、dLは　dLどうし。10dLで　1Lだよ。', [
+      [5, 3], [2, 4], [6, 3], [13, 4], [15, 3], [7, 5], [8, 6]].map(([a, b]) =>
+      [`${dl(a)} ＋ ${dl(b)} ＝ □`, dl(a + b), wrongs(dl(a + b), [a + b + 10, a + b + 1, a + b - 1].map(dl)),
+        { type: 'kasa', rows: [[...masu(a, 62), '＋', ...masu(b, 62)]] }])),
+    ...group('かさの　ひき算', '図の　水から　へらして　みよう。1Lは　10dLだよ。', [
+      [8, 3], [6, 2], [18, 5], [16, 4], [10, 3], [10, 6]].map(([a, b]) =>
+      [`${dl(a)} － ${dl(b)} ＝ □`, dl(a - b), wrongs(dl(a - b), [a - b + 10, a - b + 1, a - b + 2].map(dl)), litres(a)])),
+    ...group('どちらが　多い？', '1L ＝ 10dL。たんいを　そろえて　くらべよう。', [
+      ['1L', '8dL', 0], ['1L', '12dL', 1], ['2L', '9dL', 0], ['7dL', '1L', 1], ['2L', '15dL', 0], ['1L', '10dL', 2]].map(([a, b, k]) => {
+      const list = [a, b, '同じ'];
+      return [`${a}と　${b}、多いのは？`, list[k], list.filter((_, i) => i !== k)];
+    })),
+  ];
+
+  // ---------- かさ２（mL） ----------
+  const ml = (n) => `${n}mL`;
+  const kasaMl2 = [
+    ...group('1dLは　100mL', '1dL ＝ 100mL。1dLが　いくつ分かな。', [
+      ...[1, 2, 3, 5, 8].map(n => [`${n}dL　＝　□mL`, n * 100, wrongs(n * 100, [n * 10, n * 1000, n])]),
+      ...[1, 4, 6, 7].map(n => [`${n * 100}mL　＝　□dL`, n, wrongs(n, [n * 10, n * 100, n + 1])]),
+    ]),
+    ...group('1Lは　1000mL', '1L ＝ 10dL ＝ 1000mL。', [
+      ...[1, 2, 3].map(n => [`${n}L　＝　□mL`, n * 1000, wrongs(n * 1000, [n * 100, n * 10, n])]),
+      ...[1, 2, 4].map(n => [`${n * 1000}mL　＝　□L`, n, wrongs(n, [n * 10, n * 100, n + 1])]),
+    ]),
+    ...group('めもりを　よむ', 'いっぱいで　1L ＝ 1000mL。1めもりは　100mLだよ。', [2, 4, 5, 7, 9].map(n =>
+      ['1Lの　ますの　水は　何mL？', ml(n * 100), wrongs(ml(n * 100), [n * 10, n * 1000, (n + 1) * 100].map(ml)),
+        { type: 'kasa', rows: [[{ v: 'L', size: 100, fill: n, marks: { 10: '1000mL' } }]] }])),
+    ...group('めもりを　よむ', 'いっぱいで　1dL ＝ 100mL。1めもりは　10mLだよ。', [3, 5, 6, 8].map(n =>
+      ['1dLの　ますの　水は　何mL？', ml(n * 10), wrongs(ml(n * 10), [n, n * 100, (n + 1) * 10].map(ml)),
+        { type: 'kasa', rows: [[{ v: 'dL', size: 100, ticks: true, fill: n, marks: { 10: '100mL' } }]] }])),
+    ...group('mLの　計算', '100が　いくつ分かで　考えよう。1000mLで　1Lだよ。', [
+      [200, 300], [100, 600], [400, 400]].map(([a, b]) =>
+      [`${a}mL ＋ ${b}mL ＝ □`, ml(a + b), wrongs(ml(a + b), [a + b + 100, a + b - 100, (a + b) * 10].map(ml))])
+      .concat([[500, 200], [900, 400]].map(([a, b]) =>
+        [`${a}mL － ${b}mL ＝ □`, ml(a - b), wrongs(ml(a - b), [a - b + 100, a - b - 100, a + b].map(ml))]))
+      .concat([[500, 500], [700, 300]].map(([a, b]) =>
+        [`${a}mL ＋ ${b}mL ＝ □`, '1L', ['1dL', '10L']]))),
+    ...group('ちょうど　よい　たんい', 'mLは　とても　小さい　たんい。じっさいの　大きさを　思いうかべて　みよう。', [
       ['おふろの　水は　200□', 'L', ['dL', 'mL']],
-      ['バケツに　入る　水は　8□', 'L', ['mL', 'cm']],
+      ['バケツに　入る　水は　8□', 'L', ['dL', 'mL']],
       ['かんジュースの　かさは　350□', 'mL', ['L', 'dL']],
       ['目ぐすりの　かさは　10□', 'mL', ['L', 'dL']],
+      ['きゅう食の　牛にゅうは　200□', 'mL', ['L', 'dL']],
     ]),
   ];
 
@@ -150,5 +193,5 @@ const QUIZ_DATA_G2 = (() => {
     ]),
   ];
 
-  return { num2, frac2, unit2, shape2 };
+  return { num2, frac2, unit2, kasa2, kasaMl2, shape2 };
 })();

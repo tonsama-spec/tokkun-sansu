@@ -506,7 +506,9 @@
     num2:    [['ookiikazu2', 0]],
     frac2:   [['bunsuuHajime2', 0]],
     coin2:   [['okane2', 0]],
-    unit2:   [['tanni2', 0], ['tanni2', 1]],
+    unit2:   [['tanni2', 0]],
+    kasa2:   [['tanni2', 1]],
+    kasaMl2: [['tanni2', 2]],
     shape2:  [['sankakuShikaku2', 0]],
 
     div3a:    [['warizan3', 0]],
@@ -4206,7 +4208,13 @@
       label: 'ぶんすう１', sub: '2分の1・4分の1' },
     { key: 'unit2', grade: 2, axis: 'tokei', genre: 'math', icon: '📏', sprite: 'ruler',
       color: '#00ACC1', sec: 11, pace: 1.1, area: 'figure', enemy: ['golem', '🧱', 'めもりゴーレム・弟'], extra: true,
-      label: 'たんい１', sub: 'ながさ・かさ（cm・mm・L・dL）' },
+      label: 'たんい１', sub: 'ながさ（cm・mm）' },
+    { key: 'kasa2', grade: 2, axis: 'tokei', genre: 'math', icon: '🥛',
+      color: '#039BE5', sec: 11, pace: 1.1, area: 'figure', enemy: ['golem', '🧱', 'ますますゴーレム'], extra: true,
+      label: 'かさ１', sub: 'L・dL（リットル・デシリットル）' },
+    { key: 'kasaMl2', grade: 2, axis: 'tokei', genre: 'math', icon: '💧',
+      color: '#5C6BC0', sec: 11, pace: 1.1, area: 'figure', enemy: ['slime', '👾', 'しずくスライム'], extra: true,
+      label: 'かさ２', sub: 'mL（ミリリットル）' },
     { key: 'shape2', grade: 2, axis: 'tokei', genre: 'math', icon: '📐', sprite: 'triangle_ruler',
       color: '#43A047', sec: 9, pace: 0.9, area: 'figure', enemy: ['golem', '🧱', 'ちょっかくゴーレム'], extra: true,
       label: 'かたち２', sub: '三角形・四角形・直角' },
@@ -4999,7 +5007,7 @@
     return [l ? `${l}L` : '', dl ? `${dl}dL` : '', rest || ml === 0 ? `${rest}mL` : ''].filter(Boolean).join('　');
   }
 
-  // goal（mL）を 書くと「ぴったり」を ねらう あそびに なる
+  // goal（mL）を 書くと「ぴったり」を ねらう あそびに なる。unit: 'dL' は mLを まだ ならって いない とき用（1dLきざみ）
   function lessonPourHTML(v) {
     const { x, y, size } = POUR_VESSEL;
     let ticks = '';
@@ -5008,15 +5016,16 @@
       if (n < 10) ticks += `<line class="lv-kasa-tick" x1="${x}" x2="${x + (n === 5 ? 60 : 34)}" y1="${ty}" y2="${ty}"/>`;
       ticks += `<text class="lv-kasa-mark" x="${x + size + 8}" y="${ty}">${n === 10 ? '1L' : `${n}dL`}</text>`;
     }
-    return `<div class="lv-pour" data-ml="0" data-goal="${Number(v.goal || 0)}">
+    const isDl = v.unit === 'dL';
+    return `<div class="lv-pour${isDl ? ' dl' : ''}" data-ml="0" data-goal="${Number(v.goal || 0)}">
       <div class="lv-pour-buttons">
         <button type="button" class="lv-pour-btn main" data-pour="hold">水を　出す<small>おして　いる　あいだ　出るよ</small></button>
         <button type="button" class="lv-pour-btn" data-pour="100">＋1dL</button>
-        <button type="button" class="lv-pour-btn" data-pour="10">＋10mL</button>
+        ${isDl ? '' : '<button type="button" class="lv-pour-btn" data-pour="10">＋10mL</button>'}
         <button type="button" class="lv-pour-btn" data-pour="reset">からにする</button>
       </div>
-      <div class="lv-pour-now">いま　<b class="lv-pour-ml">0mL</b></div>
-      <div class="lv-pour-dl">＝　0mL</div>
+      <div class="lv-pour-now">いま　<b class="lv-pour-ml">${isDl ? '0dL' : '0mL'}</b></div>
+      <div class="lv-pour-dl">${isDl ? '0めもりぶん' : '＝　0mL'}</div>
       <svg class="lv-pour-svg" viewBox="0 0 290 210" aria-hidden="true">
         <path class="lv-pour-tap" d="M70 4H138Q152 4 152 18V26H138V18H70Z"/>
         <rect class="lv-pour-stream" x="140" y="26" width="10" height="${y + size - 26}"/>
@@ -5028,17 +5037,24 @@
     </div>`;
   }
 
+  // 文字は 10mLきざみ（1mLずつだと 速くて 読めない）。dLだけの ときは いちばん 近い めもりに する
+  function snapPourAmount(box, ml) {
+    return box.classList.contains('dl') ? Math.round(ml / 100) * 100 : Math.floor(ml / 10 + 1e-6) * 10;
+  }
+
   // 入って いる 水の 量を かえて、図と 文字を いっしょに 書きなおす
   function setPourAmount(box, raw) {
     const ml = Math.max(0, Math.min(POUR_MAX_ML, raw));
     box.dataset.ml = ml;
-    const shown = Math.floor(ml / 10 + 1e-6) * 10; // 文字は 10mLきざみ（1mLずつだと 速くて 読めない）
+    const shown = snapPourAmount(box, ml);
     const h = POUR_VESSEL.size * ml / POUR_MAX_ML;
     const water = box.querySelector('.lv-kasa-water');
     water.setAttribute('y', POUR_VESSEL.y + POUR_VESSEL.size - h);
     water.setAttribute('height', h);
-    box.querySelector('.lv-pour-ml').textContent = `${shown}mL`;
-    box.querySelector('.lv-pour-dl').textContent = `＝　${pourAmountText(shown)}`;
+    const isDl = box.classList.contains('dl');
+    box.querySelector('.lv-pour-ml').textContent = isDl ? `${shown / 100}dL` : `${shown}mL`;
+    box.querySelector('.lv-pour-dl').textContent = isDl
+      ? (shown >= POUR_MAX_ML ? '＝　1L' : `${shown / 100}めもりぶん`) : `＝　${pourAmountText(shown)}`;
   }
 
   // 水を 止めた ときの ひとこと
@@ -5049,7 +5065,7 @@
     if (goal && ml === goal) msg = `⭕ ぴったり　${pourAmountText(goal)}！`;
     else if (goal && ml > goal) msg = 'いれすぎ！「からにする」で　もういちど';
     else if (goal && ml > 0) msg = `あと　${pourAmountText(goal - ml)}`;
-    else if (ml >= POUR_MAX_ML) msg = 'いっぱい！　1L ＝ 10dL ＝ 1000mL';
+    else if (ml >= POUR_MAX_ML) msg = box.classList.contains('dl') ? 'いっぱい！　1L ＝ 10dL' : 'いっぱい！　1L ＝ 10dL ＝ 1000mL';
     box.querySelector('.lv-pour-msg').textContent = msg;
   }
 
@@ -5065,8 +5081,8 @@
       cancelAnimationFrame(frame);
       stopPouring = null;
       box.classList.remove('pouring');
-      // はなした ところの 文字と 水の 高さが ずれないように、10mLきざみに そろえる
-      setPourAmount(box, Math.floor(Number(box.dataset.ml) / 10 + 1e-6) * 10);
+      // はなした ところの 文字と 水の 高さが ずれないように そろえる
+      setPourAmount(box, snapPourAmount(box, Number(box.dataset.ml)));
       showPourMessage(box);
     };
     const tick = (now) => {
@@ -5101,7 +5117,7 @@
     const kind = btn.dataset.pour;
     if (kind === 'hold') {
       if (e.detail !== 0) return;      // 指・マウスは pointerdown で すんで いる
-      setPourAmount(box, Number(box.dataset.ml) + 50); // キーボードで おした とき
+      setPourAmount(box, Number(box.dataset.ml) + (box.classList.contains('dl') ? 100 : 50)); // キーボードで おした とき
     } else {
       setPourAmount(box, kind === 'reset' ? 0 : Number(box.dataset.ml) + Number(kind));
     }

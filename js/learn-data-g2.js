@@ -249,7 +249,7 @@ const LEARN_DATA_G2 = [
   {
     key: 'tanni2',
     name: 'ながさと　かさ',
-    sub: 'cm・mm・L・dL',
+    sub: 'cm・mm・L・dL・mL',
     icon: '📏',
     sprite: 'ruler',
     topics: [
@@ -317,23 +317,22 @@ const LEARN_DATA_G2 = [
       {
         key: 'kasa',
         main: 'かさ',
-        sub: 'L・dL・mL',
+        sub: 'L と dL',
         steps: [
           {
             heading: 'かさの　たんい',
             visual: { type: 'kasa', rows: [[
               { v: 'L', label: '1L', sub: 'リットル\nぎゅうにゅう\nパック　1本' },
               { v: 'dL', label: '1dL', sub: 'デシリットル\nコップ\nはんぶんくらい' },
-              { v: 'mL', label: '1mL', sub: 'ミリリットル\n小さい　スプーン\nより　すこし' },
             ]] },
-            body: '水や　ジュースの　かさを　あらわす　たんい。\nますの　大きさを　くらべて　みよう。1mLは　とっても　小さいね。',
-            point: 'L　＞　dL　＞　mL。',
+            body: '水や　ジュースの　かさを　あらわす　たんい。\nますの　大きさを　くらべて　みよう。Lの　ほうが　ずっと　大きいね。',
+            point: 'L　＞　dL。',
           },
           {
             heading: '水を　入れて　みよう',
-            visual: { type: 'pour' },
+            visual: { type: 'pour', unit: 'dL' },
             body: '「水を　出す」を　おして　いる　あいだ、水が　入るよ。\nいま　どれだけ　入ったか、数と　めもりを　見くらべて　みよう。',
-            point: '100mLごとに　1めもり（1dL）　ふえる。',
+            point: '1めもり　ふえると　1dL　ふえる。',
           },
           {
             heading: '1L ＝ 10dL',
@@ -356,17 +355,9 @@ const LEARN_DATA_G2 = [
           },
           {
             heading: '4dL　ぴったりに　できる？',
-            visual: { type: 'pour', goal: 400 },
+            visual: { type: 'pour', goal: 400, unit: 'dL' },
             body: '4めもりの　ところまで　水を　入れて　みよう。\n行きすぎたら「からにする」で　やりなおせるよ。',
-            point: '4dL ＝ 400mL。',
-          },
-          {
-            heading: '1dL ＝ 100mL',
-            visual: { type: 'kasa', rows: [[
-              { v: 'dL', size: 130, ticks: true, pour: true, label: '1dL ＝ 100mL', marks: { 10: '100mL', 5: '50mL', 1: '10mL' } },
-            ]] },
-            body: '1dLの　ますを　大きく　して　見た　ところ。\n1めもりは　10mL。10めもりで　100mLに　なる。\n1Lは　1dLが　10ぱいだから　1000mL。',
-            point: '1dL＝100mL、1L＝1000mL。',
+            point: '4めもりぶんで　4dL。',
           },
           {
             heading: 'かさの　たし算',
@@ -408,11 +399,65 @@ const LEARN_DATA_G2 = [
             answer: 0,
             explain: '1L ＝ 10dL。',
           },
+        ],
+      },
+      {
+        key: 'kasaMl',
+        main: 'かさ（mL）',
+        sub: '小さい　かさ',
+        steps: [
+          {
+            heading: 'もっと　小さい　たんい　mL',
+            visual: { type: 'kasa', rows: [[
+              { v: 'L', label: '1L', sub: 'リットル' },
+              { v: 'dL', label: '1dL', sub: 'デシリットル' },
+              { v: 'mL', label: '1mL', sub: 'ミリリットル' },
+            ]] },
+            body: '1dLより　小さい　かさは、mL（ミリリットル）で　あらわす。\n目ぐすりや　かんジュースに　書いて　あるよ。',
+            point: 'L　＞　dL　＞　mL。',
+          },
+          {
+            heading: '1dL ＝ 100mL',
+            visual: { type: 'kasa', rows: [[
+              { v: 'dL', size: 130, ticks: true, pour: true, label: '1dL ＝ 100mL', marks: { 10: '100mL', 5: '50mL', 1: '10mL' } },
+            ]] },
+            body: '1dLの　ますを　大きく　して　見た　ところ。\n1めもりは　10mL。10めもりで　100mLに　なる。',
+            point: '1dL ＝ 100mL。',
+          },
+          {
+            heading: '1L ＝ 1000mL',
+            visual: { type: 'kasa', rows: [[
+              { v: 'L', size: 130, pour: true, label: '1L ＝ 1000mL', marks: { 10: '1000mL', 5: '500mL', 1: '100mL' } },
+            ]] },
+            body: '1Lの　ますの　1めもりは　1dL、つまり　100mL。\n10めもりで　1000mLに　なるよ。',
+            point: '1L ＝ 10dL ＝ 1000mL。',
+          },
+          {
+            heading: '300mL　ぴったりに　できる？',
+            visual: { type: 'pour', goal: 300 },
+            body: '「水を　出す」を　おして　いる　あいだ、水が　入るよ。\n行きすぎたら「からにする」で　やりなおせるよ。',
+            point: '300mL ＝ 3dL。3めもりぶんだね。',
+          },
+        ],
+        quiz: [
+          {
+            q: '1dLは　何mL？',
+            choices: ['10mL', '100mL', '1000mL'],
+            answer: 1,
+            explain: '1dL ＝ 100mL。',
+          },
           {
             q: '1Lは　何mL？',
             choices: ['100mL', '1000mL', '10mL'],
             answer: 1,
             explain: '1L ＝ 1000mL。',
+          },
+          {
+            q: '1Lの　ますに　水が　入って　いるよ。何mL？',
+            visual: { type: 'kasa', rows: [[{ v: 'L', fill: 6, size: 120, marks: { 10: '1000mL' } }]] },
+            choices: ['6mL', '60mL', '600mL'],
+            answer: 2,
+            explain: '1めもりは　100mL。6めもりぶんで　600mL。',
           },
         ],
       },

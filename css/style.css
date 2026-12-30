@@ -3224,6 +3224,7 @@ body.battle-active #app {
 /* 水を 入れて みる。文字の らんは 高さを 固定して、ボタンも ますも 動かない ように する */
 .lv-pour { max-width: 340px; margin: 0 auto; }
 .lv-pour-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lv-pour.dl .lv-pour-buttons { grid-template-columns: repeat(2, 1fr); }
 .lv-pour-btn {
   font-family: inherit;
   font-size: 0.95rem;
