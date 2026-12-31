@@ -3269,6 +3269,7 @@
   // ※ かならず「答え合わせの あと・つぎの問題に すすむ まえ」に よぶこと
   //   （state.questionStartTime は renderProblem でまた 上書きされるため）。
   function pushAnswerDetail(correctLabel, chosenLabel, isCorrect) {
+    consumeAnsweredMistake(state.queue[state.qIndex]);
     const seconds = Math.round(Math.max(0, Date.now() - state.questionStartTime) / 100) / 10;
     state.details.push({
       q: String(state.currentQuestionLabel),
@@ -3404,6 +3405,7 @@
     // 復習中にまた間違えたときは q に __srcKey が付いたままなので、保存前にのぞく
     const question = Object.assign({}, q);
     delete question.__srcKey;
+    delete question.__mistakeId;
     const row = { id: makeId(), mode_key: key, question, created_at: new Date().toISOString() };
     cache.mistakes.push({ id: row.id, modeKey: key, question, createdAt: row.created_at });
     cloudUpsert('tokkun_mistakes', row, 'まちがえた問題');
@@ -3415,12 +3417,13 @@
     return cache.mistakes.filter(m => dailyEffectiveDateKey(new Date(m.createdAt)) === todayKey);
   }
 
-  // 復習を始めるときに呼ぶ：きょうぶんをまとめて消費ずみにする
-  // （出しなおした以上、また間違えたら新しくそのぶんがたまる＝次の復習でまた出る）
-  function consumeTodaysMistakes(items) {
-    const ids = new Set(items.map(m => m.id));
-    cache.mistakes = cache.mistakes.filter(m => !ids.has(m.id));
-    items.forEach(m => cloudDeleteById('tokkun_mistakes', m.id, '復習ずみのまちがい'));
+  // 復習で 1問 こたえる たびに 呼ぶ：その 1問だけを 復習ずみに する
+  // （ひらいた だけ・とちゅうで やめた ぶんは のこる。また まちがえたら recordMistakeForReview で 新しく たまる）
+  function consumeAnsweredMistake(q) {
+    const id = q && q.__mistakeId;
+    if (!id) return;
+    cache.mistakes = cache.mistakes.filter(m => m.id !== id);
+    cloudDeleteById('tokkun_mistakes', id, '復習ずみのまちがい');
   }
 
   function loadDailyTaskState() {
@@ -6574,9 +6577,8 @@
   function startReview() {
     const items = todaysMistakes();
     if (items.length === 0) return;
-    consumeTodaysMistakes(items); // 出しなおした以上、このぶんはいったん消費ずみにする
     // q自体はどのモードの形（{a,b,op}や{hour,minute}など）でも、元のモードキーを__srcKeyに持たせておく
-    startReviewRound(items.map(m => Object.assign({}, m.question, { __srcKey: m.modeKey })), '🔁 復習');
+    startReviewRound(items.map(m => Object.assign({}, m.question, { __srcKey: m.modeKey, __mistakeId: m.id })), '🔁 復習');
   }
 
   // いろいろな モードの 問題を まぜて 出す（きろく・お金は ふえない）
