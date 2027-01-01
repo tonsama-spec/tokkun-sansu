@@ -1526,6 +1526,8 @@
   function resetHintUI() {
     syncHintToggles();
     el.startHintToggle.classList.toggle('hidden', !roundHasSakuranbo());
+    el.voiceToggle.querySelector('input').checked = kukuVoiceOn();
+    el.voiceToggle.classList.toggle('hidden', !canSpeak() || !state.queue.some(q => q.op === '×'));
     el.gameHintToggle.classList.add('hidden');
     el.hintRow.classList.add('hidden');
   }
@@ -2093,6 +2095,57 @@
       i + 1 === q.b && !showTotal ? '?' : q.a * (i + 1)}</b></span>`).join('');
   }
 
+  // ---------- 九九を 声で 読む（スマホや パソコンに 入って いる 読み上げを つかう） ----------
+  const KUKU_SPEECH_START_MS = 1000; // これだけ まっても 声が 出はじめなければ、まつのを やめる
+  const KUKU_SPEECH_MAX_MS = 5000;
+  let kukuUtterance = null; // とちゅうで 消されないように、読みおわるまで 持って おく
+
+  function kukuVoiceOn() {
+    return getState('kuku_voice', true) !== false;
+  }
+
+  function canSpeak() {
+    return 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
+  }
+
+  function stopSpeaking() {
+    if (!kukuUtterance) return;
+    kukuUtterance = null;
+    speechSynthesis.cancel();
+  }
+
+  // 読みおわったら（声が 出せない ときは すぐ あきらめて）onDone を 1回だけ よぶ
+  function speakKuku(a, b, onDone = () => {}) {
+    const voices = canSpeak() ? speechSynthesis.getVoices() : [];
+    const voice = voices.find(v => /^ja/i.test(v.lang));
+    // 日本語の 声が 入って いない きかいでは 読まない
+    if (!canSpeak() || !kukuVoiceOn() || (voices.length > 0 && !voice)) { onDone(); return; }
+    stopSpeaking();
+    // ひらがなの「は」は「わ」と 読まれる ことが あるので、カタカナに して わたす
+    const text = kukuYomi(a, b).replace(/[ぁ-ん]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace('　', '、');
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ja-JP';
+    if (voice) u.voice = voice;
+    u.rate = 0.9;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(startTimer);
+      clearTimeout(maxTimer);
+      if (kukuUtterance === u) kukuUtterance = null;
+      onDone();
+    };
+    const giveUp = () => { speechSynthesis.cancel(); finish(); };
+    const startTimer = setTimeout(giveUp, KUKU_SPEECH_START_MS);
+    const maxTimer = setTimeout(giveUp, KUKU_SPEECH_MAX_MS);
+    u.onstart = () => clearTimeout(startTimer);
+    u.onend = finish;
+    u.onerror = finish;
+    kukuUtterance = u;
+    speechSynthesis.speak(u);
+  }
+
   // ヒントは 1回め：カタマリと となえかたの はじめ、2回め：となえかたを さいごまで
   const KUKU_HINT_STEPS = 2;
   function showKukuHint() {
@@ -2111,6 +2164,7 @@
     el.hintMsg.innerHTML = `${q.a}が　${q.b}つ<br><span class="kuku-yomi">🗣 ${head}　${step < KUKU_HINT_STEPS ? '…？' : tail}</span>`;
     el.hintMsg.classList.add('show');
     el.hintBtn.disabled = step >= KUKU_HINT_STEPS;
+    if (step >= KUKU_HINT_STEPS) speakKuku(q.a, q.b);
   }
 
   // ---------- ひっ算（2年生のひっ算モード） ----------
@@ -2620,6 +2674,7 @@
     skipPrestudyBtn: document.getElementById('skip-prestudy-btn'),
     modeRecordBtn: document.getElementById('mode-record-btn'),
     prestudyBtn: document.getElementById('prestudy-btn'),
+    voiceToggle: document.getElementById('voice-toggle'),
     startHintToggle: document.getElementById('start-hint-toggle'),
     gameHintToggle: document.getElementById('game-hint-toggle'),
     hintRow: document.getElementById('hint-row'),
@@ -2866,6 +2921,7 @@
     document.body.classList.toggle('game-active', screen === el.gameScreen);
     if (screen === el.gameScreen) screen.scrollTop = 0;
     window.scrollTo(0, screenScrollY.get(screen) || 0);
+    stopSpeaking();
     activeScreen = screen;
   }
 
@@ -3449,10 +3505,19 @@
       }
     };
 
-    if (kukuMiss) {
+    if (isKuku && !isTimed) {
+      // こたえと となえかたを 見せて、声で 読みおわったら すすむ。
+      // まちがえた ときの 時間と、声を まつ 時間は タイムに 入れない
       el.hintBtn.disabled = true;
-      state.startTime += KUKU_MISS_WAIT_MS; // 読んで いる 時間は タイムに 入れない
-      setTimeout(advance, KUKU_MISS_WAIT_MS);
+      const { queue } = state;
+      const answeredAt = Date.now();
+      const minWait = kukuMiss ? KUKU_MISS_WAIT_MS : 1200;
+      speakKuku(q.a, q.b, () => setTimeout(() => {
+        // とちゅうで やめたり、べつの 問題を はじめたり して いたら すすめない
+        if (state.queue !== queue || activeScreen !== el.gameScreen) return;
+        state.startTime += Date.now() - answeredAt - (kukuMiss ? 0 : minWait);
+        advance();
+      }, Math.max(300, minWait - (Date.now() - answeredAt))));
     } else if (isTimed) {
       advance();
     } else if (MODE_KIND[itemKey] === 'clockAddMin') {
@@ -7084,6 +7149,8 @@
   el.retryBtn.addEventListener('click', () => startGame(state.key, true));
 
   el.homeBtn.addEventListener('click', leaveGame);
+
+  el.voiceToggle.querySelector('input').addEventListener('change', e => setState('kuku_voice', e.target.checked));
 
   [el.startHintToggle, el.gameHintToggle].forEach(label => {
     label.querySelector('input').addEventListener('change', (e) => {
