@@ -282,7 +282,7 @@
     kanji3: 'かんじ１',
     kotoba1: 'ことば１',
     kotoba2: 'ことば２',
-    kuku2: 'かけざん',
+    kuku2: 'かけざん１', kukuB2: 'かけざん２',
     hissan1: 'ひっ算１',
     hissan2: 'ひっ算２',
     clock4: 'とけい１',
@@ -313,7 +313,7 @@
     kanji3: '#5D4037',
     kotoba1: '#EC407A',
     kotoba2: '#AD1457',
-    kuku2: '#5C6BC0',
+    kuku2: '#5C6BC0', kukuB2: '#3949AB',
     hissan1: '#1E88E5',
     hissan2: '#FB8C00',
     clock4: '#4DB6AC',
@@ -342,7 +342,7 @@
     kanji3: 'kanji',
     kotoba1: 'kotoba',
     kotoba2: 'kotoba',
-    kuku2: 'number',
+    kuku2: 'number', kukuB2: 'number',
     hissan1: 'hissan', hissan2: 'hissan',
     clock4: 'clockMin', clock5: 'clockMin',
     clock6: 'clockAddMin',
@@ -369,7 +369,7 @@
   // ステータス画面の学年タブ。学年ごとに出すモードを分ける（合計レベル・とっくんの見た目はSTATUS_MODE_KEYS全体で計算）。
   const GRADE_STATUS_KEYS = {
     1: ['add10', 'add20', 'addStep1', 'addStep2', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanjiWord1', 'dokkai1'],
-    2: ['kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'coin2', 'kanji2', 'kanjiWord2', 'dokkai2', 'kotoba2'],
+    2: ['kuku2', 'kukuB2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'coin2', 'kanji2', 'kanjiWord2', 'dokkai2', 'kotoba2'],
     3: ['kanji3', 'kanjiWord3'],
   };
   // 学年（1〜6）。ここに 足すと 学年タブ・ステータス・まなびのもりの すべてに 出る。
@@ -400,7 +400,7 @@
     word10: 'math', word20: 'math',
     clock1: 'math', clock2: 'math', clock3: 'math',
     coin1: 'math',
-    kuku2: 'math', hissan1: 'math', hissan2: 'math',
+    kuku2: 'math', kukuB2: 'math', hissan1: 'math', hissan2: 'math',
     clock4: 'math', clock5: 'math', clock6: 'math', coin2: 'math',
     kanji1: 'kokugo', kanjiWord1: 'kokugo', kotoba1: 'kokugo', dokkai1: 'kokugo',
     kanji2: 'kokugo', kanjiWord2: 'kokugo', dokkai2: 'kokugo', kotoba2: 'kokugo',
@@ -497,6 +497,7 @@
 
     dokkai2: [['yomitori2', 0], ['yomitori2', 1]],
     kuku2:   [2, 5, 3, 4, 6, 7, 8, 9, 1].map(dan => ['kuku', dan]),
+    kukuB2:  [5, 2, 3, 4, 6, 7, 8, 9, 1].map(dan => ['kuku', dan]),
     hissan1: [['hissan', 0], ['hissan', 1]],
     hissan2: [['hissan', 2], ['hissan', 3]],
     clock4:  [['tokei', 0], ['tokei', 1]],
@@ -595,7 +596,7 @@
     coin1: 'coin',      coin2: 'coinpurse',
     kotoba1: 'chat',    kotoba2: 'chat',
     dokkai1: 'manuscript_sheet', dokkai2: 'manuscript_sheet',
-    kuku2: 'abacus',
+    kuku2: 'abacus',    kukuB2: 'abacus',
     hissan1: 'calculator', hissan2: 'calculator',
   };
 
@@ -612,7 +613,7 @@
     coin1: 'pig',       coin2: 'pig',
     kotoba1: 'frog',    kotoba2: 'frog',
     dokkai1: 'fox',     dokkai2: 'fox',
-    kuku2: 'octopus',
+    kuku2: 'octopus',   kukuB2: 'octopus',
     hissan1: 'ogre',    hissan2: 'ogre',
     review: 'fairy',
   };
@@ -704,7 +705,8 @@
     coin2:      { icon: '💴', sub: '1000・5000・10000円さつも　つかう（〜99999円）' },
     kotoba1:    { icon: '💬', sub: 'じょし・はんたいことば' },
     dokkai1:    { icon: '📄', sub: 'おはなしを　よんで' },
-    kuku2:      { icon: '✖️',  sub: '1のだん〜9のだん' },
+    kuku2:      { icon: '✖️',  sub: '×1 〜 ×4' },
+    kukuB2:     { icon: '✖️',  sub: '×5 〜 ×9' },
     hissan1:    { icon: '🧮', sub: '2けたの　たしざん' },
     hissan2:    { icon: '🧮', sub: '2けたの　ひきざん' },
     clock4:     { icon: '🕐', sub: '5ふんきざみ' },
@@ -737,7 +739,8 @@
     coin2:      { face: '🐷', name: 'おさつぶた' },
     kotoba1:    { face: '🐸', name: 'ことばガエル' },
     dokkai1:    { face: '🦊', name: 'ものがたりギツネ' },
-    kuku2:      { face: '🐙', name: 'ここのつタコ' },
+    kuku2:      { face: '🐙', name: 'よっつタコ' },
+    kukuB2:     { face: '🐙', name: 'ここのつタコ' },
     hissan1:    { face: '🧌', name: 'けいさんオーガ' },
     hissan2:    { face: '🧌', name: 'くりさがりオーガ' },
     clock4:     { face: '⏰', name: 'ふんどけいゴーレム' },
@@ -774,7 +777,7 @@
     { id: 'streak-7',    emoji: '🔥', name: 'いっしゅうかん　つづけた', desc: '7日　つづける',               check: c => c.streak >= 7 },
     { id: 'streak-14',   emoji: '🔥', name: 'ふたまわり　つづけた', desc: '14日　つづける',                  check: c => c.streak >= 14 },
     // --- さんすう ---
-    { id: 'kuku-master', emoji: '🐙', name: '九九マスター',       desc: 'かけざんを　Lv.10に',          check: c => c.lv('kuku2') >= 10 },
+    { id: 'kuku-master', emoji: '🐙', name: '九九マスター',       desc: 'かけざん１と２を　Lv.10に',    check: c => c.lv('kuku2') >= 10 && c.lv('kukuB2') >= 10 },
     { id: 'keisan-5',    emoji: '🧮', name: 'けいさんの　たつじん', desc: 'たしざん・ひきざんの　１と２を　Lv.5', check: c => ['add10', 'add20', 'sub10', 'sub20'].every(k => c.lv(k) >= 5) },
     { id: 'hissan-max',  emoji: '🧌', name: 'ひっ算マスター',     desc: 'ひっ算１・２を　Lv.10に',          check: c => c.lv('hissan1') >= 10 && c.lv('hissan2') >= 10 },
     { id: 'tokei-8',     emoji: '⏰', name: 'とけいマスター',     desc: 'とけい　ぜんぶ　Lv.8いじょう',      check: c => ['clock1', 'clock2', 'clock3', 'clock4', 'clock5', 'clock6'].every(k => c.lv(k) >= 8) },
@@ -969,7 +972,7 @@
     coin1: WORD_LEVEL_SECONDS, coin2: COIN_LEVEL_SECONDS_G2,
     clock3: WORD_LEVEL_SECONDS,
     kotoba1: KOTOBA_LEVEL_SECONDS, kotoba2: KOTOBA_LEVEL_SECONDS,
-    kuku2: KUKU_LEVEL_SECONDS,
+    kuku2: KUKU_LEVEL_SECONDS, kukuB2: KUKU_LEVEL_SECONDS.map(sec => Math.round(sec * 1.25)), // ×5からは 数が 大きいので ゆるめ
     hissan1: HISSAN_LEVEL_SECONDS, hissan2: HISSAN_SUB_LEVEL_SECONDS,
     clock4: CLOCK_MIN_LEVEL_SECONDS, clock5: CLOCK_MIN1_LEVEL_SECONDS,
     clock6: CLOCK_CALC_LEVEL_SECONDS,
@@ -2032,6 +2035,29 @@
 
   // ---------- 九九（2年生のかけざんモード） ----------
   const KUKU_ROUND_LENGTH = 20;
+  const KUKU_TIMES = { kuku2: [1, 4], kukuB2: [5, 9] }; // モード → かける数の はんい
+  const KUKU_MISS_WAIT_MS = 2200; // まちがえた とき、となえかたを 読む 時間
+
+  // ヒント：「a が b つ」の カタマリ。1れつ 5つまで なので、×5までと のこりに 分かれて 見える。
+  // 下の 数は そこまでの ごうけい（さいごの 1つが こたえなので「?」）。
+  function kukuGroupsHTML(q) {
+    const cols = q.a === 4 ? 2 : Math.min(3, q.a);
+    const dots = '<i></i>'.repeat(q.a);
+    return Array.from({ length: q.b }, (_, i) => `<span class="kuku-group"><span class="kuku-dots" style="--cols:${cols}">${dots}</span><b>${
+      i + 1 === q.b ? '?' : q.a * (i + 1)}</b></span>`).join('');
+  }
+
+  // ヒントは 1回め：カタマリと となえかたの はじめ、2回め：となえかたを さいごまで
+  const KUKU_HINT_STEPS = 2;
+  function showKukuHint() {
+    const q = state.queue[state.qIndex];
+    const step = ++state.hissanHintStep;
+    const [head, tail] = kukuYomiParts(q.a, q.b);
+    el.problem.querySelector('.kuku-groups').innerHTML = kukuGroupsHTML(q);
+    el.hintMsg.innerHTML = `${q.a}が　${q.b}つ<br><span class="kuku-yomi">🗣 ${head}　${step < KUKU_HINT_STEPS ? '…？' : tail}</span>`;
+    el.hintMsg.classList.add('show');
+    el.hintBtn.disabled = step >= KUKU_HINT_STEPS;
+  }
 
   // ---------- ひっ算（2年生のひっ算モード） ----------
   const HISSAN_QUIZ_ROUND_LENGTH = 10;
@@ -2179,7 +2205,7 @@
     'add10', 'add20', 'sub10', 'sub20',
     'word10', 'word20',
     'clock1', 'clock2', 'clock3', 'clock4', 'clock5', 'clock6',
-    'coin1', 'coin2', 'kotoba1', 'kotoba2', 'kuku2', 'hissan1', 'hissan2',
+    'coin1', 'coin2', 'kotoba1', 'kotoba2', 'kuku2', 'kukuB2', 'hissan1', 'hissan2',
     'kanjiWord1', 'kanjiWord2', 'kanjiWord3',
     'dokkai1', 'dokkai2',
   ]);
@@ -2485,11 +2511,13 @@
       return pickWeightedItems(key, items, COIN_ROUND_LENGTH);
     }
 
-    // 九九は1×1〜9×9の81とおりから20問えらぶ（たしざん・ひきざんと同じ「number」のあつかい＝スピードしょうぶ）
-    if (key === 'kuku2') {
+    // 九九は「かける数」で 2つに 分ける（かけざん１＝×1〜×4、かけざん２＝むずかしい ×5〜×9）。
+    // それぞれから20問えらぶ（たしざん・ひきざんと同じ「number」のあつかい＝スピードしょうぶ）
+    if (KUKU_TIMES[key]) {
+      const [from, to] = KUKU_TIMES[key];
       const items = [];
       for (let a = 1; a <= 9; a++) {
-        for (let b = 1; b <= 9; b++) items.push({ a, b, op: '×' });
+        for (let b = from; b <= to; b++) items.push({ a, b, op: '×' });
       }
       return pickWeightedItems(key, items, KUKU_ROUND_LENGTH);
     }
@@ -2940,7 +2968,8 @@
     el.clocksetArea.classList.add('hidden');
     el.problem.classList.toggle('sentence', kind !== 'number' && kind !== 'stepAdd' && kind !== 'kanjiWord' && kind !== 'dokkai');
     // たしざん・ひきざんのときだけ、サクランボの場所を あけておく
-    el.problem.classList.toggle('number', kind === 'number');
+    el.problem.classList.toggle('number', kind === 'number' && q.op !== '×');
+    el.problem.classList.toggle('kuku', kind === 'number' && q.op === '×');
     // かんじのときだけ、「べつのよみ」ヒントの ばしょを 下に あけておく
     el.problem.classList.toggle('kanji', kind === 'kanji');
     el.problem.classList.toggle('kotoba', kind === 'kotoba' && !QUIZ_AREA[itemKey]);
@@ -2962,6 +2991,11 @@
       } else {
         // くり上がり・くり下がりがある問題には、この中に サクランボが しこまれている
         el.problem.innerHTML = renderNumberFormulaHTML(q);
+        if (q.op === '×') {
+          el.problem.innerHTML = `<div>${el.problem.innerHTML}</div><div class="kuku-groups" aria-hidden="true"></div>`;
+          state.hissanHintStep = 0;
+          hint = 'kuku';
+        }
       }
       choices = generateChoices(answer);
     } else if (kind === 'clock') {
@@ -3287,7 +3321,10 @@
     // たし算・ひき算は解答速度をはかる問題なので一時停止なしで即座に次へ。
     // それ以外（文章題・とけい）は、答え合わせをしっかり見せてから次へ進む。
     // 復習は いろいろなモードが混ざるので、スピード勝負にはせず毎回しっかり見せる。
-    const isTimed = state.key !== 'review' && MODE_KIND[state.key] === 'number';
+    // 九九を まちがえた ときだけは、となえかたを 見せてから すすむ。
+    const isKuku = q.op === '×';
+    const kukuMiss = isKuku && value !== state.currentAnswer;
+    const isTimed = state.key !== 'review' && MODE_KIND[state.key] === 'number' && !kukuMiss;
     const buttons = Array.from(el.choices.querySelectorAll('.choice-btn'));
     if (!isTimed) buttons.forEach(b => { b.disabled = true; });
 
@@ -3332,6 +3369,10 @@
       el.feedback.textContent = value === state.currentAnswer ? `⭕ ${fact}！` : `${fact}　だよ`;
     }
 
+    if (isKuku && !isTimed) {
+      el.feedback.textContent = `${kukuMiss ? '' : '⭕ '}${q.a} × ${q.b} ＝ ${state.currentAnswer}　🗣 ${kukuYomi(q.a, q.b)}`;
+    }
+
     const advance = () => {
       state.qIndex++;
       updateMonsterHp();
@@ -3342,7 +3383,11 @@
       }
     };
 
-    if (isTimed) {
+    if (kukuMiss) {
+      el.hintBtn.disabled = true;
+      state.startTime += KUKU_MISS_WAIT_MS; // 読んで いる 時間は タイムに 入れない
+      setTimeout(advance, KUKU_MISS_WAIT_MS);
+    } else if (isTimed) {
       advance();
     } else if (MODE_KIND[itemKey] === 'clockAddMin') {
       // こたえの じこくまで、じっさいに はりを 動かして見せてから すすむ（動かすぶんは q.addMin）
@@ -3448,13 +3493,13 @@
   // つぎの 学年の モードは、やさしい じゅんに 出す。学年の レベルが 7で 1だんめ、8で 2だんめ…と ひらく。
   // ここに 無い モードは 1だんめ（漢字が 読めるかは isModeReadable が べつに 見る）。
   const DAILY_NEXT_STEPS = {
-    hissan2: 2, clock5: 2, coin2: 2, unit2: 2, kasa2: 2, kanjiWord2: 2,
+    kukuB2: 2, hissan2: 2, clock5: 2, coin2: 2, unit2: 2, kasa2: 2, kanjiWord2: 2,
     clock6: 3, kasaMl2: 3, frac2: 3, shape2: 3, kotoba2: 3,
     dokkai2: 4,
   };
   // まえの モードが この レベルに なるまで、つづきの モードは 出さない
   const DAILY_NEXT_AFTER_LEVEL = 3;
-  const DAILY_NEXT_AFTER = { hissan2: 'hissan1', clock5: 'clock4', clock6: 'clock5', kasa2: 'unit2', kasaMl2: 'kasa2', dokkai2: 'kotoba2' };
+  const DAILY_NEXT_AFTER = { kukuB2: 'kuku2', hissan2: 'hissan1', clock5: 'clock4', clock6: 'clock5', kasa2: 'unit2', kasaMl2: 'kasa2', dokkai2: 'kotoba2' };
   // 計算の はやさの 基礎練なので、Lv.10に なっても、どの 学年でも まいにち 出す モード。
   // 1年生では 10この うちに ふくみ、2年生いじょうでは「ふくしゅう」に 出す。
   const DAILY_ALWAYS_KEYS = ['add20', 'sub20'];
@@ -4350,7 +4395,7 @@
       kotoba: ['kotoba1'],
     },
     2: {
-      keisan: ['kuku2', 'hissan1', 'hissan2'],
+      keisan: ['kuku2', 'kukuB2', 'hissan1', 'hissan2'],
       bunsho: ['dokkai2'],
       tokei: ['clock4', 'clock5', 'clock6'],
       okane: ['coin2'],
@@ -4550,7 +4595,7 @@
   ];
 
   const QUIZ_AREA = {};                // モードキー → 'figure' / 'text'
-  const EXTRA_MODE_KEYS = new Set();   // 学年の レベルを 下げない モード
+  const EXTRA_MODE_KEYS = new Set(['kukuB2']); // 学年の レベルを 下げない モード（あとから 足した ぶん）
 
   // 上の 定義を、1〜3年と 同じ 表に 流しこむ。
   // ここで 流しこんで おけば、画面がわは 1〜3年の モードと まったく 同じに あつかえる。
@@ -4605,7 +4650,7 @@
     coin1: 20, coin2: 40,
     kanji1: 6, kanji2: 6, kanji3: 6,
     kotoba1: 8, kotoba2: 8,
-    kuku2: 4,
+    kuku2: 4, kukuB2: 6,
     hissan1: 8, hissan2: 8,
     clock4: 10, clock5: 13, clock6: 16,
     kanjiWord1: 8, kanjiWord2: 8, kanjiWord3: 8,
@@ -5812,9 +5857,19 @@
 
   // 九九のとなえかた（js/kuku-data.js の表をひく）。表にない組み合わせのときは空文字を返して、
   // 読み方の行ごと出さないようにする（「undefined」と表示されるのをふせぐ）。
+  // となえかたを［しし, じゅうろく］の ように、式の ぶぶんと こたえの ぶぶんに 分ける
+  function kukuYomiParts(dan, step) {
+    const yomi = (typeof KUKU_YOMI !== 'undefined' && KUKU_YOMI[dan] && KUKU_YOMI[dan][step]) || '';
+    if (yomi.includes('　')) return yomi.split('　');
+    const digit = ['', 'いち', 'に', 'さん', 'し', 'ご', 'ろく', 'しち', 'はち', 'く'];
+    const total = dan * step;
+    const tens = Math.floor(total / 10);
+    const answer = (tens > 1 ? digit[tens] : '') + (tens ? 'じゅう' : '') + digit[total % 10];
+    return yomi.endsWith(answer) ? [yomi.slice(0, -answer.length), answer] : [yomi, ''];
+  }
+
   function kukuYomi(dan, step) {
-    if (typeof KUKU_YOMI === 'undefined') return '';
-    return (KUKU_YOMI[dan] && KUKU_YOMI[dan][step]) || '';
+    return kukuYomiParts(dan, step).join('　').trim();
   }
 
   function renderManabuDanGrid() {
@@ -6976,7 +7031,8 @@
   });
   el.hintBtn.addEventListener('click', () => {
     const { visual } = state.queue[state.qIndex];
-    if (MODE_KIND[currentItemKey()] === 'hissan') showHissanHint();
+    if (state.queue[state.qIndex].op === '×') showKukuHint();
+    else if (MODE_KIND[currentItemKey()] === 'hissan') showHissanHint();
     else if (visual && visual.type === 'hissan') showColumnHint(visual);
     else showSentenceHint();
   });
