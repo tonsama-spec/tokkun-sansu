@@ -316,6 +316,10 @@ body.game-active #app {
 }
 /* 九九。ヒントの カタマリ（2だんぶん）の 場所を はじめから とって おく */
 #problem.kuku { margin-bottom: 10px; }
+.kuku-call { margin-top: 4px; font-size: 1.7rem; line-height: 1.4; letter-spacing: 0; color: #ef6c00; white-space: nowrap; }
+/* こたえの 文字数が ちがっても ボタンの 高さを そろえる */
+#choices.kuku-yomi .choice-btn { height: 72px; padding: 0 4px; font-size: clamp(1rem, 5.2vw, 1.35rem); white-space: nowrap; }
+.kuku-call b { color: #c62828; }
 .kuku-groups {
   display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px 4px; align-content: start; justify-items: center;
   height: 126px; max-width: 340px; margin: 8px auto 0; letter-spacing: 0;
