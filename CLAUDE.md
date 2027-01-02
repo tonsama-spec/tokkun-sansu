@@ -32,7 +32,7 @@
   - アニメする canvas なので、一覧画面に大量に並べるときは描画負荷を見ること。
   - ダウンロードは `curl` / `wget` がグローバル設定の deny リストに入っていてできない。
     ユーザーに `! curl -sL -o <保存先> <URL>` を実行してもらうこと（勝手に node 等で迂回しない）。
-  - 既存のアバター（`assets/images/avatar/tier*.png`）は差し替えない。
+  - 既存のアバター（`assets/images/avatar/tier*`）は差し替えない。
 
 ## CSS
 

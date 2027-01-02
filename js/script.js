@@ -903,9 +903,24 @@
   // どの学年でもいまの絵（既定フォルダ）を使う。その学年専用の絵ができたら、ここに
   // 「2: 'grade2'」のようにフォルダ名を追加するだけで切りかえられる。
   const AVATAR_GRADE_FOLDER = {};
+  // 中みが JPEG の 絵は .jpg。中みと ちがう なまえ（.png）だと、iPhone などで 出ない ことが あるため、
+  // 絵を 足す ときは かならず 中みに あわせる（file コマンドで たしかめられる）。
+  const AVATAR_JPG_TIERS = [2, 4, 5, 7, 8, 10, 11, 13, 14];
   function avatarImagePath(grade, imageTier) {
     const folder = AVATAR_GRADE_FOLDER[grade];
-    return folder ? `assets/images/avatar/${folder}/tier${imageTier}.png` : `assets/images/avatar/tier${imageTier}.png`;
+    const ext = AVATAR_JPG_TIERS.includes(imageTier) ? 'jpg' : 'png';
+    return `assets/images/avatar/${folder ? `${folder}/` : ''}tier${imageTier}.${ext}`;
+  }
+
+  // 電波が わるいなどで 読みこめなかったら、すこし まって 1回だけ 読みなおす
+  function setAvatarImage(img, path) {
+    img.onerror = () => {
+      img.onerror = null;
+      setTimeout(() => {
+        if (img.getAttribute('src') === path) img.src = `${path}?retry=${Date.now()}`;
+      }, 1500);
+    };
+    if (img.getAttribute('src') !== path) img.src = path;
   }
   // そうびは全身まとめて1つのティアで変化する（スロットごとに別々だと「鉄の剣なのに緑の服」のように
   // 見た目とテキストがちぐはぐになってしまうため、あたま・からだ・ぶき・たては常におなじティアを表示する）
@@ -4101,7 +4116,7 @@
     const tier = avatarTierFor(equipInfo);
     const imageTier = avatarImageTierFor(equipInfo);
     el.avatarIconWrap.className = `avatar-icon-wrap avatar-tier-${imageTier}`;
-    el.avatarIcon.src = avatarImagePath(selectedProfileGrade, imageTier);
+    setAvatarImage(el.avatarIcon, avatarImagePath(selectedProfileGrade, imageTier));
     el.avatarRank.textContent = `${LEVELS[tier - 1].emoji} ${LEVELS[tier - 1].name}　ごうけいLv.${totalLv}`;
 
     // いま つけて いる そうび（これまでは「そうび」画面を 開かないと 見えなかった）
@@ -4197,7 +4212,7 @@
     const imageTier = avatarImageTierFor(equipInfo);
 
     el.equipmentAvatarWrap.className = `equipment-avatar-wrap avatar-tier-${imageTier}`;
-    el.equipmentAvatarIcon.src = avatarImagePath(grade, imageTier);
+    setAvatarImage(el.equipmentAvatarIcon, avatarImagePath(grade, imageTier));
     el.equipmentRank.textContent = `${LEVELS[tier - 1].emoji} ${LEVELS[tier - 1].name}（Lv.${tier}）`;
 
     const overall = equipInfo.armor;
