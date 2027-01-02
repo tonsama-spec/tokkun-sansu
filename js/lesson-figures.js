@@ -32,6 +32,19 @@
 //   数えかた … '本' などを 書くと 1本、2本… と 番号が つく
 //   レッスンでは いつも 光り、もんだいでは ヒントを おしてから（たしかめは こたえてから）光る。
 //   名まえは こたえに なって しまうので、もんだいの 図では '' に する。うごかすのは script.js の tickGlow
+//
+// 【タップで すすむ】 glow の ある 図の ページ（レッスン）は、さいしょ 図だけを 出して、タップで 1つずつ 光らせる。
+//   ことばは glow の 名まえ。さいごの タップで point・表が 出て、body は「くわしく」を おすと 読める。
+//   ことばを きちんと きめたい ときは、ページに taps: [[ことば, なにを, 数えかた], ...] を 書く（glow・body・point は いらない）
+//     ことばを ならびに すると、1タップで 1つずつ 光る（['これは　*へん*', 'へんが　2本', …]）
+//     geo・prism で ない 図は、「なにを」に つぎの どれかを 書く
+//       '0 2-4' … 図の 部品（カード・ことば・●の まとまり・テープの 1こま・お金・表の 行・文字の 1行 など）を
+//                 出て くる じゅんに 0から 数えた 番号。その タップまで かくれて いる（文の ことばは 色が つく）
+//       { type: … } … つぎの 図。まえの 図と 形が 同じなら、数の ちがいの ぶんだけ なめらかに うごく
+//                 （時計の はり・水・数直線の 点・ぼうグラフ・ものさし・はかり・●の 数）
+//       なし … ことばだけ かわる
+//     say: 'ことば' を ページに 書くと、タップする まえから 出る（なげかけに つかう）
+//     *　* で かこんだ ところは 赤い 太字。みじかく、1行に おさめる
 // ============================================================
 const LESSON_FIGURES = (() => {
   const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -76,7 +89,7 @@ const LESSON_FIGURES = (() => {
     const steps = [];
     const body = phases.map(([, what, unit], p) => {
       // 1つの ステップ ＝ いっしょに 光る 図形の ならび
-      const list = (Array.isArray(what) ? what : what.split(' ')).flatMap(w => (Array.isArray(w) ? [[w]]
+      const list = (Array.isArray(what) ? what : (what || '').split(' ').filter(Boolean)).flatMap(w => (Array.isArray(w) ? [[w]]
         : w.includes('+') ? [w.split('+').flatMap(parts)] : parts(w).map(m => [m])));
       steps.push(list.length);
       return list.map((marks, k) => `<g class="fg-glow" data-p="${p}" data-k="${k}">${marks.map(([kind, ...args]) => {

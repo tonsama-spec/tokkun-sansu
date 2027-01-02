@@ -1382,126 +1382,45 @@ body.game-active #app {
 .shop-exchange-yes { background: #ef5350; color: #fff; }
 .shop-exchange-no { background: #eee; color: #555; }
 
-/* ---------- ステータス ---------- */
-.status-intro { font-size: 0.85rem; color: #777; margin: 0 0 14px; }
-.status-list { display: flex; flex-direction: column; gap: 12px; }
+.shop-exchange-amount.plus { color: #43a047; }
 
-.status-card {
-  border-radius: 18px;
-  padding: 14px;
-  cursor: pointer;
-  touch-action: manipulation;
-  box-shadow: 0 3px 0 rgba(0,0,0,0.08);
-  transition: transform 0.08s ease;
+/* おこづかいを ついか */
+.gift-open-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; margin-bottom: 14px; padding: 8px 12px 9px; cursor: pointer;
+  font-family: inherit; font-size: 0.95rem; font-weight: 700; color: var(--q-ink);
+  background: #fff4d6; border: 3px solid var(--q-edge); border-radius: 4px;
+  box-shadow: 0 4px 0 var(--q-edge-d); touch-action: manipulation;
 }
-.status-card:active { transform: scale(0.98); }
-
-.status-card-main { display: flex; align-items: center; gap: 12px; }
-.status-badge { font-size: 2rem; flex-shrink: 0; line-height: 1; display: inline-block; }
-.status-info { flex: 1; min-width: 0; }
-.status-mode-name { font-weight: bold; font-size: 0.95rem; }
-.status-level-name { font-size: 0.85rem; margin-top: 2px; }
-.status-toggle-arrow { font-size: 0.8rem; opacity: 0.6; flex-shrink: 0; }
-
-.status-detail {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px dashed rgba(0,0,0,0.15);
+.gift-open-btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--q-edge-d); }
+.gift-open-btn .px-sprite { width: 36px; height: 36px; }
+.gift-form { padding: 12px; margin-bottom: 14px; text-align: center; }
+.gift-form.hidden { display: none; }
+.gift-form-title { margin: 0 0 8px; font-size: 0.9rem; font-weight: 700; color: var(--q-ink); }
+.gift-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gift-kind-btn {
+  font-family: inherit; font-size: 0.8rem; font-weight: 700; color: var(--q-ink);
+  background: #fff; border: 3px solid #d7ccc8; border-radius: 4px; padding: 10px 2px; cursor: pointer;
 }
-.status-next, .status-best, .status-maxed { margin: 0 0 4px; font-size: 0.8rem; }
-.status-maxed { font-weight: bold; }
-
-/* Lv.0 みプレイ：まだ1回もやっていない（薄いグレーで未着手だとわかるように） */
-.status-level-0 { background: #f0f0f0; color: #aaa; border: 1px dashed #ccc; }
-.status-level-0 .status-level-name { color: #aaa; }
-.status-level-0 .status-badge { opacity: 0.6; }
-
-/* Lv.1 みならい：プレーン */
-.status-level-1 { background: var(--card-bg); color: var(--text); }
-.status-level-1 .status-level-name { color: #999; }
-
-/* Lv.2 かけだし */
-.status-level-2 { background: linear-gradient(160deg, #dcedc8, #c5e1a5); color: #33691e; }
-.status-level-2 .status-level-name { color: #558b2f; }
-
-/* Lv.3 しょきゅう */
-.status-level-3 { background: linear-gradient(160deg, #b2dfdb, #80cbc4); color: #004d40; }
-.status-level-3 .status-level-name { color: #00695c; }
-
-/* Lv.4 ちゅうきゅう */
-.status-level-4 { background: linear-gradient(160deg, #b3e5fc, #81d4fa); color: #01579b; }
-.status-level-4 .status-level-name { color: #0277bd; }
-
-/* Lv.5 じょうきゅう：ゴールドの光 */
-.status-level-5 {
-  background: linear-gradient(160deg, #ffe082, #ffca28);
-  color: #5d4037;
-  box-shadow: 0 3px 0 rgba(0,0,0,0.1), 0 0 14px rgba(255,193,7,0.5);
+.gift-kind-btn.active { background: var(--q-gold); border-color: var(--q-edge); }
+.gift-amount-row {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin-top: 12px; font-weight: 700; color: var(--q-ink);
 }
-.status-level-5 .status-level-name { color: #e65100; font-weight: bold; }
-
-/* Lv.6 せんもんか：オレンジの光 */
-.status-level-6 {
-  background: linear-gradient(160deg, #ffab91, #ff7043);
-  color: #fff;
-  box-shadow: 0 3px 0 rgba(0,0,0,0.1), 0 0 15px rgba(255,112,67,0.55);
+/* 16px より 小さいと iPhone が 入力の ときに かってに 拡大する */
+.gift-amount-input {
+  width: 160px; box-sizing: border-box; padding: 8px 10px; text-align: right;
+  font-family: inherit; font-size: 1.3rem; font-weight: 700; color: var(--q-ink);
+  background: #fff; border: 3px solid var(--q-edge); border-radius: 4px;
 }
-.status-level-6 .status-level-name { color: #fff3e0; font-weight: bold; }
-
-/* Lv.7 たつじん：きらめき＋パルス */
-.status-level-7 {
-  background: linear-gradient(160deg, #e1bee7, #ba68c8);
-  color: #fff;
-  box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 16px rgba(186,104,200,0.6);
-  animation: statusGlow5 1.8s ease-in-out infinite;
+.gift-error { min-height: 1.5em; margin: 6px 0; font-size: 0.8rem; font-weight: 700; color: #d32f2f; }
+.gift-buttons { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.gift-btn {
+  font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+  border: none; border-radius: 10px; padding: 12px 8px;
 }
-.status-level-7 .status-badge { animation: statusSparkle 1.6s ease-in-out infinite; }
-.status-level-7 .status-level-name { color: #fff3e0; font-weight: bold; }
-
-/* Lv.8 ちょうたつじん：ピンクのきらめき */
-.status-level-8 {
-  background: linear-gradient(160deg, #f8bbd0, #f06292);
-  color: #fff;
-  box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 17px rgba(240,98,146,0.6);
-  animation: statusGlow5 1.6s ease-in-out infinite;
-}
-.status-level-8 .status-badge { animation: statusSparkle 1.4s ease-in-out infinite; }
-.status-level-8 .status-level-name { color: #fff; font-weight: bold; }
-
-/* Lv.9 えいゆう：シルバーのきらめき */
-.status-level-9 {
-  background: linear-gradient(120deg, #eceff1, #b0bec5, #eceff1);
-  background-size: 300% 300%;
-  animation: statusRainbow 3s ease-in-out infinite alternate;
-  color: #37474f;
-  box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 18px rgba(176,190,197,0.7);
-}
-.status-level-9 .status-badge { animation: statusSparkle 1.2s ease-in-out infinite; }
-.status-level-9 .status-level-name { color: #263238; font-weight: bold; }
-
-/* Lv.10 マスター：にじいろ＋きらめき */
-.status-level-10 {
-  background: linear-gradient(120deg, #ff8a65, #ffd54f, #aed581, #4fc3f7, #ba68c8, #ff8a65);
-  background-size: 300% 300%;
-  animation: statusRainbow 4s ease-in-out infinite alternate;
-  color: #fff;
-  box-shadow: 0 3px 0 rgba(0,0,0,0.15), 0 0 20px rgba(255,255,255,0.6);
-}
-.status-level-10 .status-badge { animation: statusSparkle 1.3s ease-in-out infinite; }
-.status-level-10 .status-level-name { color: #fff; font-weight: bold; text-shadow: 0 1px 3px rgba(0,0,0,0.3); }
-
-@keyframes statusGlow5 {
-  0%, 100% { box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 10px rgba(186,104,200,0.5); }
-  50% { box-shadow: 0 3px 0 rgba(0,0,0,0.12), 0 0 22px rgba(186,104,200,0.9); }
-}
-@keyframes statusRainbow {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 100% 50%; }
-}
-@keyframes statusSparkle {
-  0%, 100% { transform: scale(1) rotate(0deg); }
-  50% { transform: scale(1.15) rotate(8deg); }
-}
+.gift-btn.add { background: #43a047; color: #fff; }
+.gift-btn.cancel { background: #e0e0e0; color: #555; }
 
 /* ---------- かんじずかん ---------- */
 .zukan-progress { text-align: center; font-weight: bold; color: #6d4c41; margin: 0 0 12px; }
@@ -1838,6 +1757,55 @@ body.prestudy #hissan-next-problem-btn { display: none; }
   background: #5c6bc0;
   margin: 3px 0 5px;
 }
+/* ひっ算の となりの 絵（10の ぼうと ばら）。マス目と 高さを そろえて ある */
+.hissan-work { display: flex; justify-content: center; align-items: flex-start; gap: 14px; }
+.hissan-work .hissan-board { flex: none; }
+.hissan-pic { flex: 0 1 170px; min-width: 0; }
+.hissan-pic svg { display: block; width: 100%; overflow: visible; }
+.hissan-pic text { font-size: 10px; font-weight: bold; fill: #888; text-anchor: middle; }
+.hissan-pic text.n { font-size: 14px; fill: #3949ab; }
+.hissan-pic line { stroke: #cfd8dc; stroke-width: 1.5; stroke-dasharray: 4 4; }
+.hissan-pic rect { fill: #4fc3f7; stroke: #0277bd; stroke-width: 0.8; transition: transform 0.7s ease-in-out, fill 0.3s ease, opacity 0.3s ease; }
+.hissan-pic rect.b { fill: #ffb74d; stroke: #e65100; }
+.hissan-pic rect.ten { fill: #ffd54f; stroke: #e53935; }
+.hissan-pic rect.hot { stroke: #e53935; stroke-width: 1.6; }
+.hissan-pic rect.gone { fill: #fff; stroke: #90a4ae; stroke-dasharray: 1.5 1.2; opacity: 0.55; }
+#hissan-board.cant > :nth-child(9), #hissan-board.cant > :nth-child(12) { color: #e53935; animation: hissan-cant 0.45s ease; }
+@keyframes hissan-cant { 0%, 100% { transform: none; } 25%, 75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .hissan-pic rect { transition: none; } #hissan-board.cant > * { animation: none !important; } }
+/* よこの式（.yoko）から たての ひっ算へ 数字を うごかす。
+   ずらす きょりは 上の マスの 大きさ（よこ 44・54・54px、たて 30・26・46・46px）から 出した もの。
+   マスの 大きさを かえたら ここも かえる。 */
+#hissan-board { position: relative; }
+#hissan-board::after {
+  content: '＝';
+  position: absolute;
+  left: calc(50% + 70px);
+  top: 103px;
+  transform: translate(-50%, -50%);
+  font-size: 1.6rem;
+  font-weight: bold;
+  color: #5c6bc0;
+  opacity: 0;
+}
+#hissan-board.kurai::after { transition: opacity 0.3s ease; }
+#hissan-board.yoko::after { opacity: 1; }
+#hissan-board.kurai > :nth-child(8), #hissan-board.kurai > :nth-child(11) { color: #1e88e5; }
+#hissan-board.kurai > :nth-child(9), #hissan-board.kurai > :nth-child(12) { color: #ef6c00; }
+/* 上下に わかれる（translate）→ うえの 数が よこへ → したの 数と しるしが よこへ（transform）→ せんと くらいの 名まえ、の じゅん。
+   さきに 上下へ わけるのは、よこへ うごく とちゅうで 数字が かさならない ように する ため */
+#hissan-board.kurai > :nth-child(8), #hissan-board.kurai > :nth-child(9) { transition: translate 0.4s ease-in-out 0.1s, transform 0.55s ease-in-out 0.55s; }
+#hissan-board.kurai > :nth-child(10), #hissan-board.kurai > :nth-child(11), #hissan-board.kurai > :nth-child(12) { transition: translate 0.4s ease-in-out 0.1s, transform 0.55s ease-in-out 1.15s; }
+#hissan-board.kurai > .hissan-rule { transition: transform 0.35s ease-out 1.7s; transform-origin: left; }
+#hissan-board.kurai > .hissan-head { transition: opacity 0.3s ease 1.7s; }
+#hissan-board.yoko > :nth-child(8) { transform: translateX(-67px); translate: 0 24px; }
+#hissan-board.yoko > :nth-child(9) { transform: translateX(-101px); translate: 0 24px; }
+#hissan-board.yoko > :nth-child(10) { transform: translateX(36px); translate: 0 -22px; }
+#hissan-board.yoko > :nth-child(11) { transform: translateX(21px); translate: 0 -22px; }
+#hissan-board.yoko > :nth-child(12) { transform: translateX(-13px); translate: 0 -22px; }
+#hissan-board.yoko > .hissan-rule { transform: scaleX(0); }
+#hissan-board.yoko > .hissan-head { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { #hissan-board.kurai > *, #hissan-board.kurai::after { transition: none !important; } }
 /* いま計算しているくらいの列に色をつける */
 .hissan-col-active { background: #fff8e1; }
 .hissan-head.hissan-col-active { color: #ef6c00; }
@@ -2021,35 +1989,6 @@ body.prestudy #hissan-next-problem-btn { display: none; }
   border-radius: 6px;
   background: linear-gradient(90deg, #ffb74d, #ff8f00);
   transition: width 0.3s ease;
-}
-
-.equipment-slots {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-bottom: 14px;
-}
-.equipment-slot {
-  background: var(--card-bg);
-  border-radius: 16px;
-  padding: 12px 8px;
-  text-align: center;
-  box-shadow: 0 2px 0 rgba(0,0,0,0.06);
-}
-.equipment-slot-emoji { display: block; font-size: 1.8rem; }
-.equipment-slot-label { display: block; font-size: 0.7rem; color: #999; margin-top: 2px; }
-.equipment-slot-item { display: block; font-size: 0.85rem; font-weight: bold; margin-top: 4px; min-height: 1.2em; }
-.equipment-slot.empty .equipment-slot-item { color: #bbb; font-weight: normal; }
-.equipment-slot.filled .equipment-slot-item { color: #6d4c41; }
-
-.equipment-next {
-  text-align: center;
-  font-size: 0.85rem;
-  color: #795548;
-  background: #fff8e1;
-  border-radius: 14px;
-  padding: 12px;
-  margin: 0;
 }
 
 /* ---------- たいけつモード ---------- */
@@ -3272,6 +3211,48 @@ body.battle-active #app {
 .fg-glow .num-t { fill: #c62828; }
 .fg-glow.on .under { animation: fg-glow-pulse 0.7s ease-in-out infinite alternate; }
 @keyframes fg-glow-pulse { from { opacity: 1; } to { opacity: 0.35; } }
+/* タップで 1つずつ すすむ ページ。ことばの らんは 高さを とって おいて、図を うごかさない */
+.lesson-step-view.tappable { cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.tappable .lesson-heading { font-size: 1.3rem; margin-bottom: 4px; }
+.lesson-tap-say { display: flex; align-items: center; justify-content: center; min-height: 4.2em; margin: 0; font-size: 1.25rem; font-weight: bold; line-height: 1.7; color: #37474f; }
+.lesson-tap-say .hot { font-size: 1.35em; font-weight: 900; color: #e53935; }
+.lesson-tap-say .point { font-size: 1.05rem; }
+.lesson-tap-say .pop { animation: lesson-tap-pop 0.25s ease-out; }
+.lesson-tap-fig { padding: 6px 0; }
+.lesson-tap-fig .fg > .fg-svg { width: 100% !important; max-width: 320px; max-height: 260px; }
+.fg-glow.pop { animation: lesson-tap-show 0.2s ease-out both; }
+.lesson-tap-dots { display: flex; justify-content: center; gap: 7px; margin-top: 10px; }
+.lesson-tap-dots i { width: 10px; height: 10px; border-radius: 50%; background: #dfe5e8; }
+.lesson-tap-dots i.on { background: #e53935; }
+.lesson-tap-hint { min-height: 1.6em; margin: 8px 0 0; font-size: 0.95rem; font-weight: bold; color: #7986cb; }
+.lesson-tap-extra { padding-top: 4px; }
+.lesson-tap-extra.hidden { display: none; }
+.lesson-more { margin-top: 12px; }
+.lesson-more summary { padding: 8px; text-align: center; font-weight: bold; color: #5c6bc0; cursor: pointer; }
+@keyframes lesson-tap-pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes lesson-tap-show { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .lesson-tap-say .pop, .fg-glow.pop { animation: none; }
+}
+/* 図を うごかす ページ。まだ 出さない 部品は 場所だけ とって おく */
+.lv-line { display: block; }
+.lesson-tap-fig { min-height: 150px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.lesson-tap-fig > * { max-width: 100%; }
+.lesson-tap-fig > .fg, .lesson-tap-fig > .lv-numberline, .lesson-tap-fig > .lv-stack-item, .lesson-tap-fig > .lv-pour, .lesson-tap-fig > .lv-table-wrap { width: 100%; }
+.lesson-tap-fig .fg-item .fg-svg { zoom: 1.4; } /* ●や 時計は もとの 大きさだと 小さい */
+.lesson-tap-fig .lv-sentence { font-size: 1.3rem; line-height: 2.3; }
+.lesson-tap-fig .lv-card-label { font-size: 1.25rem; }
+.lesson-tap-fig .lv-card-sub { font-size: 0.85rem; }
+.lesson-tap-fig .lv-table { width: auto; max-width: 100%; margin: 0 auto; }
+.lesson-tap-fig .lv-table th, .lesson-tap-fig .lv-table td { white-space: normal; }
+.tap-wait { visibility: hidden; }
+.lv-w.tap-wait { visibility: visible; color: inherit; background: none; border-color: transparent; }
+.tap-new { animation: lesson-tap-in 0.35s ease-out both; transform-box: fill-box; transform-origin: center; }
+/* 4年から 上の 1文ずつの せつめい。3行ぶんの 場所を とって、図が うごかない ように する */
+.lesson-tap-say.long { font-size: 1.05rem; line-height: 1.7; min-height: 5.1em; }
+.lv-w.tap-new { display: inline-block; }
+@keyframes lesson-tap-in { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .tap-new { animation: none; } }
 /* 名まえは 1行ぶんの 場所を いつも とって おく（下の ものを うごかさない） */
 .fg-glow-names { display: grid; min-height: 2.2em; align-items: end; text-align: center; font-size: 0.95rem; font-weight: bold; line-height: 1.5; color: #c62828; }
 .fg-glow-names > span { grid-area: 1 / 1; visibility: hidden; }
@@ -3528,7 +3509,6 @@ button.kt-list-item { cursor: pointer; touch-action: manipulation; }
 ruby.furi { ruby-align: center; }
 ruby.furi rt { font-size: 0.55em; font-weight: 500; line-height: 1.1; }
 .fg-seg ruby.furi rt { font-size: 0.42em; } /* テープ図は はばが せまい */
-.tool-btn.wide { grid-column: 1 / -1; }
 /* 16px より 小さいと iPhone が 入力の ときに かってに 拡大する */
 .kt-search-input {
   width: 100%; box-sizing: border-box; min-height: 54px; padding: 8px 14px;

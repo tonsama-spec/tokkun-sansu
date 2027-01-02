@@ -31,7 +31,10 @@
 // 【 ステップ（step）の かたち 】
 // {
 //   heading: '「だれが」に　あたる　ことば',  // 見出し
-//   visual:  { ...下の「ビジュアル」... },    // 図。省いてもよい
+//   say:     'なげかけ',                     // タップする まえから 出る 1行。省いてもよい
+//   visual:  { ...下の「ビジュアル」... },    // さいしょの 図
+//   taps:    [ [ことば, なにを], ... ],       // 1タップごとの 中み。1〜3年は ぜんぶ これ
+//            くわしくは lesson-figures.js の【タップで すすむ】。つぎの body・point は taps が 無い ときだけ
 //   body:    'せつめいの 文。\n で 改行できる。',
 //   point:   'いちばん だいじな こと',        // 💡つきで 下に 出る。省いてもよい
 // }
@@ -114,38 +117,37 @@ const LEARN_DATA_G1 = [
         sub: '10までの　かず',
         steps: [
           {
-            heading: 'ものと　すうじを　むすぶ',
-            visual: { type: 'blocks', rows: 1, cols: 5, filled: 5, label: '5こ' },
-            body: 'まるが　いくつ　あるか　かぞえて　みよう。\n1・2・3・4・5。すうじで　かくと「5」だね。',
-            point: 'ゆびで　さしながら　かぞえると　まちがえにくい。',
+            heading: 'いくつ　ある？',
+            say: 'いっしょに　かぞえよう',
+            visual: { type: 'dots', rows: [[{ n: 0, frame: 5 }]] },
+            taps: [
+              ['*1*', { type: 'dots', rows: [[{ n: 1, frame: 5 }]] }],
+              ['*2*', { type: 'dots', rows: [[{ n: 2, frame: 5 }]] }],
+              ['*3*', { type: 'dots', rows: [[{ n: 3, frame: 5 }]] }],
+              ['*4*', { type: 'dots', rows: [[{ n: 4, frame: 5 }]] }],
+              ['ぜんぶで　*5*', { type: 'dots', rows: [[{ n: 5, frame: 5 }]] }],
+            ],
           },
           {
-            heading: '10までの　すうじ',
-            visual: { type: 'dots', rows: [
-              [
-                { n: 1, per: 2, label: '1' },
-                { n: 2, per: 2, label: '2' },
-                { n: 3, per: 2, label: '3' },
-                { n: 4, per: 2, label: '4' },
-                { n: 5, per: 2, label: '5' },
-              ],
-              [
-                { n: 6, per: 2, label: '6' },
-                { n: 7, per: 2, label: '7' },
-                { n: 8, per: 2, label: '8' },
-                { n: 9, per: 2, label: '9' },
-                { n: 10, per: 2, label: '10' },
-              ],
-            ] },
-            body: '1から　10まで　じゅんばんに　いえるかな。\nぎゃくに　10から　1まで　いう　れんしゅうも　してみよう。',
-            point: 'じゅんばんと　ぎゃくじゅん、どちらも　いえると　つよい。',
+            heading: '10までの　かず',
+            say: '5の　つぎは？',
+            visual: { type: 'dots', rows: [[{ n: 5, frame: 10 }]] },
+            taps: [
+              ['*6*', { type: 'dots', rows: [[{ n: 6, frame: 10 }]] }],
+              ['*7*', { type: 'dots', rows: [[{ n: 7, frame: 10 }]] }],
+              ['*8*', { type: 'dots', rows: [[{ n: 8, frame: 10 }]] }],
+              ['*9*', { type: 'dots', rows: [[{ n: 9, frame: 10 }]] }],
+              ['*10*', { type: 'dots', rows: [[{ n: 10, frame: 10 }]] }],
+            ],
           },
           {
-            heading: 'かずの　ならびかた',
-            visual: { type: 'numberline', min: 0, max: 10, step: 1,
-              marks: [{ at: 7, label: '7', kind: 'key' }] },
-            body: 'かずは　みぎに　いくほど　おおきく　なる。\n7の　となりは　6と　8。すぐ　いえるように　しよう。',
-            point: 'となりの　かずが　すぐ　いえると　けいさんが　はやく　なる。',
+            heading: 'かずの　せん',
+            visual: { type: 'numberline', min: 0, max: 10, step: 1, marks: [{ at: 5, label: '5', kind: 'key' }] },
+            taps: [
+              ['みぎは　*おおきい*', { type: 'numberline', min: 0, max: 10, step: 1, marks: [{ at: 8, label: '8', kind: 'key' }] }],
+              ['ひだりは　*ちいさい*', { type: 'numberline', min: 0, max: 10, step: 1, marks: [{ at: 2, label: '2', kind: 'key' }] }],
+              ['7の　となりは　*6*と　*8*', { type: 'numberline', min: 0, max: 10, step: 1, marks: [{ at: 6, label: '6', kind: 'key' }, { at: 7, label: '7', kind: 'dim' }, { at: 8, label: '8', kind: 'key' }] }],
+            ],
           },
         ],
         quiz: [
@@ -171,28 +173,32 @@ const LEARN_DATA_G1 = [
         sub: '10の　なかま',
         steps: [
           {
-            heading: '10を　わけて　みる',
-            visual: { type: 'tape', rows: [
-              { label: '10は', segs: [{ w: 1, label: 1, kind: 'b' }, { w: 9, label: 9 }] },
-              { label: '10は', segs: [{ w: 2, label: 2, kind: 'b' }, { w: 8, label: 8 }] },
-              { label: '10は', segs: [{ w: 3, label: 3, kind: 'b' }, { w: 7, label: 7 }] },
-              { label: '10は', segs: [{ w: 4, label: 4, kind: 'b' }, { w: 6, label: 6 }] },
-              { label: '10は', segs: [{ w: 5, label: 5, kind: 'b' }, { w: 5, label: 5 }] },
-            ] },
-            body: '10は　いろいろな　わけかたが　できる。\nこの　くみあわせを　おぼえると、たしざんも　ひきざんも　はやく　なるよ。',
-            point: '10の　くみあわせは　さんすうの　たからもの。',
+            heading: '10を　わける',
+            say: 'いろいろに　わけよう',
+            visual: { type: 'tape', max: 10, rows: [{ segs: [{ w: 0, label: '', kind: 'b' }, { w: 10, label: '10' }] }] },
+            taps: [
+              ['10は　*1*と　*9*', { type: 'tape', max: 10, rows: [{ segs: [{ w: 1, label: '1', kind: 'b' }, { w: 9, label: '9' }] }] }],
+              ['10は　*2*と　*8*', { type: 'tape', max: 10, rows: [{ segs: [{ w: 2, label: '2', kind: 'b' }, { w: 8, label: '8' }] }] }],
+              ['10は　*3*と　*7*', { type: 'tape', max: 10, rows: [{ segs: [{ w: 3, label: '3', kind: 'b' }, { w: 7, label: '7' }] }] }],
+              ['10は　*4*と　*6*', { type: 'tape', max: 10, rows: [{ segs: [{ w: 4, label: '4', kind: 'b' }, { w: 6, label: '6' }] }] }],
+              ['10は　*5*と　*5*', { type: 'tape', max: 10, rows: [{ segs: [{ w: 5, label: '5', kind: 'b' }, { w: 5, label: '5' }] }] }],
+            ],
           },
           {
-            heading: 'あわせて　10に　する',
-            visual: { type: 'blocks', rows: 2, cols: 5, filled: 7, label: '7と　3で　10' },
-            body: '7に　いくつ　たすと　10に　なるかな。\nこたえは　3。ぬりつぶされて　いない　ところを　かぞえると　わかるね。',
-            point: '「あと　いくつで　10」を　いつも　かんがえる。',
+            heading: 'あと　いくつで　10？',
+            say: '7は　あと　いくつ？',
+            visual: { type: 'dots', rows: [[{ n: 7, label: '7' }, '＋', { n: 3, kind: 'b', label: '3' }]] },
+            taps: [
+              ['7と　*3*で　10', '1 2'],
+            ],
           },
           {
-            heading: '5の　かたまりで　みる',
-            visual: { type: 'blocks', rows: 2, cols: 5, filled: 8, label: '5と　3で　8' },
-            body: '8は「5と　3」と　みる　ことが　できる。\n5の　かたまりで　みると、かぞえなくても　ぱっと　わかるように　なる。',
-            point: '5と　10の　かたまりで　みる　くせを　つける。',
+            heading: '5の　かたまり',
+            visual: { type: 'dots', rows: [[{ n: 5, label: '5' }, 'と', { n: 3, kind: 'b', label: '3' }]] },
+            taps: [
+              ['*5*の　かたまり', '0'],
+              ['5と　3で　*8*', '1 2'],
+            ],
           },
         ],
         quiz: [
@@ -229,32 +235,37 @@ const LEARN_DATA_G1 = [
         sub: 'わけて　10に　する',
         steps: [
           {
-            heading: 'まず　10を　つくる',
-            visual: { type: 'stack', items: [
-              { type: 'dots', rows: [[{ n: 8, frame: 10, label: '8' }, '＋', { n: 5, kind: 'b', label: '5' }]] },
-              { type: 'text', text: '8 ＋ 5' },
-            ] },
-            body: '8は　あと　2で　10に　なる。\nだから　5を「2と　3」に　わけて　かんがえよう。',
-            point: '「あと　いくつで　10」から　はじめる。',
+            heading: '8 ＋ 5',
+            say: '10を　つくろう',
+            visual: { type: 'dots', rows: [[{ n: 8, label: '8', frame: 10 }, '＋', { n: 5, kind: 'b', label: '5' }]] },
+            taps: [
+              ['8は　あと　*2*で　10'],
+              ['5を　*2*と　*3*に　わける', { type: 'dots', rows: [[{ n: 8, label: '8', frame: 10 }, '＋', { n: 2, kind: 'g', label: '2' }, { n: 3, kind: 'b', label: '3' }]] }],
+              ['8と　2で　*10*', { type: 'dots', rows: [[{ n: 10, label: '10' }, '＋', { n: 3, kind: 'b', label: '3' }]] }],
+              ['10と　3で　*13*'],
+            ],
           },
           {
-            heading: 'さくらんぼに　わける',
-            visual: { type: 'stack', items: [
-              { type: 'dots', rows: [[{ n: 8, label: '8' }, { n: 2, kind: 'g', label: '2' }, 'と', { n: 3, kind: 'b', label: '3' }]] },
-              { type: 'text', text: '8 ＋ 5\n    ↙ ↘\n    2   3\n8＋2＝10　10＋3＝13', mono: true },
-            ] },
-            body: 'したの　かずを　2つに　わけて　かくのが「さくらんぼけいさん」。\n8と　2で　10、のこった　3を　たして　13。',
-            point: '10に　してから　のこりを　たす。',
+            heading: '9 ＋ 4',
+            say: '10を　つくろう',
+            visual: { type: 'dots', rows: [[{ n: 9, label: '9', frame: 10 }, '＋', { n: 4, kind: 'b', label: '4' }]] },
+            taps: [
+              ['9は　あと　*1*で　10'],
+              ['4を　*1*と　*3*に　わける', { type: 'dots', rows: [[{ n: 9, label: '9', frame: 10 }, '＋', { n: 1, kind: 'g', label: '1' }, { n: 3, kind: 'b', label: '3' }]] }],
+              ['9と　1で　*10*', { type: 'dots', rows: [[{ n: 10, label: '10' }, '＋', { n: 3, kind: 'b', label: '3' }]] }],
+              ['10と　3で　*13*'],
+            ],
           },
           {
-            heading: 'なれたら　あたまの　中で',
-            visual: { type: 'table', head: ['しき', '10の　つくりかた', 'こたえ'], rows: [
-              ['9 ＋ 4', '9＋1＝10、のこり3', '13'],
-              ['7 ＋ 6', '7＋3＝10、のこり3', '13'],
-              ['8 ＋ 7', '8＋2＝10、のこり5', '15'],
-            ] },
-            body: 'なんども　れんしゅうすると、わけなくても　こたえが　でるように　なる。\nまずは　ゆっくり　たしかめながら　やろう。',
-            point: 'あせらず　10を　つくる　れんしゅうから。',
+            heading: '7 ＋ 6',
+            say: '10を　つくろう',
+            visual: { type: 'dots', rows: [[{ n: 7, label: '7', frame: 10 }, '＋', { n: 6, kind: 'b', label: '6' }]] },
+            taps: [
+              ['7は　あと　*3*で　10'],
+              ['6を　*3*と　*3*に　わける', { type: 'dots', rows: [[{ n: 7, label: '7', frame: 10 }, '＋', { n: 3, kind: 'g', label: '3' }, { n: 3, kind: 'b', label: '3' }]] }],
+              ['7と　3で　*10*', { type: 'dots', rows: [[{ n: 10, label: '10' }, '＋', { n: 3, kind: 'b', label: '3' }]] }],
+              ['10と　3で　*13*'],
+            ],
           },
         ],
         quiz: [
@@ -300,31 +311,36 @@ const LEARN_DATA_G1 = [
         sub: 'へらす　じゅんばん',
         steps: [
           {
-            heading: '10の　かたまりから　ひく',
-            visual: { type: 'stack', items: [
-              { type: 'dots', rows: [[{ n: 10, label: '10' }, 'と', { n: 3, kind: 'b', label: '3' }]] },
-              { type: 'text', text: '13 − 8' },
-            ] },
-            body: '13は「10と　3」。\n3から　8は　ひけないので、10の　ほうから　ひこう。',
-            point: 'ひけない　ときは　10の　かたまりから。',
+            heading: '13 − 8',
+            say: '13は　10と　3',
+            visual: { type: 'dots', rows: [[{ n: 10, label: '10', cross: 0 }, 'と', { n: 3, kind: 'b', label: '3' }]] },
+            taps: [
+              ['3から　8は　*ひけない*'],
+              ['*10*から　8を　ひく', { type: 'dots', rows: [[{ n: 10, label: '10', cross: 8 }, 'と', { n: 3, kind: 'b', label: '3' }]] }],
+              ['のこりは　*2*'],
+              ['2と　3で　*5*', { type: 'dots', rows: [[{ n: 2, label: '2' }, 'と', { n: 3, kind: 'b', label: '3' }]] }],
+            ],
           },
           {
-            heading: 'やりかた',
-            visual: { type: 'stack', items: [
-              { type: 'dots', rows: [[{ n: 10, cross: 8, label: '10−8＝2' }, 'と', { n: 3, kind: 'b', label: '3' }]] },
-              { type: 'text', text: '13 − 8\n10 − 8 ＝ 2\n2 ＋ 3 ＝ 5', mono: true },
-            ] },
-            body: '10から　8を　ひいて　2。\nのこして　おいた　3を　たして　5。これが　こたえ。',
-            point: '10から　ひいて、のこりを　たす。',
+            heading: '12 − 9',
+            say: '12は　10と　2',
+            visual: { type: 'dots', rows: [[{ n: 10, label: '10', cross: 0 }, 'と', { n: 2, kind: 'b', label: '2' }]] },
+            taps: [
+              ['2から　9は　*ひけない*'],
+              ['*10*から　9を　ひく', { type: 'dots', rows: [[{ n: 10, label: '10', cross: 9 }, 'と', { n: 2, kind: 'b', label: '2' }]] }],
+              ['のこりは　*1*'],
+              ['1と　2で　*3*', { type: 'dots', rows: [[{ n: 1, label: '1' }, 'と', { n: 2, kind: 'b', label: '2' }]] }],
+            ],
           },
           {
-            heading: 'もうひとつの　やりかた',
-            visual: { type: 'stack', items: [
-              { type: 'dots', rows: [[{ n: 10, cross: 5, label: 'つぎに　5' }, 'と', { n: 3, kind: 'b', cross: 3, label: 'さきに　3' }]] },
-              { type: 'text', text: '13 − 3 ＝ 10、10 − 5 ＝ 5' },
-            ] },
-            body: 'さきに　3を　ひいて　10に　してから、のこりを　ひく　やりかたも　ある。\nじぶんが　やりやすい　ほうで　いいよ。',
-            point: 'やりかたは　1つでは　ない。',
+            heading: 'べつの　やりかた',
+            say: '13 − 8',
+            visual: { type: 'dots', rows: [[{ n: 10, label: '10', cross: 0 }, 'と', { n: 3, kind: 'b', label: '3', cross: 0 }]] },
+            taps: [
+              ['さきに　*3*を　ひく', { type: 'dots', rows: [[{ n: 10, label: '10', cross: 0 }, 'と', { n: 3, kind: 'b', label: '3', cross: 3 }]] }],
+              ['つぎに　*5*を　ひく', { type: 'dots', rows: [[{ n: 10, label: '10', cross: 5 }, 'と', { n: 3, kind: 'b', label: '3', cross: 3 }]] }],
+              ['のこりは　*5*'],
+            ],
           },
         ],
         quiz: [
@@ -370,30 +386,39 @@ const LEARN_DATA_G1 = [
         sub: '10が　いくつ',
         steps: [
           {
-            heading: '10の　まとまりに　する',
-            visual: { type: 'blocks', rows: 4, cols: 10, filled: 34, label: '10が　3つと　4こ　→　34' },
-            body: 'たくさん　ある　ものは、10ずつ　まとめると　かぞえやすい。\n10が　3つと　ばらが　4こで　34。',
-            point: '10の　まとまりを　つくって　かぞえる。',
+            heading: '10の　まとまり',
+            visual: { type: 'tens', rows: [[{ t: 1 }, { t: 1 }, { t: 1 }, { o: 4 }]] },
+            taps: [
+              ['*10*', '0'],
+              ['*20*', '1'],
+              ['*30*', '2'],
+              ['30と　4で　*34*', '3'],
+            ],
           },
           {
-            heading: 'じゅうのくらいと　いちのくらい',
-            visual: { type: 'stack', items: [
-              { type: 'tens', rows: [[{ t: 3, o: 4, label: '34' }, { t: 5, label: '50' }, { t: 8, o: 7, label: '87' }]] },
-              { type: 'table', head: ['かず', '10が', 'ばらが'], rows: [
-                ['34', '3つ', '4こ'],
-                ['50', '5つ', '0こ'],
-                ['87', '8つ', '7こ'],
-              ] },
-            ] },
-            body: 'ひだりの　すうじは　10が　いくつ、みぎの　すうじは　ばらが　いくつを　あらわす。\nこれを　じゅうのくらい・いちのくらい　と　いうよ。',
-            point: 'くらいで　いみが　かわる。',
+            heading: '34の　しくみ',
+            visual: { type: 'stack', items: [{ type: 'tens', rows: [[{ t: 3, label: '10が　3つ' }, { o: 4, label: 'ばらが　4つ' }]] }, { type: 'text', text: '34', big: true }] },
+            taps: [
+              ['じゅうのくらいは　*3*', '0'],
+              ['いちのくらいは　*4*', '1'],
+              ['*34*', '2'],
+            ],
           },
           {
-            heading: 'かずの　せん',
-            visual: { type: 'numberline', min: 0, max: 100, step: 20,
-              marks: [{ at: 60, label: '60', kind: 'key' }] },
-            body: '100までの　かずも、かずの　せんで　ならべられる。\nみぎに　いくほど　おおきい　かずだね。',
-            point: 'かずの　せんで　おおきさが　わかる。',
+            heading: '50の　しくみ',
+            visual: { type: 'stack', items: [{ type: 'tens', rows: [[{ t: 5, label: '10が　5つ' }]] }, { type: 'text', text: '50', big: true }] },
+            taps: [
+              ['じゅうのくらいは　*5*', '0'],
+              ['ばらは　ない　→　*0*', '1'],
+            ],
+          },
+          {
+            heading: '100までの　せん',
+            visual: { type: 'numberline', min: 0, max: 100, step: 20, marks: [{ at: 20, label: '20', kind: 'key' }] },
+            taps: [
+              ['*60*', { type: 'numberline', min: 0, max: 100, step: 20, marks: [{ at: 60, label: '60', kind: 'key' }] }],
+              ['みぎほど　*おおきい*', { type: 'numberline', min: 0, max: 100, step: 20, marks: [{ at: 90, label: '90', kind: 'key' }] }],
+            ],
           },
         ],
         quiz: [
@@ -429,61 +454,31 @@ const LEARN_DATA_G1 = [
         sub: 'なかまわけ',
         steps: [
           {
-            heading: 'みの　まわりの　かたち',
-            visual: { type: 'geo', glow: [['しかくの　かど', 'c0', 'つ'], ['さんかくの　かど', 'c1', 'つ'], ['まるは　かどが　ない', 'i2']], w: 300, h: 100, items: [
-              ['p', [[15, 15], [75, 15], [75, 75], [15, 75]], 'a'],
-              ['p', [[150, 12], [185, 75], [115, 75]], 'b'],
-              ['c', 255, 45, 32, 'g'],
-              ['t', 45, 92, 'しかく'],
-              ['t', 150, 92, 'さんかく'],
-              ['t', 255, 92, 'まる'],
-            ] },
-            body: 'まわりを　みると、いろいろな　かたちが　ある。\nまど・とけい・おにぎり…なかまに　わけて　みよう。',
-            point: 'かたちで　なかまわけが　できる。',
+            heading: '3つの　かたち',
+            visual: { type: 'geo', w: 300, h: 100, items: [['p', [[15, 15], [75, 15], [75, 75], [15, 75]], 'a'], ['p', [[150, 12], [185, 75], [115, 75]], 'b'], ['c', 255, 45, 32, 'g']] },
+            taps: [
+              ['*しかく*　かどが　4つ', 'c0', 'つ'],
+              ['*さんかく*　かどが　3つ', 'c1', 'つ'],
+              ['*まる*　かどは　ない', 'i2'],
+            ],
           },
           {
             heading: 'つみきの　かたち',
-            visual: { type: 'stack', items: [
-              { type: 'geo', w: 320, h: 100, items: [
-                ['p', [[6, 40], [68, 40], [68, 74], [6, 74]], 'a'],
-                ['p', [[6, 40], [20, 26], [82, 26], [68, 40]], 'top'],
-                ['p', [[68, 40], [82, 26], [82, 60], [68, 74]], 'side'],
-                ['p', [[108, 34], [148, 34], [148, 74], [108, 74]], 'a'],
-                ['p', [[108, 34], [122, 20], [162, 20], [148, 34]], 'top'],
-                ['p', [[148, 34], [162, 20], [162, 60], [148, 74]], 'side'],
-                ['d', 'M190 22V70A18 7 0 0 0 226 70V22Z', 'a'],
-                ['d', 'M190 22A18 7 0 1 0 226 22A18 7 0 1 0 190 22Z', 'top'],
-                ['c', 282, 48, 25, 'a'],
-                ['d', 'M257 48A25 7.5 0 0 0 307 48', 'none'],
-                ['t', 42, 92, 'はこ', 'small'],
-                ['t', 133, 92, 'さいころ', 'small'],
-                ['t', 208, 92, 'つつ', 'small'],
-                ['t', 282, 92, 'ボール', 'small'],
-              ] },
-              { type: 'table', head: ['かたち', 'とくちょう', 'れい'], rows: [
-                ['はこの　かたち', 'たいらな　めんばかり', 'ティッシュばこ'],
-                ['さいころの　かたち', 'ぜんぶ　おなじ　しかく', 'さいころ'],
-                ['つつの　かたち', 'ころがる', 'かんジュース'],
-                ['ボールの　かたち', 'どこでも　ころがる', 'ボール'],
-              ] },
-            ] },
-            body: 'ころがる　かたち、つみあげられる　かたちが　ある。\nじっさいに　さわって　たしかめると　よく　わかるよ。',
-            point: 'ころがるか、つめるかで　わけられる。',
+            visual: { type: 'geo', w: 320, h: 90, items: [['p', [[6, 40], [68, 40], [68, 74], [6, 74]], 'a'], ['p', [[6, 40], [20, 26], [82, 26], [68, 40]], 'top'], ['p', [[68, 40], [82, 26], [82, 60], [68, 74]], 'side'], ['p', [[108, 34], [148, 34], [148, 74], [108, 74]], 'a'], ['p', [[108, 34], [122, 20], [162, 20], [148, 34]], 'top'], ['p', [[148, 34], [162, 20], [162, 60], [148, 74]], 'side'], ['d', 'M190 22V70A18 7 0 0 0 226 70V22Z', 'a'], ['d', 'M190 22A18 7 0 1 0 226 22A18 7 0 1 0 190 22Z', 'top'], ['c', 282, 48, 25, 'a'], ['d', 'M257 48A25 7.5 0 0 0 307 48', 'none']] },
+            taps: [
+              ['*はこ*　つめる', 'i0+i1+i2'],
+              ['*さいころ*　ぜんぶ　おなじ　しかく', 'i3+i4+i5'],
+              ['*つつ*　ころがる', 'i6'],
+              ['*ボール*　どこでも　ころがる', 'i8'],
+            ],
           },
           {
             heading: 'かたちを　うつす',
-            visual: { type: 'stack', items: [
-              { type: 'geo', w: 280, h: 90, items: [
-                ['p', [[10, 34], [72, 34], [72, 78], [10, 78]], 'a'],
-                ['p', [[10, 34], [26, 18], [88, 18], [72, 34]], 'top'],
-                ['p', [[72, 34], [88, 18], [88, 62], [72, 78]], 'side'],
-                ['t', 130, 50, '→', 'big'],
-                ['p', [[180, 34], [242, 34], [242, 78], [180, 78]], 'b'],
-              ] },
-              { type: 'text', text: 'はこの　めんを　かみに　うつすと　しかくが　でてくる' },
-            ] },
-            body: 'つみきの　めんを　えんぴつで　なぞると、まる・さんかく・しかくが　でてくる。\nたいらな　かたちと　つみきは　つながって　いるんだね。',
-            point: 'めんを　うつすと　たいらな　かたちに　なる。',
+            visual: { type: 'geo', w: 260, h: 90, items: [['p', [[10, 34], [72, 34], [72, 78], [10, 78]], 'a'], ['p', [[10, 34], [26, 18], [88, 18], [72, 34]], 'top'], ['p', [[72, 34], [88, 18], [88, 62], [72, 78]], 'side'], ['t', 130, 54, '→', 'big']] },
+            taps: [
+              ['めんを　かみに　うつすと', 'i0'],
+              ['*しかく*に　なる', [['p', [[180, 34], [242, 34], [242, 78], [180, 78]]]]],
+            ],
           },
         ],
         quiz: [
@@ -531,44 +526,47 @@ const LEARN_DATA_G1 = [
         sub: 'はしを　そろえる',
         steps: [
           {
-            heading: 'はしを　そろえて　くらべる',
-            visual: { type: 'geo', w: 300, h: 150, items: [
-              ['t', 12, 28, '○', 'big'],
-              ['p', [[40, 8], [236, 8], [250, 17], [236, 26], [40, 26]], 'a'],
-              ['p', [[40, 34], [186, 34], [200, 43], [186, 52], [40, 52]], 'b'],
-              ['l', 40, 0, 40, 60, 'hot'],
-              ['t', 12, 108, '×', 'big'],
-              ['p', [[40, 88], [236, 88], [250, 97], [236, 106], [40, 106]], 'a'],
-              ['p', [[110, 114], [256, 114], [270, 123], [256, 132], [110, 132]], 'b'],
-              ['t', 150, 142, 'はしが　ずれて　いる', 'small'],
-            ] },
-            body: 'ながさを　くらべる　ときは、かならず　かたほうの　はしを　そろえる。\nずれて　いると　どちらが　ながいか　わからない。',
-            point: 'はしを　そろえるのが　きほん。',
+            heading: 'どちらが　ながい？',
+            visual: { type: 'geo', w: 290, h: 80, items: [['p', [[30, 8], [226, 8], [240, 19], [226, 30], [30, 30]], 'a'], ['p', [[30, 46], [176, 46], [190, 57], [176, 68], [30, 68]], 'b']] },
+            taps: [
+              ['*はし*を　そろえる', [['l', 30, 2, 30, 74]]],
+              ['はみだした　ほうが　*ながい*', [['l', 190, 19, 240, 19]]],
+            ],
           },
           {
-            heading: 'いくつぶんで　くらべる',
-            visual: { type: 'blocks', rows: 1, cols: 7, filled: 7, label: 'けしゴム　7こぶん' },
-            body: 'うごかせない　ものは、おなじ　ものが　いくつぶんかで　くらべられる。\nえんぴつ　なんぼんぶん、ますめ　いくつぶん　という　かんがえかた。',
-            point: 'おなじ　ものを　つかって　くらべる。',
+            heading: 'これは　だめ',
+            visual: { type: 'geo', w: 290, h: 80, items: [['p', [[20, 8], [216, 8], [230, 19], [216, 30], [20, 30]], 'a'], ['p', [[90, 46], [236, 46], [250, 57], [236, 68], [90, 68]], 'b']] },
+            taps: [
+              ['はしが　*ずれて　いる*', [['l', 20, 2, 20, 36], ['l', 90, 40, 90, 74]]],
+              ['くらべられない！'],
+            ],
           },
           {
-            heading: 'かさは　コップで　くらべる',
-            visual: { type: 'kasa', rows: [
-              ['あか', { v: 'cup', n: 5 }],
-              ['あお', { v: 'cup', n: 3 }],
-            ] },
-            body: 'あかい　すいとうの　水は　コップ　5はいぶん。\nあおい　すいとうの　水は　コップ　3ばいぶん。\nあかの　ほうが　2はいぶん　おおいね。',
-            point: 'おなじ　おおきさの　コップで　くらべる。',
+            heading: 'いくつぶん？',
+            say: 'けしゴムを　ならべよう',
+            visual: { type: 'blocks', rows: 1, cols: 7, filled: 0 },
+            taps: [
+              ['けしゴム　*7こぶん*', { type: 'blocks', rows: 1, cols: 7, filled: 7 }],
+            ],
           },
           {
-            heading: 'かさ・ひろさも　おなじ',
-            visual: { type: 'table', head: ['くらべる　もの', 'くらべかた'], rows: [
-              ['ながさ', 'はしを　そろえる／いくつぶん'],
-              ['かさ', 'おなじ　コップ　なんばいぶん'],
-              ['ひろさ', 'かさねる／ますめ　いくつぶん'],
-            ] },
-            body: 'どれも「おなじ　ものが　いくつぶんか」で　くらべられる。\n2ねんせいで　ならう　cm や　L の　もとに　なる　かんがえかただよ。',
-            point: '「いくつぶん」が　たんいの　もと。',
+            heading: 'かさくらべ',
+            say: 'コップで　くらべよう',
+            visual: { type: 'kasa', rows: [['あか', { v: 'cup', n: 5 }], ['あお', { v: 'cup', n: 3 }]] },
+            taps: [
+              ['あかは　*5はい*', '1-5'],
+              ['あおは　*3ばい*', '7-9'],
+              ['*あか*が　2はい　おおい'],
+            ],
+          },
+          {
+            heading: 'くらべかた',
+            visual: { type: 'cards', items: [{ label: 'ながさ', sub: 'はしを　そろえる', kind: 'key' }, { label: 'かさ', sub: 'おなじ　コップ', kind: 'shugo' }, { label: 'ひろさ', sub: 'かさねる', kind: 'shushoku' }] },
+            taps: [
+              ['*はし*を　そろえる', '0'],
+              ['おなじ　*コップ*で　はかる', '1'],
+              ['*かさねて*　くらべる', '2'],
+            ],
           },
         ],
         quiz: [
@@ -609,40 +607,40 @@ const LEARN_DATA_G1 = [
         steps: [
           {
             heading: 'ちいさい「っ」',
-            visual: { type: 'cards', items: [
-              { label: 'きって', sub: 'きっ・て', kind: 'key' },
-              { label: 'らっぱ', sub: 'らっ・ぱ', kind: 'key' },
-            ] },
-            body: 'ちいさい「っ」は、おとを　いちど　とめる　しるし。\nますめの　みぎうえに　ちいさく　かくよ。',
-            point: '「っ」は　ちいさく、みぎうえに　かく。',
+            say: 'よんで　みよう',
+            visual: { type: 'text', text: 'きて', big: true },
+            taps: [
+              ['「っ」が　はいると', { type: 'text', text: 'きって', big: true }],
+              ['おとが　*とまる*'],
+            ],
           },
           {
-            heading: 'ちいさい「ゃ・ゅ・ょ」',
-            visual: { type: 'cards', items: [
-              { label: 'きゃ' }, { label: 'しゅ' }, { label: 'ちょ' },
-            ] },
-            body: 'ちいさい「ゃ・ゅ・ょ」は、まえの　じと　あわせて　ひとつの　おとに　なる。\n「きや」では　なく「きゃ」と　よむよ。',
-            point: 'まえの　じと　セットで　1つの　おと。',
+            heading: 'ちいさい「ゃゅょ」',
+            visual: { type: 'text', text: 'きや', big: true },
+            taps: [
+              ['ちいさく　すると　*きゃ*', { type: 'text', text: 'きゃ', big: true }],
+              ['*しゅ*', { type: 'text', text: 'しゅ', big: true }],
+              ['*ちょ*　1つの　おと', { type: 'text', text: 'ちょ', big: true }],
+            ],
           },
           {
             heading: 'のばす　おん',
-            visual: { type: 'table', head: ['ひらがな', 'かたかな'], rows: [
-              ['おかあさん', '—'],
-              ['おにいさん', '—'],
-              ['ケーキ', 'ー（ぼう）で　のばす'],
-            ] },
-            body: 'ひらがなでは「あ・い・う」を　たして　のばす。\nかたかなでは「ー」という　ぼうを　つかうのが　やくそく。',
-            point: 'かたかなの　のばす　おんは「ー」。',
+            visual: { type: 'text', text: 'おばさん', big: true },
+            taps: [
+              ['「あ」で　のばす', { type: 'text', text: 'おばあさん', big: true }],
+              ['「い」で　のばす', { type: 'text', text: 'おにいさん', big: true }],
+              ['かたかなは　*ー*', { type: 'text', text: 'ケーキ', big: true }],
+            ],
           },
           {
-            heading: '「は・へ・を」の　つかいかた',
-            visual: { type: 'table', head: ['かく', 'よむ', 'つかいかた'], rows: [
-              ['は', 'わ', 'わたしは'],
-              ['へ', 'え', 'がっこうへ'],
-              ['を', 'お', 'ほんを　よむ'],
-            ] },
-            body: 'かきかたと　よみかたが　ちがう　じが　ある。\nことばと　ことばを　つなぐ　ときに　つかうよ。',
-            point: 'つなぐ　ときは　は・へ・を。',
+            heading: 'は・へ・を',
+            say: 'なんと　よむ？',
+            visual: { type: 'sentence', words: [{ text: 'わたし' }, { text: 'は', kind: 'key' }, { text: '　いく' }] },
+            taps: [
+              ['「は」は　*わ*と　よむ', '0'],
+              ['「へ」は　*え*と　よむ', { type: 'sentence', words: [{ text: 'がっこう' }, { text: 'へ', kind: 'key' }, { text: '　いく' }] }],
+              ['「を」は　*お*と　よむ', { type: 'sentence', words: [{ text: 'ほん' }, { text: 'を', kind: 'key' }, { text: '　よむ' }] }],
+            ],
           },
         ],
         quiz: [
@@ -682,34 +680,31 @@ const LEARN_DATA_G1 = [
         sub: 'おなじ　なかま',
         steps: [
           {
-            heading: 'おなじ　なかまで　あつめる',
-            visual: { type: 'table', head: ['なかま', 'ことば'], rows: [
-              ['どうぶつ', 'いぬ・ねこ・うさぎ'],
-              ['くだもの', 'りんご・みかん・ぶどう'],
-              ['のりもの', 'でんしゃ・バス・ひこうき'],
-            ] },
-            body: 'ことばは　なかまに　わけられる。\nおなじ　なかまで　あつめると、あたらしい　ことばも　おぼえやすく　なるよ。',
-            point: 'なかまで　おぼえると　ふえやすい。',
+            heading: 'なかまを　あつめる',
+            visual: { type: 'cards', items: [{ label: 'いぬ', kind: 'key' }, { label: 'ねこ', kind: 'key' }, { label: 'りんご', kind: 'shugo' }, { label: 'みかん', kind: 'shugo' }, { label: 'バス', kind: 'shushoku' }, { label: 'でんしゃ', kind: 'shushoku' }] },
+            taps: [
+              ['*どうぶつ*', '0 1'],
+              ['*くだもの*', '2 3'],
+              ['*のりもの*', '4 5'],
+            ],
           },
           {
-            heading: 'うごきを　あらわす　ことば',
-            visual: { type: 'cards', items: [
-              { label: 'はしる', kind: 'jutsugo' },
-              { label: 'たべる', kind: 'jutsugo' },
-              { label: 'よむ', kind: 'jutsugo' },
-            ] },
-            body: '「なにを　する」を　あらわす　ことばの　なかま。\n2ねんせいで　ならう「じゅつご」に　つながるよ。',
-            point: 'うごきの　ことばは　ぶんの　おわりに　くる。',
+            heading: 'うごきの　ことば',
+            visual: { type: 'sentence', words: [{ text: 'いぬが　' }, { text: 'はしる', kind: 'jutsugo' }] },
+            taps: [
+              ['どう　する？　→　*はしる*', '0'],
+              ['*たべる*', { type: 'sentence', words: [{ text: 'ねこが　' }, { text: 'たべる', kind: 'jutsugo' }] }],
+              ['*うごき*の　ことば'],
+            ],
           },
           {
-            heading: 'ようすを　あらわす　ことば',
-            visual: { type: 'cards', items: [
-              { label: 'おおきい', kind: 'shushoku' },
-              { label: 'あかい', kind: 'shushoku' },
-              { label: 'たのしい', kind: 'shushoku' },
-            ] },
-            body: '「どんな」を　あらわす　ことばの　なかま。\nこれを　つかうと、ぶんが　くわしく　なる。',
-            point: 'ようすの　ことばで　ぶんが　くわしく　なる。',
+            heading: 'ようすの　ことば',
+            visual: { type: 'sentence', words: [{ text: 'おおきい', kind: 'shushoku' }, { text: '　いぬ' }] },
+            taps: [
+              ['どんな　いぬ？　→　*おおきい*', '0'],
+              ['*あかい*', { type: 'sentence', words: [{ text: 'あかい', kind: 'shushoku' }, { text: '　りんご' }] }],
+              ['*ようす*の　ことば'],
+            ],
           },
         ],
         quiz: [
@@ -747,21 +742,24 @@ const LEARN_DATA_G1 = [
         steps: [
           {
             heading: '2ずつ　ふやす',
-            visual: { type: 'dots', rows: [[{ n: 2, per: 2, label: '2' }, '＋', { n: 2, per: 2, kind: 'b', label: '2' }, '＝', { n: 4, per: 2, kind: 'g', label: '4' }]] },
-            body: '2こに　2こ　たすと　4こ。\nこの　4が、つぎの　もんだいの　はじめの　かずに　なるよ。',
-            point: 'まえの　こたえを　おぼえて　おこう。',
-          },
-          {
-            heading: 'こたえに　また　2を　たす',
-            visual: { type: 'dots', rows: [[{ n: 4, per: 2, kind: 'g', label: '4' }, '＋', { n: 2, per: 2, kind: 'b', label: '2' }, '＝', { n: 6, per: 2, label: '6' }]] },
-            body: 'さっきの　こたえの　4に、また　2を　たすと　6。\n2、4、6、8、10と　ふえて　いくよ。',
-            point: 'おなじ　かずだけ　ふえて　いく。',
+            say: 'まず　2こ',
+            visual: { type: 'dots', rows: [[{ n: 2, frame: 10 }]] },
+            taps: [
+              ['2 ＋ 2 ＝ *4*', { type: 'dots', rows: [[{ n: 4, frame: 10 }]] }],
+              ['4 ＋ 2 ＝ *6*', { type: 'dots', rows: [[{ n: 6, frame: 10 }]] }],
+              ['6 ＋ 2 ＝ *8*', { type: 'dots', rows: [[{ n: 8, frame: 10 }]] }],
+              ['8 ＋ 2 ＝ *10*', { type: 'dots', rows: [[{ n: 10, frame: 10 }]] }],
+            ],
           },
           {
             heading: '5ずつ　ふやす',
-            visual: { type: 'dots', rows: [[{ n: 5, label: '5' }, { n: 10, label: '10' }, { n: 15, label: '15' }]] },
-            body: '5、10、15、20。\n5ずつだと、5と　0が　かわりばんこに　でて　くるね。',
-            point: 'こえに　だして　かぞえると　おぼえやすい。',
+            say: 'まず　5こ',
+            visual: { type: 'dots', rows: [[{ n: 5, frame: 20 }]] },
+            taps: [
+              ['5 ＋ 5 ＝ *10*', { type: 'dots', rows: [[{ n: 10, frame: 20 }]] }],
+              ['10 ＋ 5 ＝ *15*', { type: 'dots', rows: [[{ n: 15, frame: 20 }]] }],
+              ['15 ＋ 5 ＝ *20*', { type: 'dots', rows: [[{ n: 20, frame: 20 }]] }],
+            ],
           },
         ],
         quiz: [
@@ -776,24 +774,32 @@ const LEARN_DATA_G1 = [
         steps: [
           {
             heading: '6ずつ　ふやす',
-            visual: { type: 'dots', rows: [[{ n: 6, per: 3, label: '6' }, '＋', { n: 6, per: 3, kind: 'b', label: '6' }, '＝', { n: 12, per: 3, kind: 'g', label: '12' }]] },
-            body: '6こに　6こ　たすと　12こ。\nつぎは　12に　6を　たすよ。',
-            point: 'まえの　こたえに、おなじ　かずを　たす。',
+            say: 'まず　6こ',
+            visual: { type: 'dots', rows: [[{ n: 6, frame: 24, per: 6 }]] },
+            taps: [
+              ['6 ＋ 6 ＝ *12*', { type: 'dots', rows: [[{ n: 12, frame: 24, per: 6 }]] }],
+              ['12 ＋ 6 ＝ *18*', { type: 'dots', rows: [[{ n: 18, frame: 24, per: 6 }]] }],
+              ['18 ＋ 6 ＝ *24*', { type: 'dots', rows: [[{ n: 24, frame: 24, per: 6 }]] }],
+            ],
           },
           {
-            heading: 'きりの　よい　かずを　つくる',
-            visual: { type: 'tape', rows: [
-              { label: '18＋6', segs: [{ w: 18, label: '18' }, { w: 2, label: '2', kind: 'b' }, { w: 4, label: '4', kind: 'g' }] },
-              { label: '20＋4', segs: [{ w: 20, label: '20' }, { w: 4, label: '4', kind: 'g' }] },
-            ] },
-            body: '18に　6を　たす　とき。\n6を　2と　4に　わけて、18に　2を　たすと　20。\nのこりの　4を　たして　24。',
-            point: 'さきに　20や　30を　つくると　かんたん。',
+            heading: '18 ＋ 6',
+            say: 'さきに　20を　つくる',
+            visual: { type: 'tape', max: 24, rows: [{ segs: [{ w: 18, label: '18' }, { w: 2, label: '2', kind: 'b' }, { w: 4, label: '4', kind: 'g' }] }, { segs: [{ w: 20, label: '20' }, { w: 4, label: '4', kind: 'g' }] }] },
+            taps: [
+              ['6を　*2*と　*4*に　わける', '1 2'],
+              ['18と　2で　*20*', '3'],
+              ['20と　4で　*24*', '4'],
+            ],
           },
           {
-            heading: '9ずつは　10を　つかう',
-            visual: { type: 'numberline', min: 9, max: 19, step: 1, marks: [{ at: 9, label: '9', kind: 'key' }, { at: 18, label: '18', kind: 'key' }, { at: 19, label: '19' }] },
-            body: '9を　たす　ときは、10を　たしてから　1を　ひいても　いいよ。\n9に　10を　たして　19。1を　ひいて　18。',
-            point: '9は「10より　1　ちいさい」。',
+            heading: '9 ＋ 9',
+            say: '9は　10より　1　ちいさい',
+            visual: { type: 'numberline', min: 9, max: 19, step: 1, marks: [{ at: 9, label: '9', kind: 'key' }] },
+            taps: [
+              ['*10*　たして　19', { type: 'numberline', min: 9, max: 19, step: 1, marks: [{ at: 19, label: '19', kind: 'key' }] }],
+              ['1　もどって　*18*', { type: 'numberline', min: 9, max: 19, step: 1, marks: [{ at: 18, label: '18', kind: 'key' }] }],
+            ],
           },
         ],
         quiz: [
@@ -820,28 +826,31 @@ const LEARN_DATA_G1 = [
         sub: 'たしざん',
         steps: [
           {
-            heading: 'かずに　しるしを　つける',
-            visual: { type: 'sentence', words: [
-              { text: 'あめを　' }, { text: '5こ', kind: 'key' }, { text: '　もっています。　' },
-              { text: '3こ', kind: 'key' }, { text: '　もらいました。　ぜんぶで　なんこ？' },
-            ] },
-            body: 'まず、かずを　さがそう。\nこの　おはなしには　5こと　3こが　でて　くるね。',
-            point: 'かずを　2つ　みつける。',
+            heading: 'かずを　みつける',
+            say: 'かずは　どこ？',
+            visual: { type: 'sentence', words: [{ text: 'あめを　' }, { text: '5こ', kind: 'key' }, { text: '　もっています。　' }, { text: '3こ', kind: 'key' }, { text: '　' }, { text: 'もらいました。', kind: 'shugo' }, { text: '　ぜんぶで　なんこ？' }] },
+            taps: [
+              ['*5こ*', '0'],
+              ['*3こ*', '1'],
+              ['もらうと　*ふえる*', '2'],
+            ],
           },
           {
-            heading: 'ふえる　ことばを　さがす',
-            visual: { type: 'cards', items: [
-              { label: 'もらいました', kind: 'shugo' }, { label: 'ふえました', kind: 'shugo' },
-              { label: 'ぜんぶで', kind: 'shugo' }, { label: 'あわせて', kind: 'shugo' },
-            ] },
-            body: 'この　ことばが　あったら、かずは　ふえるよ。\nふえる　ときは　たしざん。',
-            point: '「もらう」「あわせて」は　たしざん。',
+            heading: 'ふえる　ことば',
+            visual: { type: 'cards', items: [{ label: 'もらう', kind: 'shugo' }, { label: 'ふえる', kind: 'shugo' }, { label: 'ぜんぶで', kind: 'shugo' }, { label: 'あわせて', kind: 'shugo' }] },
+            taps: [
+              ['この　ことばが　あったら', '0-3'],
+              ['*たしざん*'],
+            ],
           },
           {
             heading: 'しきに　する',
             visual: { type: 'dots', rows: [[{ n: 5, label: '5こ' }, '＋', { n: 3, kind: 'b', label: '3こ' }, '＝', { n: 8, kind: 'g', label: '8こ' }]] },
-            body: '5こに　3こ　ふえたから、5 ＋ 3 ＝ 8。\nこたえは　8こ。',
-            point: 'さいごに「なんこ？」に　こたえる。',
+            taps: [
+              ['はじめは　*5こ*', '0'],
+              ['3こ　ふえた', '1 2'],
+              ['5 ＋ 3 ＝ *8*', '3 4'],
+            ],
           },
         ],
         quiz: [
@@ -855,28 +864,31 @@ const LEARN_DATA_G1 = [
         sub: 'ひきざん',
         steps: [
           {
-            heading: 'かずに　しるしを　つける',
-            visual: { type: 'sentence', words: [
-              { text: 'あめを　' }, { text: '8こ', kind: 'key' }, { text: '　もっています。　' },
-              { text: '3こ', kind: 'key' }, { text: '　たべました。　のこりは　なんこ？' },
-            ] },
-            body: 'まず、かずを　さがそう。\nこの　おはなしには　8こと　3こが　でて　くるね。',
-            point: 'かずを　2つ　みつける。',
+            heading: 'かずを　みつける',
+            say: 'かずは　どこ？',
+            visual: { type: 'sentence', words: [{ text: 'あめを　' }, { text: '8こ', kind: 'key' }, { text: '　もっています。　' }, { text: '3こ', kind: 'key' }, { text: '　' }, { text: 'たべました。', kind: 'jutsugo' }, { text: '　のこりは　なんこ？' }] },
+            taps: [
+              ['*8こ*', '0'],
+              ['*3こ*', '1'],
+              ['たべると　*へる*', '2'],
+            ],
           },
           {
-            heading: 'へる　ことばを　さがす',
-            visual: { type: 'cards', items: [
-              { label: 'たべました', kind: 'jutsugo' }, { label: 'あげました', kind: 'jutsugo' },
-              { label: 'つかいました', kind: 'jutsugo' }, { label: 'のこりは', kind: 'jutsugo' },
-            ] },
-            body: 'この　ことばが　あったら、かずは　へるよ。\nへる　ときは　ひきざん。',
-            point: '「あげる」「のこりは」は　ひきざん。',
+            heading: 'へる　ことば',
+            visual: { type: 'cards', items: [{ label: 'たべる', kind: 'jutsugo' }, { label: 'あげる', kind: 'jutsugo' }, { label: 'つかう', kind: 'jutsugo' }, { label: 'のこりは', kind: 'jutsugo' }] },
+            taps: [
+              ['この　ことばが　あったら', '0-3'],
+              ['*ひきざん*'],
+            ],
           },
           {
             heading: 'しきに　する',
-            visual: { type: 'dots', rows: [[{ n: 8, cross: 3, label: '8こから　3こ　へる' }, '＝', { n: 5, kind: 'g', label: '5こ' }]] },
-            body: '8こから　3こ　へったから、8 － 3 ＝ 5。\nこたえは　5こ。',
-            point: 'おおい　かずから　ひく。',
+            say: 'はじめは　8こ',
+            visual: { type: 'dots', rows: [[{ n: 8, cross: 0 }]] },
+            taps: [
+              ['3こ　へった', { type: 'dots', rows: [[{ n: 8, cross: 3 }]] }],
+              ['8 − 3 ＝ *5*'],
+            ],
           },
         ],
         quiz: [
@@ -904,21 +916,31 @@ const LEARN_DATA_G1 = [
         steps: [
           {
             heading: 'ちょうど　なんじ',
-            visual: { type: 'clock', items: [{ h: 3, m: 0, label: '3じ' }, { h: 8, m: 0, label: '8じ' }] },
-            body: 'ながい　はりが　12の　とき、「ちょうど　なんじ」。\nみじかい　はりが　さす　かずを　よもう。',
-            point: 'みじかい　はりが「なんじ」。',
+            say: 'ながい　はりは　12',
+            visual: { type: 'clock', items: [{ h: 3, m: 0 }] },
+            taps: [
+              ['みじかい　はりが　3　→　*3じ*'],
+              ['みじかい　はりが　8　→　*8じ*', { type: 'clock', items: [{ h: 8, m: 0 }] }],
+            ],
           },
           {
             heading: 'なんじはん',
-            visual: { type: 'clock', items: [{ h: 3, m: 30, label: '3じはん' }] },
-            body: 'ながい　はりが　6の　とき、「はん」。\nみじかい　はりは　3と　4の　あいだに　いるね。',
-            point: 'ながい　はりが　6なら「はん」。',
+            say: '3じ',
+            visual: { type: 'clock', items: [{ h: 3, m: 0 }] },
+            taps: [
+              ['ながい　はりが　*6*', { type: 'clock', items: [{ h: 3, m: 30 }] }],
+              ['*3じはん*'],
+            ],
           },
           {
-            heading: 'あいだの　ときは　すすむ　まえの　かず',
-            visual: { type: 'clock', items: [{ h: 9, m: 30, label: '9じはん' }] },
-            body: 'みじかい　はりが　9と　10の　あいだ。\nまだ　10じに　なって　いないから、9じはん。',
-            point: 'とおりすぎた　かずを　よむ。',
+            heading: '9じはん？　10じはん？',
+            say: '9じ',
+            visual: { type: 'clock', items: [{ h: 9, m: 0 }] },
+            taps: [
+              ['9と　10の　*あいだ*', { type: 'clock', items: [{ h: 9, m: 30 }] }],
+              ['まだ　10じでは　ない'],
+              ['*9じはん*'],
+            ],
           },
         ],
         quiz: [
@@ -932,28 +954,40 @@ const LEARN_DATA_G1 = [
         sub: 'はりを　すすめる',
         steps: [
           {
-            heading: '30ぷんは　はんぶん　まわる',
-            visual: { type: 'clock', items: [{ h: 3, m: 0, label: '3じ' }, '→', { h: 3, m: 30, from: 0, label: '3じはん' }] },
-            body: 'ながい　はりが　はんぶん　まわると　30ぷん。\n3じの　30ぷんごは　3じはん。',
-            point: '30ぷん　たつと、12から　6へ。',
+            heading: '30ぷん',
+            say: '3じ',
+            visual: { type: 'clock', items: [{ h: 3, m: 0, from: 0 }] },
+            taps: [
+              ['はんぶん　まわると　*30ぷん*', { type: 'clock', items: [{ h: 3, m: 30, from: 0 }] }],
+              ['3じの　30ぷんごは　*3じはん*'],
+            ],
           },
           {
             heading: '「はん」の　30ぷんご',
-            visual: { type: 'clock', items: [{ h: 3, m: 30, label: '3じはん' }, '→', { h: 4, m: 0, label: '4じ' }] },
-            body: '3じはんから　30ぷん　たつと、ながい　はりは　12に　もどる。\nつぎの　4じに　なるよ。',
-            point: '「はん」の　30ぷんごは、つぎの　「なんじ」。',
+            say: '3じはん',
+            visual: { type: 'clock', items: [{ h: 3, m: 30 }] },
+            taps: [
+              ['30ぷん　すすむと　*4じ*', { type: 'clock', items: [{ h: 4, m: 0 }] }],
+            ],
           },
           {
-            heading: '1じかんは　ひとまわり',
-            visual: { type: 'clock', items: [{ h: 3, m: 0, label: '3じ' }, '→', { h: 4, m: 0, label: '4じ' }] },
-            body: 'ながい　はりが　ぐるっと　ひとまわりすると　1じかん。\nみじかい　はりが　1つ　すすむよ。',
-            point: '1じかん ＝ 60ぷん。',
+            heading: '1じかん',
+            say: '3じ',
+            visual: { type: 'clock', items: [{ h: 3, m: 0 }] },
+            taps: [
+              ['ながい　はりが　*ひとまわり*', { type: 'clock', items: [{ h: 4, m: 0 }] }],
+              ['これが　*1じかん*'],
+              ['1じかん　＝　*60ぷん*'],
+            ],
           },
           {
             heading: '1じかん30ぷんご',
-            visual: { type: 'clock', items: [{ h: 3, m: 0, label: '3じ' }, '→', { h: 4, m: 0, label: '4じ' }, '→', { h: 4, m: 30, label: '4じはん' }] },
-            body: 'さきに　1じかん　すすめて　4じ。\nそこから　30ぷん　すすめて　4じはん。',
-            point: '1じかんと　30ぷんに　わけて　すすめる。',
+            say: '3じ',
+            visual: { type: 'clock', items: [{ h: 3, m: 0 }] },
+            taps: [
+              ['1じかんで　*4じ*', { type: 'clock', items: [{ h: 4, m: 0 }] }],
+              ['30ぷんで　*4じはん*', { type: 'clock', items: [{ h: 4, m: 30 }] }],
+            ],
           },
         ],
         quiz: [
@@ -968,21 +1002,33 @@ const LEARN_DATA_G1 = [
         steps: [
           {
             heading: 'すうじ　1つで　5ふん',
-            visual: { type: 'clock', items: [{ h: 2, m: 5, from: 0, label: '2じ5ふん' }, { h: 2, m: 10, from: 0, label: '2じ10ぷん' }] },
-            body: 'ながい　はりは、すうじ　1つ　すすむと　5ふん。\n1の　ところは　5ふん、2の　ところは　10ぷん。',
-            point: '5、10、15と　5とびで　かぞえる。',
+            say: '2じ',
+            visual: { type: 'clock', items: [{ h: 2, m: 0, from: 0 }] },
+            taps: [
+              ['1の　ところ　→　*5ふん*', { type: 'clock', items: [{ h: 2, m: 5, from: 0 }] }],
+              ['2の　ところ　→　*10ぷん*', { type: 'clock', items: [{ h: 2, m: 10, from: 0 }] }],
+              ['3の　ところ　→　*15ふん*', { type: 'clock', items: [{ h: 2, m: 15, from: 0 }] }],
+            ],
           },
           {
-            heading: 'かぞえて　みよう',
-            visual: { type: 'clock', items: [{ h: 2, m: 20, from: 0, label: '2じ20ぷん' }] },
-            body: 'ながい　はりが　4の　ところ。\n5、10、15、20。だから　20ぷん。',
-            point: '12から　じゅんばんに　5とび。',
+            heading: '5とびで　かぞえる',
+            say: '4の　ところは　なんぷん？',
+            visual: { type: 'clock', items: [{ h: 2, m: 0, from: 0 }] },
+            taps: [
+              ['*5*', { type: 'clock', items: [{ h: 2, m: 5, from: 0 }] }],
+              ['*10*', { type: 'clock', items: [{ h: 2, m: 10, from: 0 }] }],
+              ['*15*', { type: 'clock', items: [{ h: 2, m: 15, from: 0 }] }],
+              ['4の　ところは　*20ぷん*', { type: 'clock', items: [{ h: 2, m: 20, from: 0 }] }],
+            ],
           },
           {
-            heading: '6から　かぞえると　はやい',
-            visual: { type: 'clock', items: [{ h: 2, m: 40, from: 30, label: '2じ40ぷん' }] },
-            body: '6の　ところは　30ぷん。\nそこから　35、40。8の　ところは　40ぷん。',
-            point: '3は　15ふん、6は　30ぷん、9は　45ふん。',
+            heading: '6から　かぞえる',
+            say: '6は　30ぷん',
+            visual: { type: 'clock', items: [{ h: 2, m: 30, from: 0 }] },
+            taps: [
+              ['*35*', { type: 'clock', items: [{ h: 2, m: 35, from: 0 }] }],
+              ['8の　ところは　*40ぷん*', { type: 'clock', items: [{ h: 2, m: 40, from: 0 }] }],
+            ],
           },
         ],
         quiz: [
@@ -1010,29 +1056,31 @@ const LEARN_DATA_G1 = [
         steps: [
           {
             heading: 'おかねは　6しゅるい',
-            visual: { type: 'cards', items: [
-              { label: '1円' }, { label: '5円' }, { label: '10円', kind: 'shushoku' },
-              { label: '50円', kind: 'shushoku' }, { label: '100円', kind: 'shugo' }, { label: '500円', kind: 'shugo' },
-            ] },
-            body: 'おかねの　たまは　6しゅるい。\nかいて　ある　かずが、その　おかねの　おおきさだよ。',
-            point: '1、5、10、50、100、500。',
+            visual: { type: 'money', rows: [{ coins: [1, 5] }, { coins: [10, 50] }, { coins: [100, 500] }] },
+            taps: [
+              ['*1円*と　*5円*', '0 1'],
+              ['*10円*と　*50円*', '2 3'],
+              ['*100円*と　*500円*', '4 5'],
+            ],
           },
           {
-            heading: 'おおきい　おかねから　つかう',
-            visual: { type: 'cards', items: [
-              { label: '100円', kind: 'shugo' }, { label: '10円', kind: 'shushoku' }, { label: '10円', kind: 'shushoku' },
-              { label: '1円' }, { label: '1円' }, { label: '1円' },
-            ] },
-            body: '123円を　つくる　とき。\n100円を　1まい、10円を　2まい、1円を　3まい。',
-            point: 'ひゃく、じゅう、いちの　じゅんに　えらぶ。',
+            heading: '123円を　つくる',
+            say: 'おおきい　おかねから',
+            visual: { type: 'money', rows: [{ coins: [100] }, { coins: [10, 10] }, { coins: [1, 1, 1] }] },
+            taps: [
+              ['100円が　*1まい*', '0'],
+              ['10円が　*2まい*', '1 2'],
+              ['1円が　*3まい*', '3-5'],
+            ],
           },
           {
-            heading: '5と　50を　つかうと　はやい',
-            visual: { type: 'cards', items: [
-              { label: '50円', kind: 'shushoku' }, { label: '10円', kind: 'shushoku' }, { label: '5円' }, { label: '1円' }, { label: '1円' },
-            ] },
-            body: '67円を　つくる　とき。\n60円は　50円と　10円。7円は　5円と　1円が　2まい。',
-            point: '6から　9は、5を　さきに　つかう。',
+            heading: '67円を　つくる',
+            say: '5と　50を　さきに',
+            visual: { type: 'money', rows: [{ coins: [50, 10] }, { coins: [5, 1, 1] }] },
+            taps: [
+              ['60円は　*50円*と　10円', '0 1'],
+              ['7円は　*5円*と　1円2まい', '2-4'],
+            ],
           },
         ],
         quiz: [
@@ -1059,28 +1107,31 @@ const LEARN_DATA_G1 = [
         sub: 'だれ・いつ・なに',
         steps: [
           {
-            heading: 'なにを　きかれて　いるかな',
-            visual: { type: 'table', head: ['きく　ことば', 'さがす　もの'], rows: [
-              ['だれが', 'ひとの　なまえ'], ['いつ', 'とき・きせつ'], ['どこで', 'ばしょ'], ['なにを', 'もの・こと'],
-            ] },
-            body: 'さきに　もんだいを　よんで、なにを　さがすか　きめよう。',
-            point: 'もんだいを　よんでから　おはなしを　よむ。',
+            heading: 'なにを　さがす？',
+            visual: { type: 'cards', items: [{ label: 'だれが', sub: 'ひと', kind: 'shugo' }, { label: 'いつ', sub: 'とき', kind: 'key' }, { label: 'どこで', sub: 'ばしょ', kind: 'shushoku' }, { label: 'なにを', sub: 'もの', kind: 'jutsugo' }] },
+            taps: [
+              ['だれが　→　*ひと*', '0'],
+              ['いつ　→　*とき*', '1'],
+              ['どこで　→　*ばしょ*', '2'],
+              ['なにを　→　*もの*', '3'],
+            ],
           },
           {
             heading: 'おなじ　ことばを　さがす',
-            visual: { type: 'sentence', words: [
-              { text: 'きのう、' }, { text: 'ゆいさんは', kind: 'shugo' }, { text: '　こうえんで　' }, { text: 'どんぐりを', kind: 'key' }, { text: '　ひろいました。' },
-            ] },
-            body: '「ゆいさんは　なにを　ひろいましたか。」\n「ひろいました」の　すぐ　まえを　みると、「どんぐり」と　あるね。',
-            point: 'もんだいと　おなじ　ことばの　ちかくを　よむ。',
+            say: 'なにを　ひろいましたか？',
+            visual: { type: 'sentence', words: [{ text: 'きのう、ゆいさんは　こうえんで　' }, { text: 'どんぐりを', kind: 'key' }, { text: '　' }, { text: 'ひろいました。', kind: 'jutsugo' }] },
+            taps: [
+              ['「ひろいました」を　さがす', '1'],
+              ['すぐ　まえが　*こたえ*', '0'],
+            ],
           },
           {
             heading: 'かぎ「　」を　みる',
-            visual: { type: 'sentence', words: [
-              { text: 'ゆいさんは　' }, { text: '「たのしいね。」', kind: 'key' }, { text: '　と　いいました。' },
-            ] },
-            body: '「なんと　いいましたか」と　きかれたら、かぎの　なかを　みよう。',
-            point: 'はなした　ことばは「　」の　なか。',
+            say: 'なんと　いいましたか？',
+            visual: { type: 'sentence', words: [{ text: 'ゆいさんは　' }, { text: '「たのしいね。」', kind: 'key' }, { text: '　と　いいました。' }] },
+            taps: [
+              ['「　」の　*なか*が　こたえ', '0'],
+            ],
           },
         ],
         quiz: [
@@ -1095,25 +1146,30 @@ const LEARN_DATA_G1 = [
         steps: [
           {
             heading: 'きもちが　わかる　ことば',
-            visual: { type: 'cards', items: [
-              { label: 'にっこり　わらう', sub: 'うれしい', kind: 'key' }, { label: 'なきそう', sub: 'かなしい', kind: 'shugo' }, { label: 'どきどきする', sub: 'きんちょう', kind: 'jutsugo' },
-            ] },
-            body: '「うれしい」と　かいて　いなくても、かおや　からだの　ようすで　わかるよ。',
-            point: 'ようすを　みると　きもちが　わかる。',
+            visual: { type: 'cards', items: [{ label: 'にっこり', sub: 'うれしい', kind: 'key' }, { label: 'なきそう', sub: 'かなしい', kind: 'shugo' }, { label: 'どきどき', sub: 'きんちょう', kind: 'jutsugo' }] },
+            taps: [
+              ['にっこり　→　*うれしい*', '0'],
+              ['なきそう　→　*かなしい*', '1'],
+              ['どきどき　→　*きんちょう*', '2'],
+            ],
           },
           {
-            heading: '「から」は　わけの　しるし',
-            visual: { type: 'sentence', words: [
-              { text: 'そらくんは　わらいました。　' }, { text: 'いちばんに　なれた', kind: 'key' }, { text: 'からです。', kind: 'jutsugo' },
-            ] },
-            body: '「なぜですか」と　きかれたら、「から」や「ので」を　さがそう。\nその　まえに　わけが　かいて　あるよ。',
-            point: '「なぜ」には「から」を　さがす。',
+            heading: 'わけを　さがす',
+            say: 'なぜ　わらいましたか？',
+            visual: { type: 'sentence', words: [{ text: 'そらくんは　わらいました。　' }, { text: 'いちばんに　なれた', kind: 'key' }, { text: 'からです。', kind: 'jutsugo' }] },
+            taps: [
+              ['*から*を　さがす', '1'],
+              ['その　まえが　*わけ*', '0'],
+            ],
           },
           {
-            heading: 'さいごの　ぶんを　よむ',
-            visual: { type: 'text', text: 'はじめ → なか → おわり', sub: 'おわりで　きもちが　かわる　ことが　おおい' },
-            body: '「さいごに　どんな　きもちに　なりましたか」は、おわりの　ぶんを　もう　いちど　よもう。',
-            point: '「さいごに」は　おわりの　ぶん。',
+            heading: 'さいごの　きもち',
+            say: 'さいごの　きもちは？',
+            visual: { type: 'cards', items: [{ label: 'はじめ', kind: 'dim' }, { label: 'なか', kind: 'dim' }, { label: 'おわり', kind: 'key' }] },
+            taps: [
+              ['おわりの　ぶんを　よむ', '2'],
+              ['きもちは　*おわり*で　わかる'],
+            ],
           },
         ],
         quiz: [

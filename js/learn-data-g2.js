@@ -17,40 +17,41 @@ const LEARN_DATA_G2 = [
         sub: 'だれが・なにが',
         steps: [
           {
-            heading: '「だれが」に　あたる　ことば',
-            visual: { type: 'sentence', words: [
-              { text: 'ぼくが', kind: 'shugo' }, { text: '　' }, { text: '走る。', kind: 'jutsugo' },
-            ] },
-            body: '「だれが　走るの？」と　きかれたら、「ぼくが」と　こたえるね。\nこの「だれが」に　あたる　ことばを　しゅご（主語）と　いうよ。',
-            point: 'しゅごは「だれが」に　こたえる　ことば。',
+            heading: 'しゅご',
+            say: 'だれが　走る？',
+            visual: { type: 'sentence', words: [{ text: 'ぼくが', kind: 'shugo' }, { text: '　走る。' }] },
+            taps: [
+              ['*ぼくが*', '0'],
+              ['これが　*しゅご*'],
+            ],
           },
           {
-            heading: '「なにが」も　しゅご',
-            visual: { type: 'sentence', words: [
-              { text: '花が', kind: 'shugo' }, { text: '　' }, { text: 'さく。', kind: 'jutsugo' },
-            ] },
-            body: '人だけでは　ないよ。花・犬・電車の　ような　ものや　生きものも　しゅごに　なる。\n「なにが　さくの？」→「花が」。',
-            point: '人でなくても　しゅごに　なる。',
+            heading: 'ものも　しゅご',
+            say: 'なにが　さく？',
+            visual: { type: 'sentence', words: [{ text: '花が', kind: 'shugo' }, { text: '　さく。' }] },
+            taps: [
+              ['*花が*', '0'],
+              ['人で　なくても　*しゅご*'],
+            ],
           },
           {
-            heading: '「は」や「も」が　つく　ことも　ある',
-            visual: { type: 'cards', items: [
-              { label: 'わたしが', sub: 'が', kind: 'shugo' },
-              { label: 'わたしは', sub: 'は', kind: 'shugo' },
-              { label: 'わたしも', sub: 'も', kind: 'shugo' },
-            ] },
-            body: 'しゅごには「が」が　つく　ことが　多いけれど、「は」や「も」が　つく　ことも　ある。\nどれも「だれが」に　こたえて　いるから　しゅごだよ。',
-            point: '「が」「は」「も」── ことばの　あとを　見てみよう。',
+            heading: '「は」「も」も　しゅご',
+            visual: { type: 'cards', items: [{ label: 'わたしが', kind: 'shugo' }, { label: 'わたしは', kind: 'shugo' }, { label: 'わたしも', kind: 'shugo' }] },
+            taps: [
+              ['わたし*が*', '0'],
+              ['わたし*は*', '1'],
+              ['わたし*も*', '2'],
+              ['ぜんぶ　*しゅご*'],
+            ],
           },
           {
-            heading: '文の　はじめとは　かぎらない',
-            visual: { type: 'sentence', words: [
-              { text: 'きのう', kind: 'dim' }, { text: '　' },
-              { text: '弟が', kind: 'shugo' }, { text: '　' },
-              { text: 'ころんだ。', kind: 'jutsugo' },
-            ] },
-            body: 'しゅごは　文の　いちばん　はじめに　ある　とは　かぎらない。\n「きのう」は　いつかを　あらわす　ことばで、しゅごでは　ないよ。',
-            point: 'まよったら「だれが？」と　きいて　たしかめる。',
+            heading: 'しゅごは　どれ？',
+            say: 'だれが　ころんだ？',
+            visual: { type: 'sentence', words: [{ text: 'きのう', kind: 'dim' }, { text: '　' }, { text: '弟が', kind: 'shugo' }, { text: '　ころんだ。' }] },
+            taps: [
+              ['「きのう」は　*ちがう*', '0'],
+              ['*弟が*　しゅご', '1'],
+            ],
           },
         ],
         quiz: [
@@ -92,38 +93,39 @@ const LEARN_DATA_G2 = [
         sub: 'どうする・どんなだ',
         steps: [
           {
-            heading: '「どうする」を　あらわす　ことば',
-            visual: { type: 'sentence', words: [
-              { text: '犬が', kind: 'shugo' }, { text: '　' }, { text: '走る。', kind: 'jutsugo' },
-            ] },
-            body: '「犬が　どうする？」→「走る」。\nこの　ことばを　じゅつご（述語）と　いうよ。',
-            point: 'じゅつごは「どうする」に　こたえる　ことば。',
+            heading: 'じゅつご',
+            say: '犬が　どうする？',
+            visual: { type: 'sentence', words: [{ text: '犬が　' }, { text: '走る。', kind: 'jutsugo' }] },
+            taps: [
+              ['*走る*', '0'],
+              ['これが　*じゅつご*'],
+            ],
           },
           {
             heading: '「どんなだ」も　じゅつご',
-            visual: { type: 'sentence', words: [
-              { text: '空が', kind: 'shugo' }, { text: '　' }, { text: '青い。', kind: 'jutsugo' },
-            ] },
-            body: 'うごきだけでは　ないよ。「空が　どんなだ？」→「青い」。\nようすを　あらわす　ことばも　じゅつごに　なる。',
-            point: '青い・大きい・たのしい　なども　じゅつご。',
+            say: '空が　どんなだ？',
+            visual: { type: 'sentence', words: [{ text: '空が　' }, { text: '青い。', kind: 'jutsugo' }] },
+            taps: [
+              ['*青い*　じゅつご', '0'],
+            ],
           },
           {
             heading: '「なんだ」も　じゅつご',
-            visual: { type: 'sentence', words: [
-              { text: '父は', kind: 'shugo' }, { text: '　' }, { text: '先生だ。', kind: 'jutsugo' },
-            ] },
-            body: '「父は　なんだ？」→「先生だ」。\n「なんだ」に　あたる　ことばも　じゅつごだよ。',
-            point: 'じゅつごは　3しゅるい。どうする／どんなだ／なんだ。',
+            say: '父は　なんだ？',
+            visual: { type: 'sentence', words: [{ text: '父は　' }, { text: '先生だ。', kind: 'jutsugo' }] },
+            taps: [
+              ['*先生だ*　じゅつご', '0'],
+            ],
           },
           {
-            heading: 'じゅつごは　文の　おわりに　ある',
-            visual: { type: 'cards', items: [
-              { label: '走る。', sub: 'どうする', kind: 'jutsugo' },
-              { label: '青い。', sub: 'どんなだ', kind: 'jutsugo' },
-              { label: '先生だ。', sub: 'なんだ', kind: 'jutsugo' },
-            ] },
-            body: '日本語の　文は、ふつう　じゅつごが　いちばん　おしまいに　くる。\nだから　さがす　ときは　文の　さいごを　見ると　早いよ。',
-            point: 'まよったら　文の　さいごを　見る。',
+            heading: 'じゅつごは　3しゅるい',
+            visual: { type: 'cards', items: [{ label: '走る。', sub: 'どうする', kind: 'jutsugo' }, { label: '青い。', sub: 'どんなだ', kind: 'jutsugo' }, { label: '先生だ。', sub: 'なんだ', kind: 'jutsugo' }] },
+            taps: [
+              ['*どうする*', '0'],
+              ['*どんなだ*', '1'],
+              ['*なんだ*', '2'],
+              ['文の　*おわり*に　ある'],
+            ],
           },
         ],
         quiz: [
@@ -164,52 +166,38 @@ const LEARN_DATA_G2 = [
         sub: '2つは　セット',
         steps: [
           {
-            heading: 'まず　じゅつごを　さがす',
-            visual: { type: 'sentence', words: [
-              { text: '公園で', kind: 'dim' }, { text: '　' },
-              { text: '男の子が' }, { text: '　' },
-              { text: 'あそぶ。', kind: 'jutsugo' },
-            ] },
-            body: '文の　さいごを　見て、じゅつごを　先に　見つけよう。\nここでは「あそぶ」が　じゅつご。',
-            point: '① じゅつご　→　② しゅご　の　じゅんが　さがしやすい。',
+            heading: 'さがす　じゅんばん',
+            say: 'さいごから　見よう',
+            visual: { type: 'sentence', words: [{ text: '公園で　' }, { text: '男の子が', kind: 'shugo' }, { text: '　' }, { text: 'あそぶ。', kind: 'jutsugo' }] },
+            taps: [
+              ['①　文の　おわり　→　*じゅつご*', '1'],
+              ['②　だれが　あそぶ？　→　*しゅご*', '0'],
+            ],
           },
           {
-            heading: '「だれが？」と　きく',
-            visual: { type: 'sentence', words: [
-              { text: '公園で', kind: 'dim' }, { text: '　' },
-              { text: '男の子が', kind: 'shugo' }, { text: '　' },
-              { text: 'あそぶ。', kind: 'jutsugo' },
-            ] },
-            body: 'じゅつごに　むかって「だれが　あそぶ？」と　きいて　みよう。\n「男の子が」と　こたえられる。これが　しゅご。\n「公園で」は　ばしょを　あらわす　ことばなので　しゅごでは　ない。',
-            point: 'じゅつごに「だれが？」と　きくと　しゅごが　見つかる。',
+            heading: 'はなれて　いても　ペア',
+            visual: { type: 'sentence', words: [{ text: '妹が', kind: 'shugo' }, { text: '　大きな　こえで　' }, { text: 'わらった。', kind: 'jutsugo' }] },
+            taps: [
+              ['じゅつごは　*わらった*', '1'],
+              ['しゅごは　*妹が*', '0'],
+            ],
           },
           {
-            heading: 'はなれて　いる　ことも　ある',
-            visual: { type: 'sentence', words: [
-              { text: '妹が', kind: 'shugo' }, { text: '　' },
-              { text: '大きな　こえで', kind: 'dim' }, { text: '　' },
-              { text: 'わらった。', kind: 'jutsugo' },
-            ] },
-            body: 'しゅごと　じゅつごの　あいだに、ほかの　ことばが　入る　ことも　ある。\nはなれて　いても　2つは　ペアだよ。',
-            point: 'となり同士とは　かぎらない。',
-          },
-          {
-            heading: 'しゅごが　かくれる　ことも　ある',
-            visual: { type: 'sentence', words: [
-              { text: '「ありがとう。」と', kind: 'dim' }, { text: '　' },
-              { text: '言った。', kind: 'jutsugo' },
-            ] },
-            body: '話の　ながれで　わかる　ときは、しゅごを　書かない　ことも　ある。\n「だれが　言ったのか」を　考えて、あたまの　中で　おぎなって　みよう。',
-            point: '日本語では　しゅごを　はぶく　ことが　よく　ある。',
+            heading: 'しゅごが　ない　文',
+            visual: { type: 'sentence', words: [{ text: '「ありがとう。」と　' }, { text: '言った。', kind: 'jutsugo' }] },
+            taps: [
+              ['じゅつごは　*言った*', '0'],
+              ['しゅごは　*かくれて　いる*'],
+              ['だれかを　考えよう'],
+            ],
           },
           {
             heading: 'まとめ',
-            visual: { type: 'table', head: ['きいて　みる', 'こたえ'], rows: [
-              ['だれが・なにが', 'しゅご'],
-              ['どうする・どんなだ・なんだ', 'じゅつご'],
-            ] },
-            body: 'この　2つが　文の　ほねぐみ。\nながい　文でも、まず　この　2つを　見つけると　いみが　つかみやすく　なるよ。',
-            point: 'ながい　文ほど　この　2つを　先に　さがす。',
+            visual: { type: 'cards', items: [{ label: 'だれが・なにが', sub: 'しゅご', kind: 'shugo' }, { label: 'どうする・どんなだ・なんだ', sub: 'じゅつご', kind: 'jutsugo' }] },
+            taps: [
+              ['だれが・なにが　→　*しゅご*', '0'],
+              ['どうする　→　*じゅつご*', '1'],
+            ],
           },
         ],
         quiz: [
@@ -259,42 +247,40 @@ const LEARN_DATA_G2 = [
         sub: 'cm と mm',
         steps: [
           {
-            heading: 'ものさしの　目もり',
-            visual: { type: 'numberline', min: 0, max: 10, step: 1,
-              marks: [{ at: 4, label: '4cm', kind: 'key' }] },
-            body: '1ねんせいでは「いくつぶん」で　くらべた。\n2ねんせいからは　cm（センチメートル）と　いう　たんいを　つかうよ。',
-            point: 'たんいが　あると　だれにでも　つたわる。',
+            heading: 'cm（センチメートル）',
+            say: '長さを　はかる　たんい',
+            visual: { type: 'ruler', cm: 10, bars: [{ from: 0, to: 0, label: '' }] },
+            taps: [
+              ['ここまでが　*1cm*', { type: 'ruler', cm: 10, bars: [{ from: 0, to: 1, label: '1cm' }] }],
+              ['*4cm*', { type: 'ruler', cm: 10, bars: [{ from: 0, to: 4, label: '4cm' }] }],
+            ],
           },
           {
-            heading: '1cm ＝ 10mm',
-            visual: { type: 'stack', items: [
-              { type: 'ruler', cm: 1, bars: [{ from: 0, to: 0.1, kind: 'b', label: '1mm' }] },
-              { type: 'text', text: '1cm ＝ 10mm' },
-            ] },
-            body: '1cmを　10こに　わけた　1つぶんが　1mm（ミリメートル）。\ncmより　みじかい　ものを　はかる　ときに　つかう。',
-            point: '1cmの　中に　mmが　10こ。',
+            heading: 'mm（ミリメートル）',
+            visual: { type: 'ruler', cm: 1, bars: [{ from: 0, to: 0, label: '' }] },
+            taps: [
+              ['小さい　目もりが　*1mm*', { type: 'ruler', cm: 1, bars: [{ from: 0, to: 0.1, label: '1mm', kind: 'b' }] }],
+              ['10こで　*1cm*', { type: 'ruler', cm: 1, bars: [{ from: 0, to: 1, label: '10mm', kind: 'b' }] }],
+              ['1cm　＝　*10mm*'],
+            ],
           },
           {
-            heading: 'たんいを　なおす',
-            visual: { type: 'stack', items: [
-              { type: 'ruler', cm: 6, bars: [{ from: 0, to: 5.2, label: '5cm　2mm ＝ 52mm' }] },
-              { type: 'table', head: ['ながさ', 'mmで　いうと'], rows: [
-                ['3cm', '30mm'],
-                ['5cm 2mm', '52mm'],
-                ['10cm', '100mm'],
-              ] },
-            ] },
-            body: 'cmを　mmに　するには　10を　かける。\nmmを　cmに　するには　10で　わるよ。',
-            point: '10ばい・10分の1で　いきき　する。',
+            heading: 'mmに　なおす',
+            visual: { type: 'ruler', cm: 6, bars: [{ from: 0, to: 0, label: '' }] },
+            taps: [
+              ['5cm　＝　*50mm*', { type: 'ruler', cm: 6, bars: [{ from: 0, to: 5, label: '5cm' }] }],
+              ['あと　2mmで　*52mm*', { type: 'ruler', cm: 6, bars: [{ from: 0, to: 5.2, label: '5cm 2mm' }] }],
+            ],
           },
           {
-            heading: 'たんいを　そろえて　けいさん',
-            visual: { type: 'stack', items: [
-              { type: 'ruler', cm: 8, bars: [{ from: 0, to: 4.5, label: '4cm　5mm' }, { from: 4.5, to: 7.5, kind: 'b', label: '3cm' }] },
-              { type: 'text', text: '4cm 5mm ＋ 3cm ＝ 7cm 5mm' },
-            ] },
-            body: 'おなじ　たんいどうしを　たす。\ncmは　cmと、mmは　mmと　たすのが　きまり。',
-            point: 'おなじ　たんいどうしで　けいさんする。',
+            heading: '長さの　たし算',
+            say: '4cm 5mm ＋ 3cm',
+            visual: { type: 'ruler', cm: 8, bars: [{ from: 0, to: 4.5, label: '4cm 5mm' }, { from: 4.5, to: 4.5, label: '', kind: 'b' }] },
+            taps: [
+              ['3cmを　たす', { type: 'ruler', cm: 8, bars: [{ from: 0, to: 4.5, label: '4cm 5mm' }, { from: 4.5, to: 7.5, label: '3cm', kind: 'b' }] }],
+              ['*7cm* 5mm'],
+              ['cmは　cmと　たす'],
+            ],
           },
         ],
         quiz: [
@@ -320,62 +306,68 @@ const LEARN_DATA_G2 = [
         sub: 'L と dL',
         steps: [
           {
-            heading: 'かさの　たんい',
-            visual: { type: 'kasa', rows: [[
-              { v: 'L', label: '1L', sub: 'リットル\nぎゅうにゅう\nパック　1本' },
-              { v: 'dL', label: '1dL', sub: 'デシリットル\nコップ\nはんぶんくらい' },
-            ]] },
-            body: '水や　ジュースの　かさを　あらわす　たんい。\nますの　大きさを　くらべて　みよう。Lの　ほうが　ずっと　大きいね。',
-            point: 'L　＞　dL。',
+            heading: 'LとdL',
+            say: '水の　かさの　たんい',
+            visual: { type: 'kasa', rows: [[{ v: 'L', label: '1L' }, { v: 'dL', label: '1dL' }]] },
+            taps: [
+              ['*1L*　リットル', '0'],
+              ['*1dL*　デシリットル', '1'],
+              ['*L*の　ほうが　大きい'],
+            ],
           },
           {
             heading: '水を　入れて　みよう',
+            say: 'ボタンを　おして　みよう',
             visual: { type: 'pour', unit: 'dL' },
-            body: '「水を　出す」を　おして　いる　あいだ、水が　入るよ。\nいま　どれだけ　入ったか、数と　めもりを　見くらべて　みよう。',
-            point: '1めもり　ふえると　1dL　ふえる。',
+            taps: [
+              ['1めもりで　*1dL*'],
+            ],
           },
           {
-            heading: '1L ＝ 10dL',
-            visual: { type: 'kasa', rows: [
-              [{ v: 'dL', n: 5, size: 28 }],
-              [{ v: 'dL', n: 5, size: 28 }],
-              ['▼'],
-              [{ v: 'L', pour: true, label: '1L ＝ 10dL', marks: { 10: '10dL', 5: '5dL', 1: '1dL' } }],
-            ] },
-            body: '1dLの　ますで　10ぱい　入れると、1Lの　ますが　ちょうど　いっぱいに　なる。\nだから　1Lの　ますの　1めもりは　1dLだよ。',
-            point: '1Lの　中に　1dLが　10ぱい。',
+            heading: '1L　＝　10dL',
+            say: '1dLずつ　入れるよ',
+            visual: { type: 'kasa', rows: [[{ v: 'L', fill: 0, size: 130, marks: { 10: '1L' } }]] },
+            taps: [
+              ['1dLで　*1めもり*', { type: 'kasa', rows: [[{ v: 'L', fill: 1, size: 130, marks: { 10: '1L' } }]] }],
+              ['*5dL*', { type: 'kasa', rows: [[{ v: 'L', fill: 5, size: 130, marks: { 10: '1L' } }]] }],
+              ['10dLで　*1L*', { type: 'kasa', rows: [[{ v: 'L', fill: 10, size: 130, marks: { 10: '1L' } }]] }],
+            ],
           },
           {
             heading: 'めもりを　よむ',
-            visual: { type: 'kasa', rows: [[
-              { v: 'L', fill: 3, pour: true, size: 130, label: '3dL', marks: { 10: '1L', 5: '5dL' } },
-            ]] },
-            body: '下から　めもりを　かぞえて　みよう。\n1、2、3。3めもりぶん　入って　いるから　3dL。',
-            point: '水の　上の　ところの　めもりを　よむ。',
+            say: 'どこまで　入るかな',
+            visual: { type: 'kasa', rows: [[{ v: 'L', fill: 0, size: 130, marks: { 5: '5dL', 10: '1L' } }]] },
+            taps: [
+              ['下から　*3つめ*', { type: 'kasa', rows: [[{ v: 'L', fill: 3, size: 130, marks: { 5: '5dL', 10: '1L' } }]] }],
+              ['*3dL*'],
+            ],
           },
           {
             heading: '4dL　ぴったりに　できる？',
+            say: 'ボタンを　おして　みよう',
             visual: { type: 'pour', goal: 400, unit: 'dL' },
-            body: '4めもりの　ところまで　水を　入れて　みよう。\n行きすぎたら「からにする」で　やりなおせるよ。',
-            point: '4めもりぶんで　4dL。',
+            taps: [
+              ['*4めもり*の　ところ'],
+            ],
           },
           {
-            heading: 'かさの　たし算',
-            visual: { type: 'kasa', rows: [
-              [{ v: 'L', size: 64, label: '1L' }, { v: 'L', size: 64, fill: 5, label: '5dL' }, '＋', { v: 'L', size: 64, fill: 3, label: '3dL' }],
-              ['＝', { v: 'L', size: 64, label: '1L' }, { v: 'L', size: 64, fill: 8, pour: true, label: '8dL' }],
-            ] },
-            body: '1L 5dL ＋ 3dL ＝ 1L 8dL。\nながさと　おなじで、おなじ　たんいどうしを　たすよ。',
-            point: 'Lは　Lどうし、dLは　dLどうし。',
+            heading: '1L 5dL ＋ 3dL',
+            say: 'dLは　dLと　たす',
+            visual: { type: 'kasa', rows: [[{ v: 'L', fill: 10, size: 84, label: '1L' }, { v: 'L', fill: 5, size: 84, label: '5dL' }]] },
+            taps: [
+              ['3dLを　入れると　*8dL*', { type: 'kasa', rows: [[{ v: 'L', fill: 10, size: 84, label: '1L' }, { v: 'L', fill: 8, size: 84, label: '8dL' }]] }],
+              ['こたえは　*1L 8dL*'],
+            ],
           },
           {
-            heading: '10dLで　くりあがる',
-            visual: { type: 'kasa', rows: [
-              [{ v: 'L', size: 64, fill: 7, label: '7dL' }, '＋', { v: 'L', size: 64, fill: 5, label: '5dL' }],
-              ['＝', { v: 'L', size: 64, pour: true, label: '1L' }, { v: 'L', size: 64, fill: 2, pour: true, label: '2dL' }],
-            ] },
-            body: '7dL ＋ 5dL ＝ 12dL。\n10dLで　1Lの　ますが　いっぱいに　なって、2dL　あふれるね。\nだから　12dL ＝ 1L 2dL。',
-            point: '10dLで　1Lに　くりあがる。',
+            heading: '7dL ＋ 5dL',
+            say: '5dLを　入れるよ',
+            visual: { type: 'kasa', rows: [[{ v: 'L', fill: 7, size: 84, label: '7dL' }, { v: 'L', fill: 0, size: 84, label: '0dL' }]] },
+            taps: [
+              ['3dLで　*いっぱい*', { type: 'kasa', rows: [[{ v: 'L', fill: 10, size: 84, label: '1L' }, { v: 'L', fill: 0, size: 84, label: '0dL' }]] }],
+              ['のこりは　*2dL*', { type: 'kasa', rows: [[{ v: 'L', fill: 10, size: 84, label: '1L' }, { v: 'L', fill: 2, size: 84, label: '2dL' }]] }],
+              ['こたえは　*1L 2dL*'],
+            ],
           },
         ],
         quiz: [
@@ -407,36 +399,37 @@ const LEARN_DATA_G2 = [
         sub: '小さい　かさ',
         steps: [
           {
-            heading: 'もっと　小さい　たんい　mL',
-            visual: { type: 'kasa', rows: [[
-              { v: 'L', label: '1L', sub: 'リットル' },
-              { v: 'dL', label: '1dL', sub: 'デシリットル' },
-              { v: 'mL', label: '1mL', sub: 'ミリリットル' },
-            ]] },
-            body: '1dLより　小さい　かさは、mL（ミリリットル）で　あらわす。\n目ぐすりや　かんジュースに　書いて　あるよ。',
-            point: 'L　＞　dL　＞　mL。',
+            heading: 'もっと　小さい　mL',
+            visual: { type: 'kasa', rows: [[{ v: 'L', label: '1L' }, { v: 'dL', label: '1dL' }, { v: 'mL', label: '1mL' }]] },
+            taps: [
+              ['*1L*', '0'],
+              ['*1dL*', '1'],
+              ['*1mL*　ミリリットル', '2'],
+            ],
           },
           {
-            heading: '1dL ＝ 100mL',
-            visual: { type: 'kasa', rows: [[
-              { v: 'dL', size: 130, ticks: true, pour: true, label: '1dL ＝ 100mL', marks: { 10: '100mL', 5: '50mL', 1: '10mL' } },
-            ]] },
-            body: '1dLの　ますを　大きく　して　見た　ところ。\n1めもりは　10mL。10めもりで　100mLに　なる。',
-            point: '1dL ＝ 100mL。',
+            heading: '1dL　＝　100mL',
+            visual: { type: 'kasa', rows: [[{ v: 'dL', fill: 0, size: 130, ticks: true, marks: { 10: '1dL' } }]] },
+            taps: [
+              ['1めもりは　*10mL*', { type: 'kasa', rows: [[{ v: 'dL', fill: 1, size: 130, ticks: true, marks: { 10: '1dL' } }]] }],
+              ['10めもりで　*100mL*', { type: 'kasa', rows: [[{ v: 'dL', fill: 10, size: 130, ticks: true, marks: { 10: '1dL' } }]] }],
+            ],
           },
           {
-            heading: '1L ＝ 1000mL',
-            visual: { type: 'kasa', rows: [[
-              { v: 'L', size: 130, pour: true, label: '1L ＝ 1000mL', marks: { 10: '1000mL', 5: '500mL', 1: '100mL' } },
-            ]] },
-            body: '1Lの　ますの　1めもりは　1dL、つまり　100mL。\n10めもりで　1000mLに　なるよ。',
-            point: '1L ＝ 10dL ＝ 1000mL。',
+            heading: '1L　＝　1000mL',
+            visual: { type: 'kasa', rows: [[{ v: 'L', fill: 0, size: 130, ticks: true, marks: { 10: '1L' } }]] },
+            taps: [
+              ['1めもりは　*100mL*', { type: 'kasa', rows: [[{ v: 'L', fill: 1, size: 130, ticks: true, marks: { 10: '1L' } }]] }],
+              ['10めもりで　*1000mL*', { type: 'kasa', rows: [[{ v: 'L', fill: 10, size: 130, ticks: true, marks: { 10: '1L' } }]] }],
+            ],
           },
           {
             heading: '300mL　ぴったりに　できる？',
+            say: 'ボタンを　おして　みよう',
             visual: { type: 'pour', goal: 300 },
-            body: '「水を　出す」を　おして　いる　あいだ、水が　入るよ。\n行きすぎたら「からにする」で　やりなおせるよ。',
-            point: '300mL ＝ 3dL。3めもりぶんだね。',
+            taps: [
+              ['300mLは　*3めもり*'],
+            ],
           },
         ],
         quiz: [
@@ -475,88 +468,67 @@ const LEARN_DATA_G2 = [
         key: 'basic',
         main: 'かたちの　きまり',
         sub: 'へんと　ちょう点',
+        // taps … 図だけを 出して、1タップで 1つずつ 光らせる（書きかたは lesson-figures.js の【タップで すすむ】）
         steps: [
           {
-            heading: '三角形と　四角形',
-            visual: { type: 'stack', items: [
-              { type: 'geo', glow: [['三角形の　へん', 's0', '本'], ['三角形の　ちょう点', 'c0', 'つ'], ['四角形の　へん', 's1', '本'], ['四角形の　ちょう点', 'c1', 'つ']], w: 280, h: 110, items: [
-                ['p', [[55, 14], [100, 80], [12, 80]], 'a'],
-                ['p', [[170, 20], [245, 12], [262, 80], [158, 74]], 'g'],
-                ['c', 55, 14, 4, 'b'],
-                ['c', 100, 80, 4, 'b'],
-                ['c', 12, 80, 4, 'b'],
-                ['c', 170, 20, 4, 'b'],
-                ['c', 245, 12, 4, 'b'],
-                ['c', 262, 80, 4, 'b'],
-                ['c', 158, 74, 4, 'b'],
-                ['t', 56, 100, '三角形'],
-                ['t', 210, 100, '四角形'],
-              ] },
-              { type: 'table', head: ['かたち', 'へん', 'ちょう点'], rows: [
-                ['三角形', '3本', '3つ'],
-                ['四角形', '4本', '4つ'],
-              ] },
-            ] },
-            body: 'まっすぐな　線（へん）で　かこまれた　かたち。\nへんが　3本なら　三角形、4本なら　四角形と　いう。',
-            point: 'まっすぐな　線で　かこまれて　いる　ことが　じょうけん。',
+            heading: '三角形',
+            visual: { type: 'geo', w: 200, h: 150, items: [['p', [[100, 18], [182, 132], [18, 132]], 'a']] },
+            taps: [
+              [['これは　*へん*', 'へんが　2本', '三角形の　へんは　*3本*'], 's0', '本'],
+              [['これは　*ちょう点*', 'ちょう点が　2つ', '三角形の　ちょう点は　*3つ*'], 'c0', 'つ'],
+            ],
           },
           {
-            heading: 'かこまれて　いないと　だめ',
-            visual: { type: 'stack', items: [
-              { type: 'geo', glow: [['ぜんぶ　とじて　いる', 's0'], ['ここが　あいて　いる', [['l', 160, 12, 172, 34]]], ['ここが　まるい', [['d', 'M265 12Q318 40 306 76']]]], w: 320, h: 110, items: [
-                ['p', [[55, 12], [96, 76], [14, 76]], 'a'],
-                ['t', 55, 98, '○', 'big'],
-                ['l', 160, 12, 125, 76, 'bold'],
-                ['l', 125, 76, 195, 76, 'bold'],
-                ['l', 195, 76, 172, 34, 'bold'],
-                ['t', 160, 98, '× すきま'],
-                ['d', 'M265 12Q318 40 306 76H226Z', 'none'],
-                ['t', 265, 98, '× まるい線'],
-              ] },
-              { type: 'text', text: 'すきまが　あいて　いたら　三角形では　ない' },
-            ] },
-            body: 'へんが　3本　あっても、すきまが　あいて　いたら　三角形では　ない。\nまるい　線が　まざって　いても　だめ。',
-            point: 'とじて　いる　ことが　大じ。',
+            heading: '四角形',
+            visual: { type: 'geo', w: 200, h: 150, items: [['p', [[38, 26], [158, 16], [184, 132], [18, 122]], 'g']] },
+            taps: [
+              ['四角形の　へんは　*4本*', 's0', '本'],
+              ['四角形の　ちょう点は　*4つ*', 'c0', 'つ'],
+            ],
           },
           {
-            heading: '直角（ちょっかく）',
-            visual: { type: 'geo', glow: [['ここが　直角', 'i1'], ['直角を　つくる　2本の　へん', 's0.0+s0.2']], w: 200, h: 110, items: [
-              ['p', [[40, 95], [40, 12], [165, 95]], 'b'],
-              ['r', 40, 95, 0],
-              ['t', 150, 34, '三角じょうぎ', 'small'],
-              ['t', 72, 78, '直角', 'hot'],
+            heading: '三角形は　どれ？',
+            visual: { type: 'geo', w: 320, h: 110, items: [
+              ['p', [[55, 20], [96, 88], [14, 88]], 'a'],
+              ['l', 160, 20, 122, 88, 'bold'],
+              ['l', 122, 88, 198, 88, 'bold'],
+              ['l', 198, 88, 173, 43, 'bold'],
+              ['d', 'M262 20Q318 50 304 88H222Z', 'none'],
             ] },
-            body: '三角じょうぎの　かどの　かたちを　直角と　いう。\nかみを　2回　おると　つくれるよ。',
-            point: '直角は　きっちり　かくばった　かど。',
+            taps: [
+              ['とじて　いる　→　*三角形*', 's0'],
+              ['*すきま*が　ある　→　ちがう', [['l', 160, 20, 173, 43]]],
+              ['*まるい　線*が　ある　→　ちがう', [['d', 'M262 20Q318 50 304 88']]],
+            ],
           },
           {
-            heading: '長方形と　正方形',
-            visual: { type: 'stack', items: [
-              { type: 'geo', glow: [['長方形の　直角', 'i1 i2 i3 i4', 'つ'], ['長方形は　むかいあう　へんが　おなじ', 's0.0+s0.2 s0.1+s0.3'], ['正方形の　直角', 'i6 i7 i8 i9', 'つ'], ['正方形は　へんが　ぜんぶ　おなじ', 's5'], ['直角三角形の　直角', 'i11', 'つ']], w: 320, h: 100, items: [
-                ['p', [[8, 18], [112, 18], [112, 74], [8, 74]], 'a'],
-                ['r', 8, 74, 0],
-                ['r', 112, 74, 90],
-                ['r', 112, 18, 180],
-                ['r', 8, 18, 270],
-                ['p', [[144, 18], [200, 18], [200, 74], [144, 74]], 'g'],
-                ['r', 144, 74, 0],
-                ['r', 200, 74, 90],
-                ['r', 200, 18, 180],
-                ['r', 144, 18, 270],
-                ['p', [[232, 18], [232, 74], [308, 74]], 'b'],
-                ['r', 232, 74, 0],
-                ['t', 60, 90, '長方形', 'small'],
-                ['t', 172, 90, '正方形', 'small'],
-                ['t', 270, 90, '直角三角形', 'small'],
-              ] },
-              { type: 'table', head: ['かたち', 'とくちょう'], rows: [
-                ['長方形', 'かどが　ぜんぶ　直角'],
-                ['正方形', 'かどが　ぜんぶ　直角で　へんも　ぜんぶ　おなじ　長さ'],
-                ['直角三角形', '直角の　かどが　1つ　ある　三角形'],
-              ] },
-            ] },
-            body: '直角が　あるかどうかで　よび名が　かわる。\n正方形は　長方形の　なかまでも　あるよ。',
-            point: '直角が　かたちの　名まえを　きめる。',
+            heading: '直角',
+            visual: { type: 'geo', w: 200, h: 140, items: [['p', [[40, 120], [40, 20], [175, 120]], 'b']] },
+            taps: [
+              ['この　かどが　*直角*', [['r', 40, 120, 0]]],
+              ['*きっちり*　かくばった　かど', 's0.0+s0.2'],
+            ],
+          },
+          {
+            heading: '長方形',
+            visual: { type: 'geo', w: 200, h: 130, items: [['p', [[20, 22], [180, 22], [180, 108], [20, 108]], 'a']] },
+            taps: [
+              ['かどが　ぜんぶ　*直角*', [['r', 20, 108, 0], ['r', 180, 108, 90], ['r', 180, 22, 180], ['r', 20, 22, 270]], 'つ'],
+              ['むかいあう　へんは　*おなじ　長さ*', 's0.0+s0.2 s0.1+s0.3'],
+            ],
+          },
+          {
+            heading: '正方形',
+            visual: { type: 'geo', w: 200, h: 140, items: [['p', [[48, 18], [152, 18], [152, 122], [48, 122]], 'g']] },
+            taps: [
+              ['かどが　ぜんぶ　*直角*', [['r', 48, 122, 0], ['r', 152, 122, 90], ['r', 152, 18, 180], ['r', 48, 18, 270]], 'つ'],
+              ['へんも　ぜんぶ　*おなじ　長さ*', 's0', '本'],
+            ],
+          },
+          {
+            heading: '直角三角形',
+            visual: { type: 'geo', w: 200, h: 140, items: [['p', [[40, 20], [40, 120], [175, 120]], 'b']] },
+            taps: [['*直角*が　1つ　ある　三角形', [['r', 40, 120, 0]]]],
           },
         ],
         quiz: [
@@ -610,34 +582,41 @@ const LEARN_DATA_G2 = [
         sub: '百・十・一',
         steps: [
           {
-            heading: '100の　まとまり',
-            visual: { type: 'stack', items: [
-              { type: 'tens', rows: [[{ h: 2, t: 3, o: 4, label: '234' }]] },
-              { type: 'table', head: ['かず', '100が', '10が', 'ばらが'], rows: [
-                ['234', '2つ', '3つ', '4こ'],
-                ['506', '5つ', '0', '6こ'],
-              ] },
-            ] },
-            body: '10が　10こ　あつまると　100。\n100が　いくつ、10が　いくつ、ばらが　いくつで　かずを　あらわすよ。',
-            point: '10が10こで100、100が10こで1000。',
+            heading: '100',
+            say: '10が　10こで',
+            visual: { type: 'tens', rows: [[{ t: 10 }]] },
+            taps: [
+              ['*100*が　1まい', { type: 'tens', rows: [[{ h: 1 }]] }],
+            ],
           },
           {
-            heading: '0の　あつかい',
-            visual: { type: 'stack', items: [
-              { type: 'tens', rows: [[{ h: 5, o: 6, label: '506' }]] },
-              { type: 'text', text: '506　←　十のくらいは　0' },
-            ] },
-            body: '何も　ない　くらいには　0を　書く。\n0を　書かないと　56に　なって　しまうので　とても　大じ。',
-            point: '0は「ない」ことを　しめす　しるし。',
+            heading: '234の　しくみ',
+            visual: { type: 'stack', items: [{ type: 'tens', rows: [[{ h: 2, label: '200' }, { t: 3, label: '30' }, { o: 4, label: '4' }]] }, { type: 'text', text: '234', big: true }] },
+            taps: [
+              ['100が　*2つ*', '0'],
+              ['10が　*3つ*', '1'],
+              ['ばらが　*4つ*', '2'],
+              ['*234*', '3'],
+            ],
           },
           {
-            heading: 'かずの　大小',
-            visual: { type: 'stack', items: [
-              { type: 'tens', rows: [[{ h: 2, t: 9, o: 8, label: '298' }], [{ h: 3, t: 1, o: 2, label: '312　←　大きい' }]] },
-              { type: 'text', text: '上の　くらいから　くらべる' },
-            ] },
-            body: 'けた数が　おなじ　ときは、いちばん　上の　くらいから　じゅんに　くらべる。\n百のくらいが　大きい　ほうが　大きい　かず。',
-            point: '上の　くらいから　くらべる。',
+            heading: '0を　わすれない',
+            visual: { type: 'stack', items: [{ type: 'tens', rows: [[{ h: 5, label: '500' }, { o: 6, label: '6' }]] }, { type: 'text', text: '506', big: true }] },
+            taps: [
+              ['100が　*5つ*', '0'],
+              ['10は　ない　→　*0*'],
+              ['ばらが　*6つ*', '1'],
+              ['56では　なく　*506*', '2'],
+            ],
+          },
+          {
+            heading: 'どちらが　大きい？',
+            visual: { type: 'tens', rows: [[{ h: 2, t: 9, o: 8, label: '298' }], [{ h: 3, t: 1, o: 2, label: '312' }]] },
+            taps: [
+              ['*百のくらい*を　くらべる'],
+              ['3の　ほうが　大きい'],
+              ['*312*が　大きい'],
+            ],
           },
         ],
         quiz: [
@@ -673,34 +652,30 @@ const LEARN_DATA_G2 = [
         sub: 'はんぶんこ',
         steps: [
           {
-            heading: 'はんぶんこ　＝　2分の1',
-            visual: { type: 'stack', items: [
-              { type: 'pie', items: [{ n: 1, d: 2 }] },
-              { type: 'fraction', n: 1, d: 2, label: 'はんぶん' },
-            ] },
-            body: '1まいの　ピザを　おなじ　大きさに　2つに　わけた　1つぶんを\n2分の1（1/2）と　いう。',
-            point: '「おなじ　大きさに」わけるのが　やくそく。',
+            heading: 'はんぶん',
+            say: '1まいの　ピザ',
+            visual: { type: 'pie', items: [{ segs: [{ p: 100, kind: 'b' }] }] },
+            taps: [
+              ['同じ　大きさに　*2つ*に　わける', { type: 'pie', items: [{ n: 0, d: 2 }] }],
+              ['1つぶんは　*2分の1*', { type: 'stack', items: [{ type: 'pie', items: [{ n: 1, d: 2 }] }, { type: 'fraction', n: 1, d: 2 }] }],
+            ],
           },
           {
-            heading: '4つに　わけると　4分の1',
-            visual: { type: 'stack', items: [
-              { type: 'pie', items: [{ n: 1, d: 4 }] },
-              { type: 'fraction', n: 1, d: 4, label: '4つに　わけた　1つぶん' },
-            ] },
-            body: 'もう　いちど　はんぶんに　すると　4つに　なる。\nその　1つぶんが　4分の1（1/4）。',
-            point: 'わける　数が　ふえると　1つぶんは　小さく　なる。',
+            heading: '4つに　わける',
+            say: 'はんぶんを　また　はんぶん',
+            visual: { type: 'pie', items: [{ n: 0, d: 2 }] },
+            taps: [
+              ['もう　いちど　わける', { type: 'pie', items: [{ n: 0, d: 4 }] }],
+              ['1つぶんは　*4分の1*', { type: 'stack', items: [{ type: 'pie', items: [{ n: 1, d: 4 }] }, { type: 'fraction', n: 1, d: 4 }] }],
+            ],
           },
           {
-            heading: 'ちがう　大きさに　わけたら　分数では　ない',
-            visual: { type: 'stack', items: [
-              { type: 'pie', items: [
-                { segs: [{ p: 50, kind: 'a' }, { p: 50, kind: 'dim' }], label: '○　おなじ' },
-                { segs: [{ p: 28, kind: 'a' }, { p: 72, kind: 'dim' }], label: '×　ちがう' },
-              ] },
-              { type: 'text', text: '大きさが　ちがう　→　2分の1とは　いえない' },
-            ] },
-            body: 'ただ　2つに　わけただけでは　2分の1に　ならない。\nかならず　おなじ　大きさに　わける　ことが　ひつよう。',
-            point: 'おなじ　大きさかを　たしかめる。',
+            heading: 'これは　2分の1？',
+            visual: { type: 'pie', items: [{ segs: [{ p: 50, kind: 'a' }, { p: 50, kind: 'dim' }] }] },
+            taps: [
+              ['同じ　大きさ　→　*2分の1*'],
+              ['大きさが　ちがう　→　*ちがう*', { type: 'pie', items: [{ segs: [{ p: 28, kind: 'a' }, { p: 72, kind: 'dim' }] }] }],
+            ],
           },
         ],
         quiz: [
@@ -737,24 +712,23 @@ const LEARN_DATA_G2 = [
         sub: 'たいに　なる　ことば',
         steps: [
           {
-            heading: 'いみが　はんたいの　ことば',
-            visual: { type: 'table', head: ['ことば', 'はんたい'], rows: [
-              ['大きい', '小さい'],
-              ['高い', '低い（やすい）'],
-              ['明るい', '暗い'],
-              ['はじまる', 'おわる'],
-            ] },
-            body: 'ついに　なって　いる　ことばを　おぼえると、ことばの　かずが　2ばいに　ふえる。',
-            point: 'ついで　おぼえると　おぼえやすい。',
+            heading: 'はんたいの　ことば',
+            say: 'はんたいは　なに？',
+            visual: { type: 'cards', items: [{ label: '大きい', kind: 'shugo' }, { label: '小さい', kind: 'jutsugo' }, { label: '明るい', kind: 'shugo' }, { label: '暗い', kind: 'jutsugo' }, { label: 'はじまる', kind: 'shugo' }, { label: 'おわる', kind: 'jutsugo' }] },
+            taps: [
+              ['大きい　↔　*小さい*', '1'],
+              ['明るい　↔　*暗い*', '3'],
+              ['はじまる　↔　*おわる*', '5'],
+            ],
           },
           {
-            heading: 'いみが　2つ　ある　ことも',
-            visual: { type: 'cards', items: [
-              { label: '高い', sub: '↔ 低い（たかさ）', kind: 'shugo' },
-              { label: '高い', sub: '↔ 安い（ねだん）', kind: 'jutsugo' },
-            ] },
-            body: '「高い」の　はんたいは、たかさの　話なら「低い」、\nねだんの　話なら「安い」。どちらの　いみかを　見る　ひつようが　ある。',
-            point: 'どんな　ばめんかで　はんたいの　ことばが　かわる。',
+            heading: '「高い」の　はんたい',
+            visual: { type: 'sentence', words: [{ text: '山が　' }, { text: '高い', kind: 'shugo' }] },
+            taps: [
+              ['高さなら　*低い*', { type: 'sentence', words: [{ text: '山が　' }, { text: '低い', kind: 'jutsugo' }] }],
+              ['ねだんなら', { type: 'sentence', words: [{ text: 'ねだんが　' }, { text: '高い', kind: 'shugo' }] }],
+              ['*安い*', { type: 'sentence', words: [{ text: 'ねだんが　' }, { text: '安い', kind: 'jutsugo' }] }],
+            ],
           },
         ],
         quiz: [
@@ -778,20 +752,22 @@ const LEARN_DATA_G2 = [
         sub: '上の　なかま・下の　なかま',
         steps: [
           {
-            heading: 'いくつかを　まとめて　よぶ　ことば',
-            visual: { type: 'table', head: ['まとめる　ことば', 'なかま'], rows: [
-              ['くだもの', 'りんご・みかん・ぶどう'],
-              ['のりもの', 'バス・でんしゃ・ふね'],
-              ['文ぼうぐ', 'えんぴつ・ノート・ものさし'],
-            ] },
-            body: 'いくつかの　ことばを　ひとまとめに　して　よぶ　ことばが　ある。\nこれを　つかうと　みじかく　せつめいできる。',
-            point: 'まとめる　ことばで　話が　みじかく　なる。',
+            heading: 'まとめる　ことば',
+            visual: { type: 'cards', items: [{ label: 'りんご', kind: 'key' }, { label: 'みかん', kind: 'key' }, { label: 'ぶどう', kind: 'key' }, { label: 'バス', kind: 'shushoku' }, { label: 'ふね', kind: 'shushoku' }, { label: 'でんしゃ', kind: 'shushoku' }] },
+            taps: [
+              ['りんご・みかん・ぶどう', '0-2'],
+              ['まとめて　*くだもの*'],
+              ['バス・ふね・でんしゃ', '3-5'],
+              ['まとめて　*のりもの*'],
+            ],
           },
           {
-            heading: '作文で　つかって　みる',
-            visual: { type: 'text', text: 'りんごと　みかんと　ぶどうを　買った。\n→　くだものを　買った。' },
-            body: 'ぜんぶ　ならべなくても、まとめる　ことばで　言いかえられる。\n文が　すっきりするね。',
-            point: '言いかえると　読みやすく　なる。',
+            heading: '文で　つかう',
+            visual: { type: 'sentence', words: [{ text: 'りんごと　みかんと　ぶどう', kind: 'key' }, { text: 'を　買った。' }] },
+            taps: [
+              ['ながい！', '0'],
+              ['*くだもの*で　すっきり', { type: 'sentence', words: [{ text: 'くだもの', kind: 'key' }, { text: 'を　買った。' }] }],
+            ],
           },
         ],
         quiz: [
@@ -828,28 +804,32 @@ const LEARN_DATA_G2 = [
         sub: 'なぜ・「それ」',
         steps: [
           {
-            heading: '「なぜ」には「から」「ため」',
-            visual: { type: 'sentence', words: [
-              { text: '丸く　なるのは、' }, { text: 'おなかを　かくす', kind: 'key' }, { text: 'ためです。', kind: 'jutsugo' },
-            ] },
-            body: '「なぜですか」と　聞かれたら、「から」「ので」「ため」を　さがそう。\nその　すぐ　前に　わけが　書いて　あるよ。',
-            point: '「から」「ので」「ため」が　わけの　しるし。',
+            heading: 'わけを　さがす',
+            say: 'なぜ　丸く　なる？',
+            visual: { type: 'sentence', words: [{ text: '丸く　なるのは、' }, { text: 'おなかを　かくす', kind: 'key' }, { text: 'ため', kind: 'jutsugo' }, { text: 'です。' }] },
+            taps: [
+              ['*ため*を　さがす', '1'],
+              ['その　前が　*わけ*', '0'],
+              ['「から」「ので」も　同じ'],
+            ],
           },
           {
-            heading: '「そこで」「そのため」の　前を　読む',
-            visual: { type: 'sentence', words: [
-              { text: '雨が　ふって　きました。', kind: 'key' }, { text: '　' }, { text: 'そこで', kind: 'jutsugo' }, { text: '、かさを　さしました。' },
-            ] },
-            body: '「そこで」の　前の　文が　わけ、後ろの　文が　した　こと。',
-            point: 'つなぐ　ことばの　前が　わけ。',
+            heading: '「そこで」の　前',
+            say: 'なぜ　かさを　さした？',
+            visual: { type: 'sentence', words: [{ text: '雨が　ふって　きました。', kind: 'key' }, { text: '　' }, { text: 'そこで', kind: 'jutsugo' }, { text: '、かさを　さしました。' }] },
+            taps: [
+              ['*そこで*を　さがす', '1'],
+              ['その　前が　*わけ*', '0'],
+            ],
           },
           {
-            heading: '「それ」は　すぐ　前を　見る',
-            visual: { type: 'sentence', words: [
-              { text: 'つくえの　上に　' }, { text: '赤い　本', kind: 'key' }, { text: 'が　ありました。　わたしは　' }, { text: 'それ', kind: 'shugo' }, { text: 'を　読みました。' },
-            ] },
-            body: '「それ」は、前に　出て　きた　ものを　さすよ。\n「それ」の　ところに「赤い　本」を　入れて　読むと、ぴったり　つながるね。',
-            point: '入れかえて　読んで　たしかめる。',
+            heading: '「それ」は　なに？',
+            visual: { type: 'sentence', words: [{ text: 'つくえに　' }, { text: '赤い　本', kind: 'key' }, { text: 'が　ありました。　わたしは　' }, { text: 'それ', kind: 'shugo' }, { text: 'を　読みました。' }] },
+            taps: [
+              ['*それ*を　見つける', '1'],
+              ['前を　見ると　*赤い　本*', '0'],
+              ['入れかえて　たしかめる'],
+            ],
           },
         ],
         quiz: [
@@ -864,25 +844,31 @@ const LEARN_DATA_G2 = [
         steps: [
           {
             heading: 'じゅんばんの　ことば',
-            visual: { type: 'cards', items: [
-              { label: 'まず', kind: 'shugo' }, { label: 'つぎに', kind: 'shushoku' }, { label: 'そのあと', kind: 'shushoku' }, { label: 'さいごに', kind: 'jutsugo' },
-            ] },
-            body: 'じゅんばんを　聞かれたら、この　ことばに　しるしを　つけながら　読もう。',
-            point: '「まず」「つぎに」「さいごに」を　さがす。',
+            visual: { type: 'cards', items: [{ label: 'まず', kind: 'shugo' }, { label: 'つぎに', kind: 'shushoku' }, { label: 'そのあと', kind: 'shushoku' }, { label: 'さいごに', kind: 'jutsugo' }] },
+            taps: [
+              ['*まず*', '0'],
+              ['*つぎに*', '1'],
+              ['*そのあと*', '2'],
+              ['*さいごに*', '3'],
+            ],
           },
           {
-            heading: 'まとめは　さいごに　ある',
-            visual: { type: 'cards', items: [
-              { label: 'つまり', kind: 'key' }, { label: 'この　ように', kind: 'key' }, { label: '〜なのです', kind: 'key' },
-            ] },
-            body: 'せつめいの　文しょうでは、いちばん　言いたい　ことは　さいごに　書いて　ある　ことが　多いよ。',
-            point: 'さいごの　文を　もう　一ど　読む。',
+            heading: '言いたい　こと',
+            say: 'どこに　書いて　ある？',
+            visual: { type: 'cards', items: [{ label: 'はじめ', kind: 'dim' }, { label: 'なか', kind: 'dim' }, { label: 'おわり', sub: 'つまり…', kind: 'key' }] },
+            taps: [
+              ['*さいごの　文*を　読む', '2'],
+              ['「つまり」が　目じるし'],
+            ],
           },
           {
             heading: '気もちの　かわりかた',
-            visual: { type: 'text', text: 'こまる → やって　みる → うれしい', sub: '何が　あって　かわったかな' },
-            body: 'お話では、気もちが　とちゅうで　かわるよ。\n「すると」「でも」の　後ろを　よく　読もう。',
-            point: 'かわった　きっかけが、つたえたい　こと。',
+            visual: { type: 'cards', items: [{ label: 'こまる', kind: 'jutsugo' }, { label: 'やって　みる', kind: 'key' }, { label: 'うれしい', kind: 'shugo' }] },
+            taps: [
+              ['はじめは　*こまる*', '0'],
+              ['きっかけが　あって', '1'],
+              ['*うれしい*に　かわる', '2'],
+            ],
           },
         ],
         quiz: [
@@ -909,47 +895,48 @@ const LEARN_DATA_G2 = [
         sub: '1000円から　10000円',
         steps: [
           {
-            heading: 'おさつを　おぼえよう',
-            visual: { type: 'money', rows: [
-              { label: '千円', coins: [1000] }, { label: '五千円', coins: [5000] }, { label: '一万円', coins: [10000] },
-            ] },
-            body: 'もんだいで　つかう　おさつは、この　3しゅるい。\n0の　数を　よく　見よう。0が　3つなら　千、4つなら　万だよ。',
-            point: '1000、5000、10000。',
+            heading: 'おさつは　3しゅるい',
+            visual: { type: 'money', rows: [{ coins: [1000] }, { coins: [5000] }, { coins: [10000] }] },
+            taps: [
+              ['0が　3つ　→　*千円*', '0'],
+              ['*五千円*', '1'],
+              ['0が　4つ　→　*一万円*', '2'],
+            ],
           },
           {
-            heading: '何まいで　同じに　なるかな',
-            visual: { type: 'money', rows: [
-              { label: '5000円', coins: [1000, 1000, 1000, 1000, 1000] },
-              { label: '10000円', coins: [5000, 5000] },
-            ] },
-            body: '1000円さつが　5まいで　5000円。\n5000円さつが　2まいで　10000円。',
-            point: '1000円さつ　10まいでも　10000円。',
+            heading: '何まいで　同じ？',
+            visual: { type: 'money', rows: [{ coins: [1000, 1000, 1000, 1000, 1000] }, { coins: [5000, 5000] }] },
+            taps: [
+              ['1000円が　5まいで　*5000円*', '0-4'],
+              ['5000円が　2まいで　*10000円*', '5 6'],
+            ],
           },
           {
-            heading: '大きい　おさつから　えらぶ',
-            visual: { type: 'money', rows: [
-              { label: '20000円', coins: [10000, 10000] },
-              { label: '3000円', coins: [1000, 1000, 1000] },
-            ] },
-            body: '23000円を　作る　とき。\n10000円さつを　2まい、1000円さつを　3まい。',
-            point: 'さいしょに、10000円さつが　何まいか　考える。',
+            heading: '23000円を　作る',
+            say: '大きい　おさつから',
+            visual: { type: 'money', rows: [{ coins: [10000, 10000] }, { coins: [1000, 1000, 1000] }] },
+            taps: [
+              ['10000円が　*2まい*', '0 1'],
+              ['1000円が　*3まい*', '2-4'],
+            ],
           },
           {
-            heading: '5000円さつを　つかうと　はやい',
-            visual: { type: 'money', rows: [
-              { label: '8000円', coins: [5000, 1000, 1000, 1000] },
-            ] },
-            body: '8000円を　作る　とき。\n5000円さつを　1まいと、1000円さつを　3まい。',
-            point: '6000から　9000は、5000円さつを　先に　つかう。',
+            heading: '8000円を　作る',
+            say: '5000円を　先に',
+            visual: { type: 'money', rows: [{ coins: [5000] }, { coins: [1000, 1000, 1000] }] },
+            taps: [
+              ['5000円が　*1まい*', '0'],
+              ['のこりは　1000円が　*3まい*', '1-3'],
+            ],
           },
           {
-            heading: 'おさつの　あとに　こうか',
-            visual: { type: 'money', rows: [
-              { label: '16000円', coins: [10000, 5000, 1000] },
-              { label: '350円', coins: [100, 100, 100, 50] },
-            ] },
-            body: '16350円を　作る　とき。\nおさつで　16000円を　作ってから、こうかで　350円を　たすよ。',
-            point: '左の　数字から　じゅんに　作る。',
+            heading: '16350円を　作る',
+            say: 'おさつから　作ろう',
+            visual: { type: 'money', rows: [{ coins: [10000, 5000, 1000] }, { coins: [100, 100, 100, 50] }] },
+            taps: [
+              ['おさつで　*16000円*', '0-2'],
+              ['こうかで　*350円*', '3-6'],
+            ],
           },
         ],
         quiz: [

@@ -81,17 +81,6 @@
     <div id="record-detail-list" class="record-detail-list"></div>
   </section>
 
-  <!-- ステータス画面 -->
-  <section id="status-screen" class="screen">
-    <div class="records-header">
-      <button id="status-back-btn" class="icon-btn" aria-label="もどる">←</button>
-      <h2>🎖 ステータス</h2>
-    </div>
-    <p class="status-intro">まちがい　1もんまで＆はやさで　レベルアップ！　タップすると　つぎのレベルの　じょうけんが　みれるよ。</p>
-    <div id="status-grade-tabs" class="grade-tab-bar"></div>
-    <div id="status-list" class="status-list"></div>
-  </section>
-
   <!-- かんじずかん -->
   <section id="zukan-screen" class="screen">
     <div class="records-header">
@@ -151,12 +140,15 @@
     <div id="hissan-type-grid" class="hissan-type-grid"></div>
     <div class="manabu-nav">
       <button id="hissan-prev-btn" class="manabu-nav-btn" aria-label="まえ">◀ まえ</button>
-      <div id="hissan-step-label" class="manabu-step-label">ステップ 1 / 4</div>
+      <div id="hissan-step-label" class="manabu-step-label">ステップ 1 / 5</div>
       <button id="hissan-next-btn" class="manabu-nav-btn" aria-label="つぎ">つぎ ▶</button>
     </div>
     <div class="manabu-stage hissan-stage">
       <div id="hissan-problem" class="hissan-problem"></div>
-      <div id="hissan-board" class="hissan-board"></div>
+      <div class="hissan-work">
+        <div id="hissan-board" class="hissan-board"></div>
+        <div id="hissan-pic" class="hissan-pic"></div>
+      </div>
       <div id="hissan-explain" class="hissan-explain"></div>
     </div>
     <button id="hissan-next-problem-btn" class="records-link-btn">🎲 べつの　もんだい</button>
@@ -221,8 +213,13 @@
       <div class="equipment-rank" id="equipment-rank"></div>
       <div class="equipment-bar" id="equipment-bar"></div>
     </div>
-    <div id="equipment-slots" class="equipment-slots"></div>
-    <p id="equipment-next" class="equipment-next"></p>
+
+    <!-- のうりょく -->
+    <h3 class="section-heading">🔷 のうりょく</h3>
+    <div class="quest-window param-card">
+      <div id="param-hexagon" class="param-hexagon"></div>
+      <div id="param-breakdown" class="param-breakdown"></div>
+    </div>
 
     <h3 class="section-heading">🎖 しょうごう</h3>
     <div id="badge-summary" class="quest-window badge-summary"></div>
@@ -420,18 +417,10 @@
     <!-- ぼうけんの どうぐ -->
     <h3 class="section-heading">🎒 ぼうけんの　どうぐ</h3>
     <div class="tool-row">
-      <button id="status-link-btn" class="tool-btn"><span class="ico">🎖</span>ステータス</button>
       <button id="kanji-learn-link-btn" class="tool-btn"><span class="ico">📝</span>ならったかんじ</button>
       <button id="kanji-study-link-btn" class="tool-btn"><span class="ico">📖</span>かんじをおぼえる</button>
       <button id="kanji-test-link-btn" class="tool-btn"><span class="ico">✏️</span>かんじテスト</button>
-      <button id="kanji-search-link-btn" class="tool-btn wide"><span class="ico">🔍</span>かんじを　さがす</button>
-    </div>
-
-    <!-- のうりょく -->
-    <h3 class="section-heading">🔷 のうりょく</h3>
-    <div class="quest-window param-card">
-      <div id="param-hexagon" class="param-hexagon"></div>
-      <div id="param-breakdown" class="param-breakdown"></div>
+      <button id="kanji-search-link-btn" class="tool-btn"><span class="ico">🔍</span>かんじを　さがす</button>
     </div>
 
     <!-- きょうのクエスト -->
@@ -549,12 +538,31 @@
       <span class="money-value dot" id="shop-money">0円</span>
     </div>
 
+    <!-- おとしだま などを もちがねに たす -->
+    <button id="gift-open-btn" class="gift-open-btn" aria-expanded="false">
+      <canvas class="px-sprite" width="71" height="71" data-sprite="coinpurse"></canvas>
+      <span>おこづかいを　ついか</span>
+    </button>
+    <div id="gift-form" class="quest-window gift-form hidden">
+      <p class="gift-form-title">なんの　おかね？</p>
+      <div id="gift-kinds" class="gift-kinds"></div>
+      <div class="gift-amount-row">
+        <input type="text" inputmode="numeric" id="gift-amount-input" class="gift-amount-input" maxlength="9" autocomplete="off" placeholder="いくら？" aria-label="ついかする きんがく">
+        <span>円</span>
+      </div>
+      <p id="gift-error" class="gift-error"></p>
+      <div class="gift-buttons">
+        <button id="gift-cancel-btn" class="gift-btn cancel">やめる</button>
+        <button id="gift-add-btn" class="gift-btn add">ついかする</button>
+      </div>
+    </div>
+
     <p id="shop-message" class="shop-message hidden"></p>
 
     <div id="shop-items" class="shop-items"></div>
 
     <div class="shop-exchange-log">
-      <h3 class="shop-exchange-log-title">📜 かんきんした きろく</h3>
+      <h3 class="shop-exchange-log-title">📜 おかねの きろく</h3>
       <div id="shop-exchange-list" class="shop-exchange-list"></div>
     </div>
   </section>
