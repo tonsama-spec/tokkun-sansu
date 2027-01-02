@@ -2066,31 +2066,21 @@
 
   // ---------- 九九を 声に 出して 読む（かけざん１・２） ----------
   // こたえは えらばない。式・こたえ・となえかた・図を 見せて 声で 読み、まねして 読んだら「つぎへ」。
-  // 1ラウンドは 1つの だんを ×1〜×9の じゅんばんで 読む。
+  // 1ラウンドで、ぜんぶの だんを ×1〜×9の じゅんばんに つづけて 読む。
   const KUKU_YOMI_DANS = { kukuY2: [1, 2, 3, 4, 5], kukuYB2: [6, 7, 8, 9] };
   const KUKU_YOMI_MIN_MS = 1200; // 「つぎへ」が おせるように なるまで、みじかくても これだけ まつ
 
-  // つぎに 読む だん：読んだ 回数が いちばん 少ない だん（同じなら 小さい だんから）
-  function kukuYomiDan(key) {
-    const stats = loadItemStats();
-    const score = dan => {
-      let sum = 0;
-      for (let b = 1; b <= 9; b++) {
-        const rec = stats[`${key}|${itemStatId(key, { a: dan, b, op: '×' })}`];
-        if (Array.isArray(rec)) sum += rec[0];
-      }
-      return sum;
-    };
-    return KUKU_YOMI_DANS[key].reduce((best, dan) => (score(dan) < score(best) ? dan : best));
+  function buildKukuYomiItems(key) {
+    return KUKU_YOMI_DANS[key].flatMap(a => Array.from({ length: 9 }, (_, i) => ({ a, b: i + 1, op: '×' })));
   }
 
-  function buildKukuYomiItems(key) {
-    const dan = kukuYomiDan(key);
-    return Array.from({ length: 9 }, (_, i) => ({ a: dan, b: i + 1, op: '×' }));
+  function kukuYomiRange(key) {
+    const dans = KUKU_YOMI_DANS[key];
+    return `${dans[0]}〜${dans[dans.length - 1]}のだん`;
   }
 
   function renderKukuYomi(q) {
-    el.problem.innerHTML = `<div class="kuku-lead">つづいて　よんでみよう</div>
+    el.problem.innerHTML = `<div class="kuku-lead"><b>${q.a}のだん</b>　つづいて　よんでみよう</div>
       <div>${q.a} × ${q.b} ＝ <span class="kuku-answer">${q.a * q.b}</span></div>
       <div class="kuku-call">🗣 ${kukuYomi(q.a, q.b)}</div>
       <div class="kuku-groups pop" aria-hidden="true">${kukuGroupsHTML(q, true)}</div>`;
@@ -2104,7 +2094,6 @@
     nextBtn.addEventListener('click', () => {
       nextBtn.disabled = true; // 2回 おしても 1つしか すすまない
       ensureAudio();
-      recordItemAnswer(state.key, q, true);
       pushAnswerDetail(state.currentAnswer, 'よんだ', true);
       flashMonster(true);
       state.correct++;
@@ -2437,7 +2426,7 @@
     'add10', 'add20', 'sub10', 'sub20',
     'word10', 'word20',
     'clock1', 'clock2', 'clock3', 'clock4', 'clock5', 'clock6',
-    'coin1', 'coin2', 'kotoba1', 'kotoba2', 'kukuY2', 'kukuYB2', 'kuku2', 'kukuB2', 'hissan1', 'hissan2',
+    'coin1', 'coin2', 'kotoba1', 'kotoba2', 'kuku2', 'kukuB2', 'hissan1', 'hissan2',
     'kanjiWord1', 'kanjiWord2', 'kanjiWord3',
     'dokkai1', 'dokkai2',
   ]);
@@ -2459,7 +2448,7 @@
     if (kind === 'clock' || kind === 'clockSet') return `${q.hour}:${q.minute}`;
     if (kind === 'coin') return `c${q.target % 10}`;           // 一のくらい（1円玉・5円玉の つかい方）
     if (kind === 'hissan') return `${q.a % 10}${q.op}${q.b % 10}`; // くり上がり・くり下がりの出る ところ
-    if (kind === 'number' || kind === 'sentence' || kind === 'kukuYomi') return `${q.a}${q.op}${q.b}`;
+    if (kind === 'number' || kind === 'sentence') return `${q.a}${q.op}${q.b}`;
     return null;
   }
 
@@ -6638,7 +6627,7 @@
     const seconds = Math.round((Date.now() - state.startTime) / 100) / 10;
     renderResultQuestHeader(state.key, state.correct, state.total);
     const { emoji, title, detail } = MODE_KIND[state.key] === 'kukuYomi'
-      ? { emoji: '🗣', title: `${state.queue[0].a}のだん　よめたね！`, detail: 'こえに　だすと　おぼえやすいよ。また　よもう！' }
+      ? { emoji: '🗣', title: `${kukuYomiRange(state.key)}　よめたね！`, detail: 'こえに　だすと　おぼえやすいよ。また　よもう！' }
       : getResultMessage(state.correct, state.total);
     el.resultEmoji.textContent = emoji;
     el.resultTitle.textContent = title;
@@ -6861,7 +6850,7 @@
     state.details = [];
     resetMonster(key);
     el.gameStartLabel.textContent = MODE_KIND[key] === 'kukuYomi'
-      ? `${modeLabel(key)}　${state.queue[0].a}のだんを　よもう` : `${modeLabel(key)}　ぜんぶで${state.total}もん`;
+      ? `${modeLabel(key)}　${kukuYomiRange(key)}を　よもう` : `${modeLabel(key)}　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.toggle('hidden', MODE_KIND[key] !== 'number');
     state.prestudy = !skipPrestudy && needsPrestudy(key);
     el.gameStartNote.classList.toggle('hidden', !state.prestudy);
