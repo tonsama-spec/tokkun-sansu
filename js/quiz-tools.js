@@ -21,5 +21,7 @@ const QUIZ_TOOLS = (() => {
   const pick = (list, count) => (list.length <= count ? list
     : Array.from({ length: count }, (_, i) => list[Math.floor(i * list.length / count)]));
   const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-  return { group, wrongs, pick, range };
+  // ヒントを おすと 図の 中が 光る（書きかたは lesson-figures.js の あたま）
+  const lit = (fig, ...steps) => Object.assign({}, fig, { glow: steps.map(what => ['', what]) });
+  return { group, wrongs, pick, range, lit };
 })();

@@ -1345,7 +1345,7 @@ const LEARN_DATA_G5 = [
           {
             heading: '公式',
             visual: { type: 'stack', items: [
-              { type: 'geo', w: 220, h: 130, items: [
+              { type: 'geo', glow: [['底辺', 's0.1'], ['高さ', 'i1'], ['底辺と　高さは　垂直', 'i2']], w: 220, h: 130, items: [
                 ['p', [[80, 12], [200, 100], [20, 100]], 'a'],
                 ['l', 80, 12, 80, 100, 'hot dash'],
                 ['r', 80, 100, 0],
@@ -1360,7 +1360,7 @@ const LEARN_DATA_G5 = [
           {
             heading: '高さが　外に　ある　とき',
             visual: { type: 'stack', items: [
-              { type: 'geo', w: 220, h: 130, items: [
+              { type: 'geo', glow: [['底辺', 's0.1'], ['高さ', 'i2'], ['のばした　線と　垂直', 'i1+i3']], w: 220, h: 130, items: [
                 ['p', [[190, 12], [110, 100], [20, 100]], 'a'],
                 ['l', 110, 100, 195, 100, 'dash'],
                 ['l', 190, 12, 190, 100, 'hot dash'],
@@ -1390,7 +1390,7 @@ const LEARN_DATA_G5 = [
           },
           {
             q: '三角形の　高さは　どんな　長さ？',
-            visual: { type: 'geo', w: 220, h: 120, items: [
+            visual: { type: 'geo', glow: [['高さ', 'i2']], w: 220, h: 120, items: [
               ['p', [[80, 12], [200, 100], [20, 100]], 'a'],
               ['t', 40, 50, 'ア'],
               ['l', 80, 12, 80, 100, 'dash'],
@@ -1426,7 +1426,7 @@ const LEARN_DATA_G5 = [
           {
             heading: '台形の　公式',
             visual: { type: 'stack', items: [
-              { type: 'geo', w: 300, h: 120, items: [
+              { type: 'geo', glow: [['上底', 's0.0'], ['下底', 's0.2'], ['上底　＋　下底', [['l', 50, 15, 110, 15], ['l', 110, 15, 240, 15]]]], w: 300, h: 120, items: [
                 ['p', [[50, 15], [110, 15], [150, 85], [20, 85]], 'a'],
                 ['p', [[110, 15], [240, 15], [210, 85], [150, 85]], 'b'],
                 ['t', 80, 8, '上底', 'small'],
@@ -1442,7 +1442,7 @@ const LEARN_DATA_G5 = [
           {
             heading: 'ひし形の　公式',
             visual: { type: 'stack', items: [
-              { type: 'geo', w: 220, h: 150, items: [
+              { type: 'geo', glow: [['対角線', 'i2 i3', '本'], ['長方形の　半分', 'i0']], w: 220, h: 150, items: [
                 ['p', [[20, 12], [200, 12], [200, 118], [20, 118]], 'x'],
                 ['p', [[110, 12], [200, 65], [110, 118], [20, 65]], 'a'],
                 ['l', 20, 65, 200, 65, 'hot'],
@@ -1644,7 +1644,7 @@ const LEARN_DATA_G5 = [
           {
             heading: '公式',
             visual: { type: 'stack', items: [
-              { type: 'geo', w: 150, h: 140, items: [['c', 75, 70, 58, 'pale'], ['l', 17, 70, 133, 70, 'hot'], ['t', 75, 54, '直径'], ['c', 75, 70, 3, 'dark']] },
+              { type: 'geo', glow: [['直径', 'i1'], ['円周', 'i0']], w: 150, h: 140, items: [['c', 75, 70, 58, 'pale'], ['l', 17, 70, 133, 70, 'hot'], ['t', 75, 54, '直径'], ['c', 75, 70, 3, 'dark']] },
               { type: 'table', head: ['もとめる　もの', '公式'], rows: [
                 ['円周', '直径　×　3.14'],
                 ['直径', '円周　÷　3.14'],
@@ -1656,7 +1656,7 @@ const LEARN_DATA_G5 = [
           {
             heading: '円周の　一部（弧）',
             visual: { type: 'stack', items: [
-              { type: 'geo', w: 170, h: 110, items: [
+              { type: 'geo', glow: [['円周の　半分', [['d', 'M20 85A65 65 0 0 1 150 85']]], ['直径', 'i1']], w: 170, h: 110, items: [
                 ['d', 'M20 85A65 65 0 0 1 150 85Z', 'pale'],
                 ['l', 20, 85, 150, 85, 'hot'],
                 ['t', 85, 100, '直径', 'hot'],
@@ -1737,7 +1737,7 @@ const LEARN_DATA_G5 = [
           {
             heading: '面・辺・頂点の　数',
             visual: { type: 'stack', items: [
-              { type: 'prism', items: [{ n: 3, r: 42, h: 80, label: '三角柱' }] },
+              { type: 'prism', glow: [['面', 'f', 'つ'], ['辺', 's', '本'], ['頂点', 'c', 'つ']], items: [{ n: 3, r: 42, h: 80, label: '三角柱' }] },
               { type: 'table', head: ['立体', '面', '辺', '頂点'], rows: [
                 ['三角柱', '5', '9', '6'],
                 ['四角柱', '6', '12', '8'],
@@ -1789,7 +1789,7 @@ const LEARN_DATA_G5 = [
           },
           {
             q: '三角柱の　辺の　数は？',
-            visual: { type: 'prism', items: [{ n: 3, r: 42, h: 80 }] },
+            visual: { type: 'prism', glow: [['辺', 's', '本']], items: [{ n: 3, r: 42, h: 80 }] },
             choices: ['6本', '9本', '12本'],
             answer: 1,
             explain: '底面の　角3つ × 3 ＝ 9本。',

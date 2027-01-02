@@ -1627,6 +1627,8 @@
     el.hintMsg.classList.add('show');
     const marks = Array.from(el.problem.querySelectorAll('.hint-mark'));
     marks.forEach(m => m.classList.add('show'));
+    const figure = el.problem.querySelector('.quiz-visual');
+    if (figure) { figure.classList.add('glow-on'); tickGlow(); }
     // よみとりの 本文は 中で スクロールするので、マーカーの ところまで うごかす
     const box = el.problem.querySelector('.dokkai-text');
     if (box && marks[0]) {
@@ -5377,6 +5379,29 @@
     return (topic.steps || []).length + ((topic.quiz || []).length ? 1 : 0);
   }
 
+  // ---------- 図の へん・ちょう点などを じゅんばんに 光らせる ----------
+  // しくみは lesson-figures.js の glow。光って いない あいだは なにも しない
+  const GLOW_TICK_MS = 700;
+  const GLOW_HOLD = 2; // さいごまで 光ったら、これだけ とまってから つぎへ
+  function tickGlow() {
+    document.querySelectorAll('.fg[data-glow]').forEach(fig => {
+      // もんだいの 図は、ヒントを おすまで（たしかめは こたえるまで）光らせない
+      if (fig.closest('.quiz-visual:not(.glow-on), .lesson-quiz-visual:not(.glow-on)')) return;
+      if (!fig.offsetParent) return; // 見えて いない 画面
+      const steps = fig.dataset.glow.split(',').map(Number);
+      let t = fig.glowTick || 0;
+      fig.glowTick = t + 1 >= steps.reduce((a, n) => a + n + GLOW_HOLD, 0) ? 0 : t + 1;
+      let phase = 0;
+      while (t >= steps[phase] + GLOW_HOLD) t -= steps[phase++] + GLOW_HOLD;
+      const at = Math.min(t, steps[phase] - 1);
+      fig.querySelectorAll('.fg-glow').forEach(g => g.classList.toggle('on', Number(g.dataset.p) === phase && Number(g.dataset.k) <= at));
+      fig.querySelectorAll('.fg-glow-names > span').forEach(n => n.classList.toggle('on', Number(n.dataset.p) === phase));
+      const count = fig.querySelector('.fg-glow-names > .on b');
+      if (count) count.textContent = `${at + 1}${count.dataset.unit}`;
+    });
+  }
+  setInterval(tickGlow, GLOW_TICK_MS);
+
   // ---------- 図（visual）を HTMLに する ----------
   function lessonVisualHTML(v) {
     if (!v) return '';
@@ -5828,9 +5853,9 @@
 
   // たしかめ（1問ずつ。こたえると 正かいと わけが 出る）
   // もんだい文と 図（えらぶ ボタンより 上の ぶぶん）
-  function lessonQuizTopHTML(q) {
+  function lessonQuizTopHTML(q, answered) {
     return `<p class="lesson-quiz-q">${lessonText(q.q)}</p>
-      ${q.visual ? `<div class="lesson-quiz-visual">${lessonVisualHTML(q.visual)}</div>` : ''}`;
+      ${q.visual ? `<div class="lesson-quiz-visual${answered ? ' glow-on' : ''}">${lessonVisualHTML(q.visual)}</div>` : ''}`;
   }
 
   // 図の 高さや えらぶ 数は 問題ごとに ちがう。その たびに ボタンが 上下しないように、
@@ -5889,12 +5914,12 @@
       const last = lessonQuizIndex + 1 >= quiz.length;
       feedback += `<button class="lesson-quiz-next" data-lesson-quiz-next="1">${last ? 'おわる ▶' : 'つぎの もんだい ▶'}</button>`;
       if (q.explain) feedback += `<p class="lesson-quiz-explain">${lessonText(q.explain)}</p>`;
-      if (q.explainVisual) feedback += `<div class="lesson-quiz-visual">${lessonVisualHTML(q.explainVisual)}</div>`;
+      if (q.explainVisual) feedback += `<div class="lesson-quiz-visual glow-on">${lessonVisualHTML(q.explainVisual)}</div>`;
     }
 
     el.lessonQuiz.innerHTML = `
       <div class="lesson-quiz-head">たしかめ　${lessonQuizIndex + 1} / ${quiz.length}</div>
-      <div class="lesson-quiz-top">${lessonQuizTopHTML(q)}</div>
+      <div class="lesson-quiz-top">${lessonQuizTopHTML(q, answered)}</div>
       <div class="lesson-quiz-choices">${choices}</div>
       <div class="lesson-quiz-feedback">${feedback}</div>`;
     if (LESSONS[lessonKey].grade <= FURIGANA_ALWAYS_GRADE) addFurigana(el.lessonQuiz);

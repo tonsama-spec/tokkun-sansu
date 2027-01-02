@@ -3,7 +3,7 @@
 // 書きかたは js/quiz-tools.js、クエストの 設定は js/script.js の UPPER_QUESTS を 見ること。
 // ============================================================
 const QUIZ_DATA_G1 = (() => {
-  const { group, wrongs, range } = QUIZ_TOOLS;
+  const { group, wrongs, range, lit } = QUIZ_TOOLS;
   const tens = (n) => ({ type: 'tens', rows: [[{ t: Math.floor(n / 10), o: n % 10, size: 9 }]] });
   const swap = (n) => (n % 10) * 10 + Math.floor(n / 10);
 
@@ -49,7 +49,7 @@ const QUIZ_DATA_G1 = (() => {
     ['d', `M${x - r} ${y}A${r} ${r * 0.35} 0 1 0 ${x + r} ${y}A${r} ${r * 0.35} 0 1 0 ${x - r} ${y}Z`, 'top'],
   ];
   const ball = (x, y, r) => [['c', x, y, r, 'a'], ['d', `M${x - r} ${y}A${r} ${r * 0.3} 0 0 0 ${x + r} ${y}`, 'none']];
-  const three = geo(300, 110, [...box(14, 40, 44, 44, 16), ...can(150, 34, 24, 48), ...ball(250, 58, 32)]);
+  const three = lit(geo(300, 110, [...box(14, 40, 44, 44, 16), ...can(150, 34, 24, 48), ...ball(250, 58, 32)]), 'i4 i5'); // まるい ところ
   const SHAPES = {
     まる: (x, y, s) => ['c', x, y, s, 'g'],
     さんかく: (x, y, s) => ['p', [[x, y - s], [x + s, y + s], [x - s, y + s]], 'b'],
@@ -65,25 +65,27 @@ const QUIZ_DATA_G1 = (() => {
   ];
   // [まる, さんかく, しかく] の 数
   const mixes = [[3, 4, 2], [2, 3, 5], [4, 2, 3], [5, 3, 2], [2, 5, 3], [3, 2, 4]];
-  const mixed = (counts) => {
+  const mixed = (counts, ask) => { // ask … かぞえる かたち（ヒントで 光る）
+    const hits = [];
     const left = counts.slice();
     const items = [];
     for (let i = 0, k = 0; i < counts[0] + counts[1] + counts[2]; k++) {
       if (!left[k % 3]) continue;
       left[k % 3]--;
+      if (k % 3 === ask) hits.push(`i${i}`);
       items.push(SHAPES[NAMES[k % 3]](30 + (i % 5) * 60, 28 + Math.floor(i / 5) * 58, 18));
       i++;
     }
-    return geo(300, 114, items);
+    return lit(geo(300, 114, items), hits.join(' '));
   };
   const shape1 = [
     ...group('かたちの　なまえ', 'かどは　いくつ　あるかな。かどが　ないのは「まる」だよ。', flat.map(([name, item]) =>
-      ['この　かたちの　なまえは？', name, NAMES.filter(n => n !== name), geo(120, 110, [item])])),
+      ['この　かたちの　なまえは？', name, NAMES.filter(n => n !== name), lit(geo(120, 110, [item]), item[0] === 'p' ? 'c0' : 'i0')])),
     ...group('かぞえよう', 'おなじ　かたちだけを、ゆびで　さしながら　かぞえよう。', mixes.flatMap(counts => NAMES.map((name, i) =>
-      [`${name}は　いくつ　ある？`, `${counts[i]}こ`, wrongs(`${counts[i]}こ`, [counts[i] + 1, counts[i] - 1, counts[i] + 2].map(n => `${n}こ`), 2), mixed(counts)]))),
+      [`${name}は　いくつ　ある？`, `${counts[i]}こ`, wrongs(`${counts[i]}こ`, [counts[i] + 1, counts[i] - 1, counts[i] + 2].map(n => `${n}こ`), 2), mixed(counts, i)]))),
     ...group('かどの　かず', 'とがって　いる　ところを　かぞえよう。', [
-      ['さんかくの　かどは　いくつ？', '3つ', ['2つ', '4つ'], geo(120, 110, [flat[2][1]])],
-      ['しかくの　かどは　いくつ？', '4つ', ['3つ', '5つ'], geo(120, 110, [flat[6][1]])],
+      ['さんかくの　かどは　いくつ？', '3つ', ['2つ', '4つ'], lit(geo(120, 110, [flat[2][1]]), 'c0')],
+      ['しかくの　かどは　いくつ？', '4つ', ['3つ', '5つ'], lit(geo(120, 110, [flat[6][1]]), 'c0')],
       ['かどが　ない　かたちは　どれ？', 'まる', ['さんかく', 'しかく']],
     ]),
     ...group('つみきの　かたち', 'まるい　ところが　あると　ころがるよ。たいらだと　つみやすいよ。', [
@@ -96,8 +98,8 @@ const QUIZ_DATA_G1 = (() => {
       ['すいかは　どの　なかまに　ちかい？', 'ボール', ['はこ', 'つつ'], three],
     ]),
     ...group('かたちを　うつす', 'つみきの　めんを　えんぴつで　なぞった　かたちだよ。', [
-      ['かんの　そこを　うつすと？', 'まる', ['さんかく', 'しかく'], geo(80, 110, can(40, 26, 30, 60))],
-      ['さいころの　めんを　うつすと？', 'しかく', ['まる', 'さんかく'], geo(100, 100, box(14, 34, 54, 54, 20))],
+      ['かんの　そこを　うつすと？', 'まる', ['さんかく', 'しかく'], lit(geo(80, 110, can(40, 26, 30, 60)), 'i1')],
+      ['さいころの　めんを　うつすと？', 'しかく', ['まる', 'さんかく'], lit(geo(100, 100, box(14, 34, 54, 54, 20)), 'i0')],
       ['「まる」を　うつせるのは　どれ？', 'つつ', ['はこ', 'さいころ']],
     ]),
   ];

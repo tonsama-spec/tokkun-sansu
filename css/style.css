@@ -3258,6 +3258,25 @@ body.battle-active #app {
 .fg-right { fill: none; stroke: #e53935; stroke-width: 2; }
 .fg-plot { fill: none; stroke: #0288d1; stroke-width: 3; stroke-linejoin: round; }
 .fg-wave { fill: none; stroke: #e53935; stroke-width: 2; }
+/* 図の 中で 光る ところ（きいろの ひかりの 上に 赤い 線） */
+.fg[data-glow] .fg-svg { overflow: visible; }
+.fg-glow { visibility: hidden; }
+.fg-glow.on { visibility: visible; }
+.fg-glow path, .fg-glow circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.fg-glow .under > * { stroke: #ffea00; stroke-width: 13; }
+.fg-glow .over > * { stroke: #e53935; stroke-width: 4.5; }
+.fg-glow .over .dot { fill: #e53935; stroke-width: 1; }
+.fg-glow .under .fill { fill: #ffea00; stroke-width: 3; fill-opacity: 0.75; }
+.fg-glow .over .fill { stroke-width: 3; }
+.fg-glow .num { fill: #fff; stroke: #e53935; stroke-width: 2; }
+.fg-glow .num-t { fill: #c62828; }
+.fg-glow.on .under { animation: fg-glow-pulse 0.7s ease-in-out infinite alternate; }
+@keyframes fg-glow-pulse { from { opacity: 1; } to { opacity: 0.35; } }
+/* 名まえは 1行ぶんの 場所を いつも とって おく（下の ものを うごかさない） */
+.fg-glow-names { display: grid; min-height: 2.2em; align-items: end; text-align: center; font-size: 0.95rem; font-weight: bold; line-height: 1.5; color: #c62828; }
+.fg-glow-names > span { grid-area: 1 / 1; visibility: hidden; }
+.fg-glow-names > .on { visibility: visible; }
+.fg-glow-names b { display: inline-block; min-width: 2.4em; text-align: left; }
 /* テープ図 */
 .fg-tape { align-items: stretch; width: 100%; max-width: 340px; margin: 0 auto; }
 .fg-tape-row { display: flex; align-items: flex-end; gap: 8px; }

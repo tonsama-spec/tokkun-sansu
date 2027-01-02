@@ -23,6 +23,15 @@
 // ・area   … 分数の かけ算の 面積図。{ rows:3, cols:5, r:2, c:4 }
 // ・tree   … 樹形図。{ of:['A','B','C'] }
 // ・geo    … 自由な 図形。{ w, h, items:[ ... ] }（下の geo を 見ること）
+//
+// 【光らせる】 geo と prism は glow: [[名まえ, なにを, 数えかた], ...] を つけると、じゅんばんに 光る
+//   なにを … スペースで くぎると 1つずつ、＋で つなぐと いっしょに 光る。番号は items の なん番めか
+//     'i3' その もの　's0' へんを 1本ずつ　's0.2' へんの 3本め　'c0' ちょう点を 1つずつ　'c0.1' ちょう点の 2つめ
+//     prism は 'f' 面 / 's' 辺 / 'c' 頂点 を 1つずつ
+//     ならびで 書くと、文字の かわりに ['l', x1, y1, x2, y2] の ような 図形も 入れられる
+//   数えかた … '本' などを 書くと 1本、2本… と 番号が つく
+//   レッスンでは いつも 光り、もんだいでは ヒントを おしてから（たしかめは こたえてから）光る。
+//   名まえは こたえに なって しまうので、もんだいの 図では '' に する。うごかすのは script.js の tickGlow
 // ============================================================
 const LESSON_FIGURES = (() => {
   const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -45,6 +54,41 @@ const LESSON_FIGURES = (() => {
     const pt = (a) => `${f(cx + r * Math.sin(2 * Math.PI * a))} ${f(cy - r * Math.cos(2 * Math.PI * a))}`;
     return path(`M${cx} ${cy}L${pt(a0)}A${r} ${r} 0 ${a1 - a0 > 0.5 ? 1 : 0} 1 ${pt(a1)}Z`, cls);
   };
+
+  // 光る ところ。parts(文字) は [図形, 番号を 書く ばしょ] の ならびを 返す
+  const MARK = {
+    l: (x1, y1, x2, y2) => [[`<path d="M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}"/>`], [(x1 + x2) / 2, (y1 + y2) / 2]],
+    c: (x, y, r) => [[`<circle cx="${f(x)}" cy="${f(y)}" r="${Math.max(6, f(r))}"${r <= 6 ? ' class="dot"' : ''}/>`], [x, y]],
+    p: (pts) => [[`<path d="M${pts.map(p => p.map(f).join(' ')).join('L')}Z"/>`], [0, 1].map(i => pts.reduce((a, p) => a + p[i], 0) / pts.length)],
+    d: (d) => [[`<path d="${d}"/>`], null],
+    r: (x, y, turn = 0) => [[`<path transform="translate(${x} ${y}) rotate(${-turn})" d="M0 -10H10V0"/>`], [x, y]],
+    face: (pts) => [[`<path class="fill" d="M${pts.map(p => p.map(f).join(' ')).join('L')}Z"/>`], [0, 1].map(i => pts.reduce((a, p) => a + p[i], 0) / pts.length)],
+  };
+  const sides = (pts) => pts.map((p, i) => ['l', ...p, ...pts[(i + 1) % pts.length]]);
+  const corners = (pts) => pts.map(p => ['c', ...p, 6]);
+  const geoParts = (items) => (word) => {
+    const [, kind, item, at] = word.match(/^([isc])(\d+)(?:\.(\d+))?$/);
+    const it = items[item];
+    const list = kind === 'i' ? [it] : (kind === 's' ? sides : corners)(it[1]);
+    return at === undefined ? list : [list[at]];
+  };
+  function glow(phases, parts) {
+    const steps = [];
+    const body = phases.map(([, what, unit], p) => {
+      // 1つの ステップ ＝ いっしょに 光る 図形の ならび
+      const list = (Array.isArray(what) ? what : what.split(' ')).flatMap(w => (Array.isArray(w) ? [[w]]
+        : w.includes('+') ? [w.split('+').flatMap(parts)] : parts(w).map(m => [m])));
+      steps.push(list.length);
+      return list.map((marks, k) => `<g class="fg-glow" data-p="${p}" data-k="${k}">${marks.map(([kind, ...args]) => {
+        const [shape, at] = MARK[kind](...args);
+        return `<g class="under">${shape}</g><g class="over">${shape}</g>` +
+          (unit && at ? `<circle class="num" cx="${f(at[0])}" cy="${f(at[1])}" r="9"/>${text(at[0], at[1], k + 1, 'small num-t')}` : '');
+      }).join('')}</g>`).join('');
+    }).join('');
+    const names = phases.some(p => p[0]) ? `<div class="fg-glow-names">${phases.map(([name, , unit], p) =>
+      `<span data-p="${p}">${esc(name)}${unit ? `　<b data-unit="${unit}"></b>` : ''}</span>`).join('')}</div>` : '';
+    return { body, names, attr: ` data-glow="${steps.join(',')}"` };
+  }
 
   function dots(v) {
     return flow(v.rows, (it) => {
@@ -243,7 +287,8 @@ const LESSON_FIGURES = (() => {
   }
 
   function prism(v) {
-    return flow([v.items], (it) => {
+    let g = null; // glow は 柱が 1つの ときだけ
+    const html = flow([v.items], (it) => {
       const rx = it.r || 30, ry = rx * 0.36, H = it.h || 62, cx = rx + 4, y1 = ry + 4, y2 = y1 + H;
       const extra = it.side || it.base ? 66 : 0;
       let body = '';
@@ -272,11 +317,21 @@ const LESSON_FIGURES = (() => {
           if (!near) body += line(...botY[i], ...botY[j], 'dash');
         });
         body += poly(topY, 'b');
+        if (v.glow) {
+          const all = {
+            f: [['face', topY], ['face', botY], ...range(it.n).map(i => ['face', [topY[i], topY[(i + 1) % it.n], botY[(i + 1) % it.n], botY[i]]])],
+            s: [...sides(topY), ...range(it.n).map(i => ['l', ...topY[i], ...botY[i]]), ...sides(botY)],
+            c: [...corners(topY), ...corners(botY)],
+          };
+          g = glow(v.glow, (word) => all[word]);
+          body += g.body;
+        }
       }
       if (it.side) body += text(cx + rx + 5, (y1 + y2) / 2, it.side, 'start');
       if (it.base) body += text(cx + rx + 5, y1, it.base, 'start');
       return svg(cx * 2 + extra, y2 + ry + 5, body);
     });
+    return g ? html.replace('<div class="fg">', `<div class="fg"${g.attr}>`).replace(/<\/div>$/, `${g.names}</div>`) : html;
   }
 
   function strip(v) {
@@ -352,7 +407,8 @@ const LESSON_FIGURES = (() => {
       r: (x, y, turn = 0) => `<path class="fg-right" transform="translate(${x} ${y}) rotate(${-turn})" d="M0 -10H10V0"/>`,
       d: (d, k) => path(d, k || 'a'),
     };
-    return `<div class="fg">${svg(v.w, v.h, v.items.map(([k, ...args]) => draw[k](...args)).join(''))}${caption(v.label)}</div>`;
+    const g = v.glow ? glow(v.glow, geoParts(v.items)) : { body: '', names: '', attr: '' };
+    return `<div class="fg"${g.attr}>${svg(v.w, v.h, v.items.map(([k, ...args]) => draw[k](...args)).join('') + g.body)}${g.names}${caption(v.label)}</div>`;
   }
 
   return { dots, tens, tape, pie, chart, clock, scale, ruler, angle, box, prism, strip, rooms, area, tree, geo };
