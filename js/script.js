@@ -2845,7 +2845,6 @@
     dailyDoneMsg: document.getElementById('daily-done-msg'),
     reviewLinkBtn: document.getElementById('review-link-btn'),
     reviewCount: document.getElementById('review-count'),
-    advSlots: document.getElementById('player-slots'),
     profileBadgeBtn: document.getElementById('profile-badge-btn'),
     profileBadgeCount: document.getElementById('profile-badge-count'),
     badgeSummary: document.getElementById('badge-summary'),
@@ -4220,16 +4219,6 @@
     el.avatarIconWrap.className = `avatar-icon-wrap avatar-tier-${imageTier}`;
     setAvatarImage(el.avatarIcon, avatarImagePath(selectedProfileGrade, imageTier));
     el.avatarRank.textContent = `${LEVELS[tier - 1].emoji} ${LEVELS[tier - 1].name}　ごうけいLv.${totalLv}`;
-
-    // いま つけて いる そうび（これまでは「そうび」画面を 開かないと 見えなかった）
-    el.advSlots.innerHTML = EQUIPMENT_SLOTS.map(slot => {
-      const itemName = slot.items[tier - 1];
-      return `
-        <span class="hero-slot${itemName ? '' : ' empty'}">
-          <span class="ico">${slot.emoji}</span>
-          <span class="nm">${itemName || 'なし'}</span>
-        </span>`;
-    }).join('');
 
     // つぎの ランクまで（えいゆうへの すすみ ぐあい）
     const nextRank = LEVELS[tier] || null;

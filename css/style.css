@@ -2488,14 +2488,6 @@ body.battle-active #app {
 }
 
 /* ---------- 拠点カードで つかう そうびスロット・バー・もちがねチップ ---------- */
-.hero-slot {
-  background: var(--q-panel-2); border: 2px solid var(--q-edge);
-  border-radius: 3px; padding: 4px 1px 3px; text-align: center; line-height: 1.15;
-}
-.hero-slot .ico { display: block; font-size: 0.95rem; }
-.hero-slot .nm { display: block; font-size: 0.55rem; color: var(--q-ink-s); margin-top: 1px; }
-.hero-slot.empty { border-style: dashed; border-color: #d9c6a6; }
-.hero-slot.empty .ico { opacity: 0.3; }
 .hero-xp { display: flex; align-items: center; gap: 7px; font-size: 0.68rem; color: var(--q-ink-s); }
 .xp-bar {
   flex: 1; height: 13px; background: var(--q-panel-2);
@@ -2657,7 +2649,7 @@ body.battle-active #app {
 
 /* ぼうけんしゃカード */
 .player-card { padding: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
-.player-top { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: start; }
+.player-top { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
 .player-card .avatar-icon-wrap {
   width: 96px; height: 96px; margin: 0; padding: 0;
   border: 3px solid var(--q-edge-d); border-radius: 4px;
@@ -2671,7 +2663,6 @@ body.battle-active #app {
   background: var(--q-gold); border-radius: 999px;
   padding: 3px 10px; align-self: flex-start;
 }
-.player-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 .player-card .hero-xp { margin-top: 2px; }
 /* おさいふの行。せまい画面でも 中の文字が 折り返したり 見切れたり しないように、
    それぞれを ちぢませず、入りきらない ときだけ 下の段に おりる。
