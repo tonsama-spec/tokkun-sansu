@@ -195,5 +195,37 @@ const QUIZ_DATA_G2 = (() => {
     ]),
   ];
 
-  return { num2, frac2, unit2, kasa2, kasaMl2, shape2 };
+  // ---------- きごう２（＞・＝・＜） ----------
+  const SIGNS = ['＞', '＝', '＜'];
+  const signOf = (a, b) => (a > b ? '＞' : a < b ? '＜' : '＝');
+  const signRow = (left, right, a, b, visual) => {
+    const sign = signOf(a, b);
+    return [`${left} □ ${right}　に　入る　しるしは？`, sign, SIGNS.filter(s => s !== sign), visual];
+  };
+  // 百・十・一 の ひょう
+  const places = (...list) => ({ type: 'table', head: ['百', '十', '一'], rows: list.map(n => String(n).padStart(3, '　').split('')) });
+  // しきの 大きさを テープの 長さで 見せる。ひき算は とった ぶんを 点線に する
+  const sum = ([a, op, b]) => (op === '＋' ? a + b : op === '－' ? a - b : a);
+  const show = e => e.join(' ');
+  const strip = (e, kind) => ({ label: show(e), segs: e.length === 1 ? [{ w: e[0], kind }]
+    : e[1] === '＋' ? [{ w: e[0], kind, label: String(e[0]) }, { w: e[2], kind, label: String(e[2]) }]
+      : [{ w: e[0] - e[2], kind }, { w: e[2], kind: 'x', label: `－${e[2]}` }] });
+  const exprRow = ([l, r]) => signRow(show(l), show(r), sum(l), sum(r), { type: 'tape', rows: [strip(l, 'a'), strip(r, 'b')] });
+  const sign2 = [
+    ...group('2けたの　数', '十のくらいから　くらべよう。同じなら　一のくらいを　くらべる。', [
+      [32, 28], [45, 54], [60, 60], [71, 79], [83, 38], [19, 21], [90, 89], [56, 56]].map(([a, b]) =>
+      signRow(a, b, a, b, { type: 'numberline', min: 0, max: 100, step: 10, marks: a === b ? [{ at: a, label: String(a) }] : [{ at: a, label: String(a) }, { at: b, label: String(b), kind: 'b' }] }))),
+    ...group('3けたの　数', '百のくらいから　じゅんに　くらべよう。口は　大きい　ほうに　ひらくよ。', [
+      [312, 298], [245, 254], [500, 499], [607, 670], [431, 431], [98, 102], [780, 708], [364, 367]].map(([a, b]) => signRow(a, b, a, b, places(a, b)))),
+    ...group('しきと　数', '先に　しきを　計算して、こたえの　大きさを　くらべよう。', [
+      [[3, '＋', 4], [6]], [[5, '＋', 2], [9]], [[6, '＋', 4], [10]], [[10, '－', 3], [6]], [[9, '－', 5], [5]], [[30, '＋', 20], [60]],
+      [[50, '＋', 40], [90]], [[100, '－', 40], [50]], [[8], [12, '－', 4]], [[70], [40, '＋', 20]]].map(exprRow)),
+    ...group('しきと　しき', '左と　右を　べつべつに　計算してから、くらべよう。', [
+      [[4, '＋', 3], [5, '＋', 1]], [[2, '＋', 6], [6, '＋', 2]], [[9, '－', 4], [3, '＋', 4]], [[20, '＋', 30], [10, '＋', 30]]].map(exprRow)),
+    ...group('入る　数', '口は　大きい　ほうに　ひらくよ。□は　大きい？　小さい？', [
+      ['8 ＞ □', 5, [8, 9]], ['6 ＜ □', 9, [6, 2]], ['□ ＞ 40', 50, [40, 30]], ['□ ＜ 70', 60, [70, 80]], ['300 ＜ □', 400, [300, 200]],
+      ['□ ＝ 25', 25, [52, 24]]].map(([q, ...rest]) => [`${q}　に　入る　数は？`, ...rest])),
+  ];
+
+  return { num2, sign2, frac2, unit2, kasa2, kasaMl2, shape2 };
 })();

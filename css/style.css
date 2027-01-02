@@ -338,6 +338,7 @@ body.game-active #app {
 .kuku-lead { font-size: 1rem; line-height: 1.5; letter-spacing: 0; color: #6a1b9a; }
 .kuku-answer { color: #c62828; }
 #choices.kuku-yomi { grid-template-columns: 2fr 3fr; }
+#choices.signs { grid-template-columns: repeat(3, 1fr); } /* ＞ ＝ ＜ を よこ 1れつに */
 .kuku-again-btn, .kuku-next-btn {
   height: 76px; padding: 0 4px; border: none; border-radius: 20px; font-family: inherit; font-size: clamp(0.9rem, 4.4vw, 1.2rem);
   font-weight: bold; white-space: nowrap; touch-action: manipulation; box-shadow: 0 5px 0 rgba(0,0,0,0.12);

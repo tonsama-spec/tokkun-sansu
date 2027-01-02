@@ -361,7 +361,7 @@
   // かんじだけは「おぼえた字の数」でレベルが決まる（STATUS_LEVEL_STRATEGYのmastery）。それ以外はタイム（はやさ）で決まる。
   const STATUS_MODE_KEYS = ['add10', 'add20', 'addStep1', 'addStep2', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanji2', 'kanji3', 'kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'coin2', 'kanjiWord1', 'kanjiWord2', 'kanjiWord3', 'dokkai1', 'dokkai2', 'kotoba2'];
   // 九九を 読む モードは、さいごまで 読んだ 回数（1回で 1つ 上がる）。
-  const STUDY_MODE_KEYS = new Set(); // 3〜6年の「１」。中みは STUDY_QUESTS
+  const STUDY_MODE_KEYS = new Set(); // 3〜6年の「１」と 2年の「きごう１」。中みは STUDY_QUESTS
   const STUDY_MAX_MISTAKES = 2;      // これより 多く まちがえた 回は、レベルに 数えない
   const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery', kanji3: 'mastery', kukuY2: 'rounds' };
   // かんじのレベルアップ条件（おぼえた字の数）。レベルが10段階になったので9個ずつ（Lv.2〜Lv.10）。
@@ -1840,6 +1840,7 @@
     typeof QUIZ_DATA_G1 === 'undefined' ? {} : QUIZ_DATA_G1,
     typeof QUIZ_DATA_G2 === 'undefined' ? {} : QUIZ_DATA_G2,
     typeof QUIZ_DATA_G3 === 'undefined' ? {} : QUIZ_DATA_G3,
+    typeof STUDY_DATA === 'undefined' ? {} : STUDY_DATA[2],
     typeof STUDY_DATA === 'undefined' ? {} : STUDY_DATA[3],
   ].flatMap(Object.keys));
 
@@ -2613,6 +2614,8 @@
 
   // 候補の中から count こ えらぶ。正答率が ひくい ものほど えらばれやすい。
   // 同じ問題が 1ラウンドに 2回 出ないよう、えらんだ ものは 候補から はずす。
+  const SIGN_CHOICES = ['＞', '＝', '＜'];
+
   function pickWeightedItems(key, items, count) {
     const stats = loadItemStats();
     const pool = items.map(q => {
@@ -3356,7 +3359,8 @@
         ? `<div class="quiz-body"><div>${body}</div>${q.visual ? `<div class="quiz-visual">${lessonVisualHTML(q.visual)}</div>` : ''}</div>`
         : withHintMarks(body, q.mark));
       hint = q.hint;
-      choices = shuffle(q.choices);
+      // ＞・＝・＜ を えらぶ ときは、いつも 同じ ならび（にた 形なので、入れかわると おしまちがえる）
+      choices = q.choices.every(c => SIGN_CHOICES.includes(c)) ? SIGN_CHOICES.slice() : shuffle(q.choices);
     } else if (kind === 'kanjiWord') {
       // むきが ついていない 古い（復習の）問題は、これまでどおり「よみを えらぶ」あつかい
       const toKanji = q.dir === 'toKanji';
@@ -3406,6 +3410,7 @@
     el.choices.innerHTML = '';
     el.choices.classList.remove('building');
     state.hissanBuilding = null;
+    el.choices.classList.toggle('signs', kind === 'kotoba' && choices.every(c => SIGN_CHOICES.includes(c)));
     if (kind === 'kukuYomi') renderKukuYomi(q);
     if (kind !== 'coin' && kind !== 'clockSet' && kind !== 'kukuYomi') {
       choices.forEach(value => {
@@ -3787,7 +3792,7 @@
   // ここに 無い モードは 1だんめ（漢字が 読めるかは isModeReadable が べつに 見る）。
   const DAILY_NEXT_STEPS = {
     kukuB2: 2, hissan2: 2, clock5: 2, coin2: 2, unit2: 2, kasa2: 2, kanjiWord2: 2,
-    clock6: 3, kasaMl2: 3, frac2: 3, shape2: 3, kotoba2: 3,
+    sign2: 2, clock6: 3, kasaMl2: 3, frac2: 3, shape2: 3, kotoba2: 3,
     dokkai2: 4,
   };
   // まえの モードが この レベルに なるまで（＝Lv.7を こえるまで）、つづきの モードは 日課に 出さない
@@ -4739,6 +4744,9 @@
     { key: 'num2', grade: 2, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
       color: '#1E88E5', sec: 9, pace: 0.9, area: 'figure', enemy: ['slimeking', '👾', 'ひゃくスライム'], extra: true,
       label: 'かず２', sub: '1000までの　かず' },
+    { key: 'sign2', grade: 2, axis: 'keisan', genre: 'math', icon: '🐊',
+      color: '#43A047', sec: 9, pace: 0.9, area: 'figure', enemy: ['frog', '🐸', 'くらべガエル'], extra: true,
+      label: 'きごう２', sub: '＞・＝・＜ で　くらべよう' },
     { key: 'frac2', grade: 2, axis: 'keisan', genre: 'math', icon: '🍰', sprite: 'cake',
       color: '#EF5350', sec: 9, pace: 0.9, area: 'figure', enemy: ['octopus', '🐙', 'はんぶんダコ'], extra: true,
       label: 'ぶんすう１', sub: '2分の1・4分の1' },
@@ -4887,6 +4895,7 @@
   // もんだいは js/quiz-data-study.js。[キー, どの モードの 前に 入れるか, なまえ, 中み]
   // いろ・え・ジャンルは 後ろの モードと 同じ。レベルは タイムでは なく、やりとげた 回数で 上がる。
   const STUDY_QUESTS = [
+    ['signA2', 'sign2', 'きごう１', '＞・＝・＜ を　おぼえよう'],
     ['divA3', 'div3a', 'わりざん１', '同じ　数ずつ　分けて　みよう'],
     ['hissanA3', 'hissan3', 'ひっ算３', '3けたの　ひっ算を　1けたずつ'],
     ['decA3', 'dec3', 'しょうすう１', '0.1って　なに？'],
