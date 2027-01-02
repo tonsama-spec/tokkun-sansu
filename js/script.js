@@ -1566,6 +1566,7 @@
 
   // ひっ算は おす たびに 1だんずつ くわしく なる
   function showHissanHint() {
+    if (state.hissanBuilding) { showHissanBuildHint(); return; }
     const q = state.queue[state.qIndex];
     state.hissanHintStep++;
     el.problem.innerHTML = renderHissanQuizBoard(q, state.hissanHintStep);
@@ -2301,12 +2302,110 @@
   const HISSAN_HINT_STEPS = 3;
   function renderHissanQuizBoard(q, hintStep) {
     const blank = '<span class="hissan-blank">?</span>';
-    return `<div class="hissan-board hissan-board-quiz">${hissanCellsHTML(hissanParts(q.a, q.b, q.op === '+'), {
+    const tiles = [['a', q.a], ['op', q.op === '+' ? '＋' : '－'], ['b', q.b]]
+      .map(([slot, label]) => `<span class="hissan-tile" data-slot="${slot}">${label}</span>`).join('');
+    return `<div class="hissan-tiles">${tiles}</div><div class="hissan-board hissan-board-quiz">${hissanCellsHTML(hissanParts(q.a, q.b, q.op === '+'), {
       active: ['', 'ones', 'ones', 'tens'][hintStep],
       memo: hintStep >= 2,
       onesHTML: hintStep >= 2 ? `<span class="${hintStep === 2 ? 'hissan-pop' : ''}">${solveOp(q) % 10}</span>` : blank,
       tensHTML: blank,
     })}</div>`;
+  }
+
+  // ---------- ひっ算の 組み立て ----------
+  // よこの 式（32 ＋ 16）の 数と しるしを 指で うごかして、ひっ算の かたちに 入れる。
+  // ぜんぶ 入ったら こたえの ボタンが 出る。組み立ての 時間は タイムに 入れない。
+  const HISSAN_SLOT_NAMES = { a: 'うえの　だん', op: '下の　だんの　ひだり', b: '下の　だん' };
+  const HISSAN_DROP_MARGIN = 26; // マスから これくらい ずれて いても 入れる（px）
+
+  function startHissanBuild(q) {
+    const board = el.problem.querySelector('.hissan-board');
+    const cells = board.children;
+    // マス目の ならびは hissanCellsHTML の とおり（見出し3・しるし3の つぎが 上の だん、その つぎが 下の だん）
+    const slots = { a: [cells[7], cells[8]], op: [cells[9]], b: [cells[10], cells[11]] };
+    const startedAt = Date.now();
+    state.hissanBuilding = slots;
+    Object.values(slots).flat().forEach(cell => cell.classList.add('hissan-slot'));
+    el.choices.classList.add('building');
+    el.hintMsg.textContent = 'うえの　数と　しるしを　ゆびで　うごかして、ひっ算に　しよう！';
+    el.hintMsg.classList.add('show');
+
+    const say = text => {
+      el.hintMsg.textContent = text;
+      el.hintMsg.classList.add('show');
+    };
+    const hitSlot = (x, y) => Object.keys(slots).filter(name => slots[name][0].classList.contains('hissan-slot'))
+      .map(name => {
+        const first = slots[name][0].getBoundingClientRect();
+        const last = slots[name][slots[name].length - 1].getBoundingClientRect();
+        const dx = Math.max(first.left - x, 0, x - last.right);
+        const dy = Math.max(first.top - y, 0, y - first.bottom);
+        return { name, far: Math.hypot(dx, dy) };
+      })
+      .filter(hit => hit.far <= HISSAN_DROP_MARGIN)
+      .sort((x1, x2) => x1.far - x2.far).map(hit => hit.name)[0];
+
+    const place = (tile, name) => {
+      tile.classList.remove('draggable');
+      tile.classList.add('placed');
+      slots[name].forEach(cell => cell.classList.remove('hissan-slot', 'glow'));
+      beep(880, 0.08);
+      if (el.problem.querySelector('.hissan-tile.draggable')) return;
+      // ぜんぶ 入った → こたえを えらぶ
+      state.hissanBuilding = null;
+      state.startTime += Date.now() - startedAt;
+      state.questionStartTime = Date.now();
+      el.choices.classList.remove('building');
+      prepareHintButton(hissanHintText(q, 1));
+      say('できた！　こたえは　どれかな？');
+    };
+
+    el.problem.querySelectorAll('.hissan-tile').forEach(tile => {
+      const own = tile.dataset.slot;
+      tile.classList.add('draggable');
+      let from = null;
+      tile.addEventListener('pointerdown', e => {
+        if (from || !tile.classList.contains('draggable')) return;
+        e.preventDefault();
+        ensureAudio();
+        from = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        tile.setPointerCapture(e.pointerId);
+        tile.classList.add('dragging');
+      });
+      tile.addEventListener('pointermove', e => {
+        if (!from || e.pointerId !== from.id) return;
+        tile.style.transform = `translate(${e.clientX - from.x}px, ${e.clientY - from.y}px) scale(1.1)`;
+      });
+      const drop = e => {
+        if (!from || e.pointerId !== from.id) return;
+        const moved = Math.hypot(e.clientX - from.x, e.clientY - from.y);
+        from = null;
+        const rect = tile.getBoundingClientRect();
+        tile.classList.remove('dragging');
+        tile.style.transform = '';
+        if (e.type === 'pointercancel') return;
+        // 数の まんなかか、指の ところの どちらかが マスに あれば よい
+        const name = hitSlot(rect.left + rect.width / 2, rect.top + rect.height / 2) || hitSlot(e.clientX, e.clientY);
+        // おなじ 数どうし（22＋22）は、どちらの だんに 入れても よい
+        if (name && (name === own || (name !== 'op' && own !== 'op' && q.a === q.b))) place(tile, name);
+        else if (name) say(`「${tile.textContent}」は　${HISSAN_SLOT_NAMES[own]}に　入れよう`);
+        else if (moved < 10) say('おしたまま、ゆびで　うごかしてね');
+      };
+      tile.addEventListener('pointerup', drop);
+      tile.addEventListener('pointercancel', drop);
+    });
+  }
+
+  // 組み立ての とちゅうの ヒント：まだ 入れて いない ものの ばしょを 光らせる
+  function showHissanBuildHint() {
+    const tile = el.problem.querySelector('.hissan-tile.draggable');
+    const own = tile.dataset.slot;
+    const slots = state.hissanBuilding;
+    const open = [own, 'a', 'b'].find(name => slots[name][0].classList.contains('hissan-slot'));
+    Object.values(slots).flat().forEach(cell => cell.classList.remove('glow'));
+    slots[open].forEach(cell => cell.classList.add('glow'));
+    el.hintMsg.textContent = `「${tile.textContent}」を　ひかって　いる　ところに　入れよう`;
+    el.hintMsg.classList.add('show');
   }
 
   // 3行に おさまる 長さに すること（.hint-row の 高さは きめうち）
@@ -2746,12 +2845,12 @@
     dailyDoneMsg: document.getElementById('daily-done-msg'),
     reviewLinkBtn: document.getElementById('review-link-btn'),
     reviewCount: document.getElementById('review-count'),
-    advSlots: document.getElementById('adv-slots'),
+    advSlots: document.getElementById('player-slots'),
     profileBadgeBtn: document.getElementById('profile-badge-btn'),
     profileBadgeCount: document.getElementById('profile-badge-count'),
     badgeSummary: document.getElementById('badge-summary'),
     badgeGrid: document.getElementById('badge-grid'),
-    advXp: document.getElementById('adv-xp'),
+    advXp: document.getElementById('player-xp'),
     dailyProgress: document.getElementById('daily-progress'),
     profileStreak: document.getElementById('profile-streak'),
     goAdventureBtn: document.getElementById('go-adventure-btn'),
@@ -3260,6 +3359,8 @@
     }
 
     el.choices.innerHTML = '';
+    el.choices.classList.remove('building');
+    state.hissanBuilding = null;
     if (kind === 'kukuYomi') renderKukuYomi(q);
     if (kind !== 'coin' && kind !== 'clockSet' && kind !== 'kukuYomi') {
       choices.forEach(value => {
@@ -3290,6 +3391,7 @@
     el.gameHintToggle.classList.toggle('hidden', kind !== 'number' || !roundHasSakuranbo());
     state.questionStartTime = Date.now();
     scheduleDelayedHints();
+    if (kind === 'hissan') startHissanBuild(q);
   }
 
   // ---------- おかねコイン タップUI ----------
@@ -4139,8 +4241,8 @@
 
     // えらんで いる エリアへ でかける ボタン
     el.goAdventureBtn.innerHTML = `
-      <span class="go-adv-label dot">もんだいを　とく</span>
-      <span class="go-adv-area">${AREA_LABELS[selectedProfileGrade] || AREA_LABELS[1]}</span>
+      <span class="go-player-label dot">もんだいを　とく</span>
+      <span class="go-player-area">${AREA_LABELS[selectedProfileGrade] || AREA_LABELS[1]}</span>
     `;
 
     // しょうごうの 一覧は そうび画面に ある。ここでは 数だけ 出して、入口に 気づけるように する。
