@@ -8148,13 +8148,11 @@
     renderKanjiStudy();
   }
 
-  // 「おぼえた！」は「かいてみる」を さいごまで 合格した 字だけ おせる（とうろくずみの「とりけす」は いつでも）。
+  // 「おぼえた！」は 書かなくても おせる（「かいてみる」は やりたい ときだけ）。
   // 連打で つぎの 字まで すすまない ように、出て すぐは おせなく する
   function unlockKanjiStudyDone() {
-    const item = kanjiStudy.items[kanjiStudy.index];
     el.kanjiStudyDoneBtn.disabled = true;
     clearTimeout(kanjiStudy.unlockTimer);
-    if (!item.done && item.passed < KANJI_STUDY_ROUNDS.length) return;
     kanjiStudy.unlockTimer = setTimeout(() => { el.kanjiStudyDoneBtn.disabled = false; }, 800);
   }
 
@@ -8179,7 +8177,7 @@
       startKanjiStudyRound();
       return;
     }
-    el.kanjiStudyMsg.textContent = done || passed >= KANJI_STUDY_ROUNDS.length ? '✏️ ノートにも　3かい　かこう！' : '👆 3かい　かいて　ごうかくしよう！';
+    el.kanjiStudyMsg.textContent = '✏️ ノートにも　かいて　みよう！';
     playKanjiStrokes({ kanji, grade, box: el.kanjiStudyAnim, note: el.kanjiStudyNote, loop: true });
     const showChar = () => {
       if (kanjiStudy.items[kanjiStudy.index].data === data) el.kanjiStudyChar.innerHTML = kanjiGlyphHTML(kanji);
@@ -8237,7 +8235,6 @@
     if (passed) items[index].passed = Math.max(items[index].passed, round + 1);
     const finished = passed && round === KANJI_STUDY_ROUNDS.length - 1;
     showKanjiMessage(el.kanjiStudyYomi, finished ? '👑 3かい　ごうかく！「おぼえた！」を　おそう' : KANJI_VERDICT_LABEL[verdict.result] + verdict.message);
-    if (finished) unlockKanjiStudyDone();
     el.kanjiStudyJudgeBtn.textContent = passed && !finished ? 'つぎへ ▶' : '🔄 もういちど';
     el.kanjiStudyUndoBtn.disabled = true;
     // 連打で けっかを 見ないまま すすまない ように
