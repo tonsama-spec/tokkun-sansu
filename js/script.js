@@ -361,6 +361,8 @@
   // かんじだけは「おぼえた字の数」でレベルが決まる（STATUS_LEVEL_STRATEGYのmastery）。それ以外はタイム（はやさ）で決まる。
   const STATUS_MODE_KEYS = ['add10', 'add20', 'addStep1', 'addStep2', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanji2', 'kanji3', 'kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'coin2', 'kanjiWord1', 'kanjiWord2', 'kanjiWord3', 'dokkai1', 'dokkai2', 'kotoba2'];
   // 九九を 読む モードは、さいごまで 読んだ 回数（1回で 1つ 上がる）。
+  const STUDY_MODE_KEYS = new Set(); // 3〜6年の「１」。中みは STUDY_QUESTS
+  const STUDY_MAX_MISTAKES = 2;      // これより 多く まちがえた 回は、レベルに 数えない
   const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery', kanji3: 'mastery', kukuY2: 'rounds' };
   // かんじのレベルアップ条件（おぼえた字の数）。レベルが10段階になったので9個ずつ（Lv.2〜Lv.10）。
   const KANJI_LEVEL_THRESHOLDS = [9, 18, 27, 36, 44, 53, 62, 71, 80];
@@ -1838,6 +1840,7 @@
     typeof QUIZ_DATA_G1 === 'undefined' ? {} : QUIZ_DATA_G1,
     typeof QUIZ_DATA_G2 === 'undefined' ? {} : QUIZ_DATA_G2,
     typeof QUIZ_DATA_G3 === 'undefined' ? {} : QUIZ_DATA_G3,
+    typeof STUDY_DATA === 'undefined' ? {} : STUDY_DATA[3],
   ].flatMap(Object.keys));
 
   function hasFurigana(key) {
@@ -1845,6 +1848,7 @@
   }
 
   function isReadableItem(key, item) {
+    if (key === 'bushuA3') return true; // 漢字の 形を 見る もんだい。読めなくて よい（氵・亻などは「習う 漢字」に 無い）
     const text = MODE_KIND[key] === 'kanjiWord' ? item.word
       : JSON.stringify(item, (k, v) => (k === 'hint' && !hasFurigana(key) ? undefined : v));
     const rest = hasFurigana(key) ? splitFurigana(text).filter(p => !p[1]).map(p => p[0]).join('') : text;
@@ -1967,8 +1971,12 @@
     typeof QUIZ_DATA_G4 === 'undefined' ? {} : QUIZ_DATA_G4,
     typeof QUIZ_DATA_G5 === 'undefined' ? {} : QUIZ_DATA_G5,
     typeof QUIZ_DATA_G6 === 'undefined' ? {} : QUIZ_DATA_G6,
-  ].forEach(byMode => {
+  ].concat(typeof STUDY_DATA === 'undefined' ? [] : Object.values(STUDY_DATA)).forEach(byMode => {
     Object.keys(byMode).forEach(key => { KOTOBA_DATASETS[key] = byMode[key]; });
+  });
+  // 4〜6年の もんだいには、しゅるいごとの ヒントを つける
+  Object.entries(typeof UPPER_HINTS === 'undefined' ? {} : UPPER_HINTS).forEach(([key, hints]) => {
+    KOTOBA_DATASETS[key].forEach(q => { q.hint = q.hint || hints[q.type]; });
   });
 
   // ---------- かんじ レベル２（じゅくごの読み方を4択でえらぶ） ----------
@@ -2719,6 +2727,12 @@
     }
 
     if (kind === 'kotoba') {
+      if (STUDY_MODE_KEYS.has(key)) {
+        // 「１」は 学ぶ じゅんばんが だいじ。10こ えらんで、書いて ある じゅんに 出す
+        const items = readableItems(key);
+        const picked = new Set(shuffle(items).slice(0, KOTOBA_ROUND_LENGTH));
+        return items.filter(q => picked.has(q));
+      }
       return pickWeightedItems(key, readableItems(key), KOTOBA_ROUND_LENGTH);
     }
 
@@ -3419,6 +3433,7 @@
       addFurigana(el.choices);
     }
     prepareHintButton(hint);
+    if (STUDY_MODE_KEYS.has(itemKey)) showSentenceHint(); // 「１」は せつめいを さいしょから 見せる
     el.gameHintToggle.classList.toggle('hidden', kind !== 'number' || !roundHasSakuranbo());
     state.questionStartTime = Date.now();
     scheduleDelayedHints();
@@ -3777,7 +3792,8 @@
   };
   // まえの モードが この レベルに なるまで（＝Lv.7を こえるまで）、つづきの モードは 日課に 出さない
   const DAILY_NEXT_AFTER_LEVEL = 8;
-  const DAILY_NEXT_AFTER = { kuku2: 'kukuY2', kukuB2: 'kuku2', hissan2: 'hissan1', clock5: 'clock4', clock6: 'clock5', kasa2: 'unit2', kasaMl2: 'kasa2', dokkai2: 'kotoba2' };
+  const DAILY_NEXT_AFTER = { kuku2: 'kukuY2', kukuB2: 'kuku2', hissan2: 'hissan1', clock5: 'clock4', clock6: 'clock5', kasa2: 'unit2', kasaMl2: 'kasa2', dokkai2: 'kotoba2',
+    div3b: 'div3a', hissan4: 'hissan3', hissan5: 'hissan4', kotobaB3: 'kotoba3' }; // 3〜6年の「１」→「２」は STUDY_QUESTS が 足す
   // 計算の はやさの 基礎練なので、Lv.10に なっても、どの 学年でも まいにち 出す モード。
   // 1年生では 10この うちに ふくみ、2年生いじょうでは「ふくしゅう」に 出す。
   const DAILY_ALWAYS_KEYS = ['add20', 'sub20'];
@@ -3849,14 +3865,15 @@
     const nextOpen = nextReadable.filter(key => (DAILY_NEXT_STEPS[key] || 1) <= nextStep && isUnlocked(key));
     const nextRoom = Math.min(DAILY_TASK_COUNT - picked.length, Math.max(nextCount, masteredCount));
     addWeakest(nextOpen, nextRoom);
-    addWeakest(own, DAILY_TASK_COUNT - picked.length);
-    // 3年生いじょうは モードが 10こ 無いので、まだ 足りない ぶんは 下の 学年から おぎなう
+    addWeakest(own.filter(isUnlocked), DAILY_TASK_COUNT - picked.length);
+    // まだ 足りない ぶんは 下の 学年から おぎなう。それでも 足りない ときだけ、まだ 早い「２」も 出す
     for (let g = grade - 1; g >= 1 && picked.length < DAILY_TASK_COUNT; g--) {
-      addWeakest(candidatesOf(g), DAILY_TASK_COUNT - picked.length);
+      addWeakest(candidatesOf(g).filter(isUnlocked), DAILY_TASK_COUNT - picked.length);
     }
+    addWeakest(own, DAILY_TASK_COUNT - picked.length);
 
     const review = (grade > 1 ? DAILY_ALWAYS_KEYS : [])
-      .concat(candidatesOf(grade - 1).filter(key => !picked.includes(key) && levelOf(key) < DAILY_REVIEW_LEVEL));
+      .concat(candidatesOf(grade - 1).filter(key => !picked.includes(key) && !STUDY_MODE_KEYS.has(key) && levelOf(key) < DAILY_REVIEW_LEVEL));
 
     // 表示はレベル順ではなく、いつものモード並び順にそろえる（毎回順番がバラバラだと見づらいため）。
     // いまの 学年 → つぎの 学年 → 下の 学年 の じゅん。
@@ -3929,7 +3946,7 @@
       return kanjiMasteryLevelInfo(history, key);
     }
     if (STATUS_LEVEL_STRATEGY[key] === 'rounds') {
-      const rounds = history.filter(h => h.key === key).length;
+      const rounds = history.filter(h => h.key === key && h.correct >= h.total - STUDY_MAX_MISTAKES).length;
       return { level: Math.min(LEVELS.length, rounds), isRounds: true };
     }
     const thresholds = LEVEL_SECONDS_BY_KEY[key] || NUMBER_LEVEL_SECONDS;
@@ -4739,108 +4756,108 @@
       label: 'かたち２', sub: '三角形・四角形・直角' },
     { key: 'div3a', grade: 3, axis: 'keisan', genre: 'math', icon: '➗', sprite: 'divide',
       color: '#42A5F5', sec: 6, pace: 0.8, area: 'text', enemy: ['octopus', '🐙', 'わけわけダコ'],
-      label: 'わりざん１', sub: '九九で　とける　わり算' },
+      label: 'わりざん２', sub: '九九で　とける　わり算' },
     { key: 'div3b', grade: 3, axis: 'keisan', genre: 'math', icon: '➗', sprite: 'divide',
       color: '#1E88E5', sec: 12, pace: 1.2, area: 'text', enemy: ['octopus', '🐙', 'あまりダコ'],
-      label: 'わりざん２', sub: 'あまりの　ある　わり算' },
+      label: 'わりざん３', sub: 'あまりの　ある　わり算' },
     { key: 'hissan3', grade: 3, axis: 'keisan', genre: 'math', icon: '🧮', sprite: 'calculator',
       color: '#3949AB', sec: 15, pace: 1.4, area: 'figure', enemy: ['ogre', '🧌', 'くりあがりオーガ'],
-      label: 'ひっ算３', sub: '3けたの　たし算' },
+      label: 'ひっ算４', sub: '3けたの　たし算' },
     { key: 'hissan4', grade: 3, axis: 'keisan', genre: 'math', icon: '🧮', sprite: 'calculator',
       color: '#FB8C00', sec: 17, pace: 1.6, area: 'figure', enemy: ['ogre', '🧌', 'ゼロまたぎオーガ'],
-      label: 'ひっ算４', sub: '3けたの　ひき算' },
+      label: 'ひっ算５', sub: '3けたの　ひき算' },
     { key: 'hissan5', grade: 3, axis: 'keisan', genre: 'math', icon: '🧮', sprite: 'calculator',
       color: '#8E24AA', sec: 15, pace: 1.4, area: 'figure', enemy: ['ogre', '🧌', 'かけざんオーガ'],
-      label: 'ひっ算５', sub: '2けた・3けた　×　1けた' },
+      label: 'ひっ算６', sub: '2けた・3けた　×　1けた' },
     { key: 'dec3', grade: 3, axis: 'keisan', genre: 'math', icon: '🔟', sprite: 'abacus',
       color: '#00897B', sec: 10, pace: 1, area: 'figure', enemy: ['slime', '👾', 'てんてんスライム'],
-      label: 'しょうすう', sub: '0.1の　いくつぶん・たし算ひき算' },
+      label: 'しょうすう２', sub: '0.1の　いくつぶん・たし算ひき算' },
     { key: 'frac3', grade: 3, axis: 'keisan', genre: 'math', icon: '🍰', sprite: 'cake',
       color: '#E53935', sec: 9, pace: 0.9, area: 'figure', enemy: ['octopus', '🐙', 'ぶんすうダコ'],
-      label: 'ぶんすう２', sub: '分母・分子・たし算ひき算' },
+      label: 'ぶんすう３', sub: '分母・分子・たし算ひき算' },
     { key: 'unit3', grade: 3, axis: 'tokei', genre: 'math', icon: '⚖️', sprite: 'scale',
       color: '#6D4C41', sec: 12, pace: 1.2, area: 'figure', enemy: ['golem', '🧱', 'ずっしりゴーレム'],
-      label: 'たんい２', sub: '重さ・時間と　秒' },
+      label: 'たんい３', sub: '重さ・時間と　秒' },
     { key: 'shape3', grade: 3, axis: 'tokei', genre: 'math', icon: '⭕', sprite: 'compass',
       color: '#26A69A', sec: 9, pace: 0.9, area: 'figure', enemy: ['golem', '🧱', 'まんまるゴーレム'],
-      label: 'かたち３', sub: '円と　球・半径と　直径' },
+      label: 'かたち４', sub: '円と　球・半径と　直径' },
     { key: 'shiki3', grade: 3, axis: 'bunsho', genre: 'math', icon: '📝', sprite: 'notebook',
       color: '#AB47BC', sec: 12, pace: 1.2, area: 'text', enemy: ['ghost', '👻', 'しかくゴースト'],
-      label: '□の　しき', sub: 'わからない　数を　もとめる' },
+      label: '□の　しき２', sub: 'わからない　数を　もとめる' },
     { key: 'data3', grade: 3, axis: 'okane', genre: 'math', icon: '📊', sprite: 'chart',
       color: '#FFA726', sec: 11, pace: 1.1, area: 'figure', enemy: ['pig', '🐷', 'グラフぶた'],
-      label: 'データ', sub: '表と　ぼうグラフ' },
+      label: 'データ２', sub: '表と　ぼうグラフ' },
     { key: 'kotoba3', grade: 3, axis: 'kotoba', genre: 'kokugo', icon: '💬', sprite: 'chat',
       color: '#EC407A', sec: 12, pace: 1.2, area: 'text', enemy: ['frog', '🐸', 'ことばガエル・兄'],
-      label: 'ことば３', sub: 'しゅうしょくご・こそあどことば' },
+      label: 'ことば４', sub: 'しゅうしょくご・こそあどことば' },
     { key: 'kotobaB3', grade: 3, axis: 'kotoba', genre: 'kokugo', icon: '📖', sprite: 'bookshelf',
       color: '#C2185B', sec: 11, pace: 1.1, area: 'text', enemy: ['fox', '🦊', 'ことわざギツネ'],
-      label: 'ことば４', sub: 'かんようく・ことわざ・じてん' },
+      label: 'ことば５', sub: 'かんようく・ことわざ・じてん' },
     { key: 'romajiq3', grade: 3, axis: 'kotoba', genre: 'kokugo', icon: '🔤', sprite: 'notebook',
       color: '#7E57C2', sec: 9, pace: 0.9, area: 'text', enemy: ['frog', '🐸', 'ローマガエル'],
-      label: 'ローマ字', sub: '読みかたと　書きかた' },
+      label: 'ローマ字２', sub: '読みかたと　書きかた' },
     { key: 'bushu3', grade: 3, axis: 'kanji', genre: 'kokugo', icon: '🈴', sprite: 'book',
       color: '#5D4037', sec: 9, pace: 0.9, area: 'figure', enemy: ['dragon', '🐲', 'へんつくりりゅう'],
-      label: 'へんと　つくり', sub: '漢字の　組み立て' },
+      label: 'へんと　つくり２', sub: '漢字の　組み立て' },
 
     // ---------- 4年 ----------
     { key: 'keisan4', grade: 4, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
-      color: '#42A5F5', sec: 14, area: 'figure', label: 'けいさん',
+      color: '#42A5F5', sec: 14, area: 'figure', label: 'けいさん２',
       sub: '大きな数・がい数・わり算' },
     { key: 'zukei4', grade: 4, axis: 'tokei', genre: 'math', icon: '📐', sprite: 'triangle_ruler',
-      color: '#26A69A', sec: 16, label: 'ずけい',
+      color: '#26A69A', sec: 16, label: 'ずけい２',
       sub: '角度・すいちょく・面積' },
     { key: 'bunsho4', grade: 4, axis: 'bunsho', genre: 'math', icon: '📝', sprite: 'pencil',
-      color: '#AB47BC', sec: 22, label: 'ぶんしょう',
+      color: '#AB47BC', sec: 22, label: 'ぶんしょう２',
       sub: '4年の　たんげん' },
     { key: 'data4', grade: 4, axis: 'okane', genre: 'math', icon: '📈', sprite: 'chart',
-      color: '#FFA726', sec: 18, label: 'データ',
+      color: '#FFA726', sec: 18, label: 'データ２',
       sub: '折れ線グラフ・表' },
     { key: 'kanjiq4', grade: 4, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'book',
-      color: '#795548', sec: 12, label: 'ちしき',
+      color: '#795548', sec: 12, label: 'ちしき２',
       sub: '同じ読みの　漢字・部首' },
     { key: 'kotoba4', grade: 4, axis: 'kotoba', genre: 'kokugo', icon: '📗', sprite: 'book',
-      color: '#66BB6A', sec: 14, label: 'ことば',
+      color: '#66BB6A', sec: 14, label: 'ことば２',
       sub: 'つなぎことば・慣用句・敬語' },
 
     // ---------- 5年 ----------
     { key: 'keisan5', grade: 5, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
-      color: '#1E88E5', sec: 16, area: 'figure', label: 'けいさん',
+      color: '#1E88E5', sec: 16, area: 'figure', label: 'けいさん２',
       sub: '倍数約数・小数・分数' },
     { key: 'zukei5', grade: 5, axis: 'tokei', genre: 'math', icon: '📐', sprite: 'triangle_ruler',
-      color: '#00897B', sec: 18, label: 'ずけい',
+      color: '#00897B', sec: 18, label: 'ずけい２',
       sub: '面積・体積・円周' },
     { key: 'wariai5', grade: 5, axis: 'bunsho', genre: 'math', icon: '💯', sprite: 'chart',
-      color: '#8E24AA', sec: 22, label: 'わりあい',
+      color: '#8E24AA', sec: 22, label: 'わりあい２',
       sub: '速さ・単位量・百分率' },
     { key: 'data5', grade: 5, axis: 'okane', genre: 'math', icon: '🥧', sprite: 'chart',
-      color: '#FB8C00', sec: 18, label: 'データ',
+      color: '#FB8C00', sec: 18, label: 'データ２',
       sub: '平均・帯グラフ・円グラフ' },
     { key: 'kanjiq5', grade: 5, axis: 'kanji', genre: 'kokugo', icon: '📘', sprite: 'book',
-      color: '#6D4C41', sec: 12, label: 'ちしき',
+      color: '#6D4C41', sec: 12, label: 'ちしき２',
       sub: '和語漢語外来語・複合語' },
     { key: 'kotoba5', grade: 5, axis: 'kotoba', genre: 'kokugo', icon: '🙇', sprite: 'book',
-      color: '#43A047', sec: 14, label: 'ことば',
+      color: '#43A047', sec: 14, label: 'ことば２',
       sub: '敬語・文の組み立て' },
 
     // ---------- 6年 ----------
     { key: 'keisan6', grade: 6, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
-      color: '#1565C0', sec: 16, area: 'figure', label: 'けいさん',
+      color: '#1565C0', sec: 16, area: 'figure', label: 'けいさん２',
       sub: '分数のかけわり・比・文字と式' },
     { key: 'zukei6', grade: 6, axis: 'tokei', genre: 'math', icon: '🦋', sprite: 'triangle_ruler',
-      color: '#00695C', sec: 18, label: 'ずけい',
+      color: '#00695C', sec: 18, label: 'ずけい２',
       sub: '対称・円の面積・体積' },
     { key: 'hirei6', grade: 6, axis: 'bunsho', genre: 'math', icon: '📈', sprite: 'chart',
-      color: '#6A1B9A', sec: 22, label: 'ひれい',
+      color: '#6A1B9A', sec: 22, label: 'ひれい２',
       sub: '比例・反比例・拡大図' },
     { key: 'data6', grade: 6, axis: 'okane', genre: 'math', icon: '🎲', sprite: 'dice',
-      color: '#EF6C00', sec: 20, label: 'データ',
+      color: '#EF6C00', sec: 20, label: 'データ２',
       sub: '場合の数・代表値' },
     { key: 'kanjiq6', grade: 6, axis: 'kanji', genre: 'kokugo', icon: '🈴', sprite: 'book',
-      color: '#5D4037', sec: 12, label: 'ちしき',
+      color: '#5D4037', sec: 12, label: 'ちしき２',
       sub: '熟語の成り立ち・打ち消し' },
     { key: 'kotoba6', grade: 6, axis: 'kotoba', genre: 'kokugo', icon: '📜', sprite: 'scroll',
-      color: '#2E7D32', sec: 16, label: 'ことば',
+      color: '#2E7D32', sec: 16, label: 'ことば２',
       sub: '古文・漢文・敬語' },
 
     // ---------- 1字ずつ 出す かんじ（1〜3年と 同じ しくみ。ならった 字だけから 出る） ----------
@@ -4865,6 +4882,48 @@
       color: '#795548', sec: 9, label: 'じゅくご', kind: 'kanjiWord',
       sub: 'よみと　かんじ（6年）' },
   ];
+
+  // ---------- 3〜6年の「１」（学びながら とく、いちばん やさしい モード） ----------
+  // もんだいは js/quiz-data-study.js。[キー, どの モードの 前に 入れるか, なまえ, 中み]
+  // いろ・え・ジャンルは 後ろの モードと 同じ。レベルは タイムでは なく、やりとげた 回数で 上がる。
+  const STUDY_QUESTS = [
+    ['divA3', 'div3a', 'わりざん１', '同じ　数ずつ　分けて　みよう'],
+    ['hissanA3', 'hissan3', 'ひっ算３', '3けたの　ひっ算を　1けたずつ'],
+    ['decA3', 'dec3', 'しょうすう１', '0.1って　なに？'],
+    ['fracA3', 'frac3', 'ぶんすう２', '分数を　図で　見よう'],
+    ['unitA3', 'unit3', 'たんい２', 'はかりと　びょうの　はじめ'],
+    ['shapeA3', 'shape3', 'かたち３', '円の　名前を　おぼえよう'],
+    ['shikiA3', 'shiki3', '□の　しき１', '□は　いくつかな'],
+    ['dataA3', 'data3', 'データ１', 'ぼうグラフを　読もう'],
+    ['kotobaA3', 'kotoba3', 'ことば３', 'これ・それ・あれ・どれ'],
+    ['romajiA3', 'romajiq3', 'ローマ字１', 'a・i・u・e・o から'],
+    ['bushuA3', 'bushu3', 'へんと　つくり１', '漢字の　左と　右'],
+    ['keisanA4', 'keisan4', 'けいさん１', '大きな数・わり算の　はじめ'],
+    ['zukeiA4', 'zukei4', 'ずけい１', '角・平行・広さの　はじめ'],
+    ['bunshoA4', 'bunsho4', 'ぶんしょう１', 'しきの　作りかた'],
+    ['dataA4', 'data4', 'データ１', '折れ線グラフを　読もう'],
+    ['kanjiqA4', 'kanjiq4', 'ちしき１', '同じ読みの　漢字の　はじめ'],
+    ['kotobaA4', 'kotoba4', 'ことば１', 'だから・しかし・です・ます'],
+    ['keisanA5', 'keisan5', 'けいさん１', '偶数・倍数・分数の　はじめ'],
+    ['zukeiA5', 'zukei5', 'ずけい１', '三角形の面積・体積の　はじめ'],
+    ['wariaiA5', 'wariai5', 'わりあい１', '速さと　%の　はじめ'],
+    ['dataA5', 'data5', 'データ１', '平均と　円グラフの　はじめ'],
+    ['kanjiqA5', 'kanjiq5', 'ちしき１', 'ことばの　なかま分け'],
+    ['kotobaA5', 'kotoba5', 'ことば１', '敬語と　主語・述語の　はじめ'],
+    ['keisanA6', 'keisan6', 'けいさん１', '分数の計算・比・x の　はじめ'],
+    ['zukeiA6', 'zukei6', 'ずけい１', '対称・円の面積の　はじめ'],
+    ['hireiA6', 'hirei6', 'ひれい１', '2ばいに　すると　どう　なる？'],
+    ['dataA6', 'data6', 'データ１', 'ならべかたと　まん中の　数'],
+    ['kanjiqA6', 'kanjiq6', 'ちしき１', '熟語の　はじめ'],
+    ['kotobaA6', 'kotoba6', 'ことば１', 'むかしの　ことばの　はじめ'],
+  ];
+  STUDY_QUESTS.forEach(([key, before, label, sub]) => {
+    const at = UPPER_QUESTS.findIndex(q => q.key === before);
+    UPPER_QUESTS.splice(at, 0, Object.assign({}, UPPER_QUESTS[at], { key, label, sub, area: 'figure', extra: true, kind: undefined }));
+    STUDY_MODE_KEYS.add(key);
+    STATUS_LEVEL_STRATEGY[key] = 'rounds';
+    DAILY_NEXT_AFTER[before] = key; // 日課では「１」を 先に 出す
+  });
 
   const QUIZ_AREA = {};                // モードキー → 'figure' / 'text'
   const EXTRA_MODE_KEYS = new Set(['kukuY2', 'kukuB2']); // 学年の レベルを 下げない モード（あとから 足した ぶん）
@@ -5214,7 +5273,7 @@
     if (info.isRounds) {
       return `
         <div class="status-detail">
-          <p class="status-next">つぎの「${nextName}」まで：あと　1回　1〜9のだんを　ぜんぶ　よもう！</p>
+          <p class="status-next">つぎの「${nextName}」まで：あと　1回　${MODE_KIND[key] === 'kukuYomi' ? '1〜9のだんを　ぜんぶ　よもう！' : `まちがい${STUDY_MAX_MISTAKES}つまでで　クリアしよう！`}</p>
         </div>
       `;
     }
@@ -6906,7 +6965,7 @@
     const built = buildQueueItems(key);
     // 九九の となえかたは ×1から じゅんに 出す。
     // よみとりは 本文の ながれ、stepAdd は まえの こたえに つづく じゅんばんなので かえない
-    const keepOrder = ['dokkai', 'stepAdd', 'kukuYomi'].includes(MODE_KIND[key]);
+    const keepOrder = ['dokkai', 'stepAdd', 'kukuYomi'].includes(MODE_KIND[key]) || STUDY_MODE_KEYS.has(key);
     state.queue = keepOrder ? built : shuffle(built);
     state.total = state.queue.length;
     state.qIndex = 0;
