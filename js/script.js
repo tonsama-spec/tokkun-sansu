@@ -342,7 +342,7 @@
     kanji3: 'kanji',
     kotoba1: 'kotoba',
     kotoba2: 'kotoba',
-    kukuY2: 'kukuYomi', kukuYB2: 'kukuYomi', // 九九の となえかた（4たく）
+    kukuY2: 'kukuYomi', kukuYB2: 'kukuYomi', // 九九を 声に 出して 読む（こたえは えらばない）
     kuku2: 'number', kukuB2: 'number',
     hissan1: 'hissan', hissan2: 'hissan',
     clock4: 'clockMin', clock5: 'clockMin',
@@ -359,7 +359,8 @@
   // ステータス（見習い〜マスター）の対象モード。新しいモードを追加するときはここにも必ず追加する。
   // かんじだけは「おぼえた字の数」でレベルが決まる（STATUS_LEVEL_STRATEGYのmastery）。それ以外はタイム（はやさ）で決まる。
   const STATUS_MODE_KEYS = ['add10', 'add20', 'addStep1', 'addStep2', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanji2', 'kanji3', 'kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'coin2', 'kanjiWord1', 'kanjiWord2', 'kanjiWord3', 'dokkai1', 'dokkai2', 'kotoba2'];
-  const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery', kanji3: 'mastery' };
+  // 九九を 読む モードは、さいごまで 読んだ 回数（1回で 1つ 上がる）。
+  const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery', kanji3: 'mastery', kukuY2: 'rounds', kukuYB2: 'rounds' };
   // かんじのレベルアップ条件（おぼえた字の数）。レベルが10段階になったので9個ずつ（Lv.2〜Lv.10）。
   const KANJI_LEVEL_THRESHOLDS = [9, 18, 27, 36, 44, 53, 62, 71, 80];
   const KANJI_LEVEL_THRESHOLDS_G2 = [18, 36, 53, 71, 89, 107, 124, 142, 160];
@@ -497,8 +498,6 @@
     write1:   [['kana1', 0]],
 
     dokkai2: [['yomitori2', 0], ['yomitori2', 1]],
-    kukuY2:  [1, 2, 3, 4].map(dan => ['kuku', dan]),
-    kukuYB2: [5, 6, 7, 8, 9].map(dan => ['kuku', dan]),
     kuku2:   [2, 5, 3, 4, 6, 7, 8, 9, 1].map(dan => ['kuku', dan]),
     kukuB2:  [5, 2, 3, 4, 6, 7, 8, 9, 1].map(dan => ['kuku', dan]),
     hissan1: [['hissan', 0], ['hissan', 1]],
@@ -710,8 +709,8 @@
     coin2:      { icon: '💴', sub: '1000・5000・10000円さつも　つかう（〜99999円）' },
     kotoba1:    { icon: '💬', sub: 'じょし・はんたいことば' },
     dokkai1:    { icon: '📄', sub: 'おはなしを　よんで' },
-    kukuY2:     { icon: '🗣', sub: '1〜4のだんの　よみかた' },
-    kukuYB2:    { icon: '🗣', sub: '5〜9のだんの　よみかた' },
+    kukuY2:     { icon: '🗣', sub: '1〜5のだんを　よんでみよう' },
+    kukuYB2:    { icon: '🗣', sub: '6〜9のだんを　よんでみよう' },
     kuku2:      { icon: '✖️',  sub: '×1 〜 ×4' },
     kukuB2:     { icon: '✖️',  sub: '×5 〜 ×9' },
     hissan1:    { icon: '🧮', sub: '2けたの　たしざん' },
@@ -951,8 +950,6 @@
   const KOTOBA_LEVEL_SECONDS = [200, 175, 155, 135, 118, 102, 88, 75, 62];
   // ここから2年生ぶん。
   // 九九は1ラウンド20問（ほかは10問）なので、そのぶん長めにとってある。
-  // となえかたは 18問。1問ごとに こたえを 読む 時間（1.2びょう）も 入る。
-  const KUKU_YOMI_LEVEL_SECONDS = [270, 235, 205, 180, 158, 138, 120, 105, 92];
   const KUKU_LEVEL_SECONDS = [200, 175, 155, 135, 118, 102, 88, 74, 62];
   // ひっ算はくり上がり・くり下がりを考えるので、おなじ10問でもとけい１よりゆっくりめ。
   const HISSAN_LEVEL_SECONDS = [160, 140, 125, 110, 96, 84, 72, 61, 50];
@@ -983,7 +980,6 @@
     coin1: WORD_LEVEL_SECONDS, coin2: COIN_LEVEL_SECONDS_G2,
     clock3: WORD_LEVEL_SECONDS,
     kotoba1: KOTOBA_LEVEL_SECONDS, kotoba2: KOTOBA_LEVEL_SECONDS,
-    kukuY2: KUKU_YOMI_LEVEL_SECONDS, kukuYB2: KUKU_YOMI_LEVEL_SECONDS,
     kuku2: KUKU_LEVEL_SECONDS, kukuB2: KUKU_LEVEL_SECONDS.map(sec => Math.round(sec * 1.25)), // ×5からは 数が 大きいので ゆるめ
     hissan1: HISSAN_LEVEL_SECONDS, hissan2: HISSAN_SUB_LEVEL_SECONDS,
     clock4: CLOCK_MIN_LEVEL_SECONDS, clock5: CLOCK_MIN1_LEVEL_SECONDS,
@@ -2052,19 +2048,20 @@
   const KUKU_TIMES = { kuku2: [1, 4], kukuB2: [5, 9] }; // モード → かける数の はんい
   const KUKU_MISS_WAIT_MS = 2200; // まちがえた とき、となえかたを 読む 時間
 
-  // ---------- 九九の となえかた（かけざん１・２） ----------
-  // 1ラウンドは 1つの だんだけ。はじめの 9問は ×1〜×9の じゅんばん、あとの 9問は ばらばらに 出す。
-  const KUKU_YOMI_DANS = { kukuY2: [1, 2, 3, 4], kukuYB2: [5, 6, 7, 8, 9] };
+  // ---------- 九九を 声に 出して 読む（かけざん１・２） ----------
+  // こたえは えらばない。式・こたえ・となえかた・図を 見せて 声で 読み、まねして 読んだら「つぎへ」。
+  // 1ラウンドは 1つの だんを ×1〜×9の じゅんばんで 読む。
+  const KUKU_YOMI_DANS = { kukuY2: [1, 2, 3, 4, 5], kukuYB2: [6, 7, 8, 9] };
+  const KUKU_YOMI_MIN_MS = 1200; // 「つぎへ」が おせるように なるまで、みじかくても これだけ まつ
 
-  // つぎに れんしゅうする だん：せいかいが いちばん たまって いない だん（まちがいは その ぶん 引く）。
-  // はじめは 小さい だんから じゅんに 出て、ひとまわり したら にがてな だんが 先に 出る。
+  // つぎに 読む だん：読んだ 回数が いちばん 少ない だん（同じなら 小さい だんから）
   function kukuYomiDan(key) {
     const stats = loadItemStats();
     const score = dan => {
       let sum = 0;
       for (let b = 1; b <= 9; b++) {
         const rec = stats[`${key}|${itemStatId(key, { a: dan, b, op: '×' })}`];
-        if (Array.isArray(rec)) sum += rec[1] * 2 - rec[0];
+        if (Array.isArray(rec)) sum += rec[0];
       }
       return sum;
     };
@@ -2073,17 +2070,38 @@
 
   function buildKukuYomiItems(key) {
     const dan = kukuYomiDan(key);
-    const row = Array.from({ length: 9 }, (_, i) => ({ a: dan, b: i + 1, op: '×' }));
-    const mixed = shuffle(row);
-    if (mixed[0].b === 9) mixed.push(mixed.shift()); // ×9 が 2回 つづかないように
-    return [...row, ...mixed.map(q => ({ ...q }))];
+    return Array.from({ length: 9 }, (_, i) => ({ a: dan, b: i + 1, op: '×' }));
   }
 
-  // せんたくしは おなじ だんの ちかい こたえ（となえかたで 出す。4は「し」、7は「しち」、9は「く」）
-  function kukuYomiChoices(q) {
-    const near = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(b => b !== q.b)
-      .sort((x, y) => Math.abs(x - q.b) - Math.abs(y - q.b)).slice(0, 4);
-    return shuffle([q.b, ...shuffle(near).slice(0, 3)]).map(b => kukuYomiParts(q.a, b)[1]);
+  function renderKukuYomi(q) {
+    el.problem.innerHTML = `<div class="kuku-lead">つづいて　よんでみよう</div>
+      <div>${q.a} × ${q.b} ＝ <span class="kuku-answer">${q.a * q.b}</span></div>
+      <div class="kuku-call">🗣 ${kukuYomi(q.a, q.b)}</div>
+      <div class="kuku-groups pop" aria-hidden="true">${kukuGroupsHTML(q, true)}</div>`;
+    el.choices.innerHTML = `<button class="kuku-again-btn" ${canSpeak() && kukuVoiceOn() ? '' : 'disabled'}>🔊 もういちど</button>
+      <button class="kuku-next-btn" disabled>よんだ！　つぎへ ▶</button>`;
+    const nextBtn = el.choices.querySelector('.kuku-next-btn');
+    const shownAt = Date.now();
+    // 声が おわってから おせるように する（声が 出ない ときは すこし まつだけ）
+    speakKuku(q.a, q.b, () => setTimeout(() => { nextBtn.disabled = false; }, Math.max(0, KUKU_YOMI_MIN_MS - (Date.now() - shownAt))));
+    el.choices.querySelector('.kuku-again-btn').addEventListener('click', () => speakKuku(q.a, q.b));
+    nextBtn.addEventListener('click', () => {
+      nextBtn.disabled = true; // 2回 おしても 1つしか すすまない
+      ensureAudio();
+      recordItemAnswer(state.key, q, true);
+      pushAnswerDetail(state.currentAnswer, 'よんだ', true);
+      flashMonster(true);
+      state.correct++;
+      addParamPointsForCorrect(state.key);
+      goToNextQuestion();
+    });
+  }
+
+  function goToNextQuestion() {
+    state.qIndex++;
+    updateMonsterHp();
+    if (state.qIndex >= state.total) endGame();
+    else renderProblem();
   }
 
   // ヒント：「a が b つ」の カタマリ。1れつ 5つまで なので、×5までと のこりに 分かれて 見える。
@@ -2150,14 +2168,6 @@
   const KUKU_HINT_STEPS = 2;
   function showKukuHint() {
     const q = state.queue[state.qIndex];
-    // となえかたの 問題では、こたえの「数」を 見せる（それを どう 読むかを 考える）
-    if (MODE_KIND[currentItemKey()] === 'kukuYomi') {
-      el.problem.querySelector('.kuku-groups').innerHTML = kukuGroupsHTML(q, true);
-      el.hintMsg.innerHTML = `${q.a}が　${q.b}つで<br><span class="kuku-yomi">${q.a} × ${q.b} ＝ ${q.a * q.b}</span>`;
-      el.hintMsg.classList.add('show');
-      el.hintBtn.disabled = true;
-      return;
-    }
     const step = ++state.hissanHintStep;
     const [head, tail] = kukuYomiParts(q.a, q.b);
     el.problem.querySelector('.kuku-groups').innerHTML = kukuGroupsHTML(q);
@@ -3149,12 +3159,8 @@
       el.clockFace.classList.add('detailed');
       choices = clockCalcChoices(q.hour, q.minute, q.addMin);
     } else if (kind === 'kukuYomi') {
-      const [head, tail] = kukuYomiParts(q.a, q.b);
-      state.currentAnswer = tail;
-      state.currentQuestionLabel = `${q.a} × ${q.b}　${head}…`;
-      el.problem.innerHTML = `<div>${q.a} × ${q.b}</div><div class="kuku-call">🗣 ${head}　<b>？</b></div><div class="kuku-groups" aria-hidden="true"></div>`;
-      hint = 'kuku';
-      choices = kukuYomiChoices(q);
+      state.currentAnswer = q.a * q.b;
+      state.currentQuestionLabel = `${q.a} × ${q.b}　${kukuYomi(q.a, q.b)}`;
     } else if (kind === 'stepAdd') {
       const answer = solveOp(q);
       state.currentAnswer = answer;
@@ -3239,7 +3245,8 @@
     }
 
     el.choices.innerHTML = '';
-    if (kind !== 'coin' && kind !== 'clockSet') {
+    if (kind === 'kukuYomi') renderKukuYomi(q);
+    if (kind !== 'coin' && kind !== 'clockSet' && kind !== 'kukuYomi') {
       choices.forEach(value => {
         const btn = document.createElement('button');
         btn.className = 'choice-btn';
@@ -3495,15 +3502,7 @@
       el.feedback.textContent = `${kukuMiss ? '' : '⭕ '}${q.a} × ${q.b} ＝ ${q.a * q.b}　🗣 ${kukuYomi(q.a, q.b)}`;
     }
 
-    const advance = () => {
-      state.qIndex++;
-      updateMonsterHp();
-      if (state.qIndex >= state.total) {
-        endGame();
-      } else {
-        renderProblem();
-      }
-    };
+    const advance = goToNextQuestion;
 
     if (isKuku && !isTimed) {
       // こたえと となえかたを 見せて、声で 読みおわったら すすむ。
@@ -3628,8 +3627,8 @@
     clock6: 3, kasaMl2: 3, frac2: 3, shape2: 3, kotoba2: 3,
     dokkai2: 4,
   };
-  // まえの モードが この レベルに なるまで、つづきの モードは 出さない
-  const DAILY_NEXT_AFTER_LEVEL = 3;
+  // まえの モードが この レベルに なるまで（＝Lv.7を こえるまで）、つづきの モードは 日課に 出さない
+  const DAILY_NEXT_AFTER_LEVEL = 8;
   const DAILY_NEXT_AFTER = { kukuYB2: 'kukuY2', kuku2: 'kukuYB2', kukuB2: 'kuku2', hissan2: 'hissan1', clock5: 'clock4', clock6: 'clock5', kasa2: 'unit2', kasaMl2: 'kasa2', dokkai2: 'kotoba2' };
   // 計算の はやさの 基礎練なので、Lv.10に なっても、どの 学年でも まいにち 出す モード。
   // 1年生では 10この うちに ふくみ、2年生いじょうでは「ふくしゅう」に 出す。
@@ -3694,12 +3693,12 @@
       picked = picked.concat(pickWeakest(keys.filter(key => !picked.includes(key)), Math.max(0, count)));
     };
     // まだ 読めない 漢字が 多い モードは あとまわし（ほかで 足りない ときだけ 出す）
-    addWeakest(own.filter(isModeReadable), DAILY_TASK_COUNT - picked.length - nextCount);
+    const isUnlocked = key => !DAILY_NEXT_AFTER[key] || levelOf(DAILY_NEXT_AFTER[key]) >= DAILY_NEXT_AFTER_LEVEL;
+    addWeakest(own.filter(key => isModeReadable(key) && isUnlocked(key)), DAILY_TASK_COUNT - picked.length - nextCount);
     // Lv.10に なって へった ぶんは つぎの 学年から おぎなう
     const nextReadable = candidatesOf(grade + 1).filter(isModeReadable);
     const nextStep = Math.max(1, gradeLevel - 6);
-    const nextOpen = nextReadable.filter(key => (DAILY_NEXT_STEPS[key] || 1) <= nextStep
-      && (!DAILY_NEXT_AFTER[key] || levelOf(DAILY_NEXT_AFTER[key]) >= DAILY_NEXT_AFTER_LEVEL));
+    const nextOpen = nextReadable.filter(key => (DAILY_NEXT_STEPS[key] || 1) <= nextStep && isUnlocked(key));
     const nextRoom = Math.min(DAILY_TASK_COUNT - picked.length, Math.max(nextCount, masteredCount));
     addWeakest(nextOpen, nextRoom);
     addWeakest(own, DAILY_TASK_COUNT - picked.length);
@@ -3780,6 +3779,10 @@
   function levelInfoForKey(history, key) {
     if (STATUS_LEVEL_STRATEGY[key] === 'mastery') {
       return kanjiMasteryLevelInfo(history, key);
+    }
+    if (STATUS_LEVEL_STRATEGY[key] === 'rounds') {
+      const rounds = history.filter(h => h.key === key).length;
+      return { level: Math.min(LEVELS.length, rounds), isRounds: true };
     }
     const thresholds = LEVEL_SECONDS_BY_KEY[key] || NUMBER_LEVEL_SECONDS;
     const hasPlayed = history.some(h => h.key === key);
@@ -4644,7 +4647,7 @@
 
     // ---------- 4年 ----------
     { key: 'keisan4', grade: 4, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
-      color: '#42A5F5', sec: 14, label: 'けいさん',
+      color: '#42A5F5', sec: 14, area: 'figure', label: 'けいさん',
       sub: '大きな数・がい数・わり算' },
     { key: 'zukei4', grade: 4, axis: 'tokei', genre: 'math', icon: '📐', sprite: 'triangle_ruler',
       color: '#26A69A', sec: 16, label: 'ずけい',
@@ -4664,7 +4667,7 @@
 
     // ---------- 5年 ----------
     { key: 'keisan5', grade: 5, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
-      color: '#1E88E5', sec: 16, label: 'けいさん',
+      color: '#1E88E5', sec: 16, area: 'figure', label: 'けいさん',
       sub: '倍数約数・小数・分数' },
     { key: 'zukei5', grade: 5, axis: 'tokei', genre: 'math', icon: '📐', sprite: 'triangle_ruler',
       color: '#00897B', sec: 18, label: 'ずけい',
@@ -4684,7 +4687,7 @@
 
     // ---------- 6年 ----------
     { key: 'keisan6', grade: 6, axis: 'keisan', genre: 'math', icon: '🔢', sprite: 'abacus',
-      color: '#1565C0', sec: 16, label: 'けいさん',
+      color: '#1565C0', sec: 16, area: 'figure', label: 'けいさん',
       sub: '分数のかけわり・比・文字と式' },
     { key: 'zukei6', grade: 6, axis: 'tokei', genre: 'math', icon: '🦋', sprite: 'triangle_ruler',
       color: '#00695C', sec: 18, label: 'ずけい',
@@ -4781,7 +4784,7 @@
     coin1: 20, coin2: 40,
     kanji1: 6, kanji2: 6, kanji3: 6,
     kotoba1: 8, kotoba2: 8,
-    kukuY2: 5, kukuYB2: 5, kuku2: 4, kukuB2: 6,
+    kuku2: 4, kukuB2: 6,
     hissan1: 8, hissan2: 8,
     clock4: 10, clock5: 13, clock6: 16,
     kanjiWord1: 8, kanjiWord2: 8, kanjiWord3: 8,
@@ -4819,6 +4822,7 @@
   }
 
   function paramSpeedFactor(key, seconds) {
+    if (MODE_KIND[key] === 'kukuYomi') return 1; // ゆっくり 読んで よいので、はやさは 見ない
     const target = PARAM_TARGET_SECONDS[key] || 8;
     if (seconds <= target * 0.5) return 1.3;
     if (seconds <= target) return 1.1;
@@ -5048,7 +5052,7 @@
       `;
     }
     const entries = history.filter(h => h.key === key);
-    const chartHtml = MODE_KIND[key] === 'number' ? renderOneChart(key, entries) : renderCorrectChart(key, entries);
+    const chartHtml = info.isRounds ? '' : MODE_KIND[key] === 'number' ? renderOneChart(key, entries) : renderCorrectChart(key, entries);
     if (info.level >= LEVELS.length) {
       const doneText = info.isMastery
         ? `🎉 さいこうランク「マスター」に　たっせい済み！${info.total}字　ぜんぶ　おぼえたね！`
@@ -5067,6 +5071,13 @@
           <p class="status-next">つぎの「${nextName}」まで：かんじを　あと${info.nextThreshold - info.masteredCount}字　おぼえよう！</p>
           <p class="status-best">いま　おぼえている　かんじ：${info.masteredCount}／${info.total}字</p>
           ${chartHtml}
+        </div>
+      `;
+    }
+    if (info.isRounds) {
+      return `
+        <div class="status-detail">
+          <p class="status-next">つぎの「${nextName}」まで：あと　1回　さいごまで　よもう！</p>
         </div>
       `;
     }
@@ -5811,8 +5822,7 @@
   function openPrestudy(key) {
     const topics = PRESTUDY_TOPICS[key] || [['prestudyKanji', 0]];
     const count = Number(getState('prestudy_count', {})[key]) || 0;
-    // 九九の となえかたは、この あと 出る だんを 見せる
-    const [learnKey, index] = KUKU_YOMI_DANS[key] ? ['kuku', kukuYomiDan(key)] : topics[count % topics.length];
+    const [learnKey, index] = topics[count % topics.length];
     if (isKanjiQuest(key)) LESSONS.prestudyKanji = kanjiPrestudyLesson(key);
     prestudyActive = true;
     prestudyDone = false;
@@ -6521,7 +6531,9 @@
     el.retryBtn.classList.remove('hidden');
     const seconds = Math.round((Date.now() - state.startTime) / 100) / 10;
     renderResultQuestHeader(state.key, state.correct, state.total);
-    const { emoji, title, detail } = getResultMessage(state.correct, state.total);
+    const { emoji, title, detail } = MODE_KIND[state.key] === 'kukuYomi'
+      ? { emoji: '🗣', title: `${state.queue[0].a}のだん　よめたね！`, detail: 'こえに　だすと　おぼえやすいよ。また　よもう！' }
+      : getResultMessage(state.correct, state.total);
     el.resultEmoji.textContent = emoji;
     el.resultTitle.textContent = title;
     const prevBest = bestForKey(loadHistory(), state.key);
@@ -6546,7 +6558,7 @@
     const earnedThisRound = MONEY_PER_ROUND + (isNewSpeedBest ? SPEED_BONUS_AMOUNT : 0);
     addMoneyEntry('earn', earnedThisRound, state.key);
     const balanceAfter = getMoneyBalance();
-    el.resultDetail.textContent = improved ? `${detail} （ベストきろく更新！）` : detail;
+    el.resultDetail.textContent = improved && MODE_KIND[state.key] !== 'kukuYomi' ? `${detail} （ベストきろく更新！）` : detail;
     el.resultTime.textContent = isNumberMode
       ? `かかった時間: ${seconds}秒${isNewSpeedBest ? `　⚡自己ベスト更新！+${SPEED_BONUS_AMOUNT}円` : ''}`
       : '';
@@ -6742,7 +6754,8 @@
     state.mistakes = [];
     state.details = [];
     resetMonster(key);
-    el.gameStartLabel.textContent = `${modeLabel(key)}　ぜんぶで${state.total}もん`;
+    el.gameStartLabel.textContent = MODE_KIND[key] === 'kukuYomi'
+      ? `${modeLabel(key)}　${state.queue[0].a}のだんを　よもう` : `${modeLabel(key)}　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.toggle('hidden', MODE_KIND[key] !== 'number');
     state.prestudy = !skipPrestudy && needsPrestudy(key);
     el.gameStartNote.classList.toggle('hidden', !state.prestudy);
@@ -7071,6 +7084,7 @@
       const fastest = fastestTimeForKey(history, key);
       const record = best === null
         ? 'まだ　ちょうせんして　いない'
+        : MODE_KIND[key] === 'kukuYomi' ? `${history.filter(h => h.key === key).length}かい　よんだ`
         : `ベスト ${best}もん${fastest === null ? '' : ` ／ さいそく ${fastest}秒`}`;
       const tag = isMaster ? '<span class="q-tag master">マスター</span>'
         : (isToday ? '<span class="q-tag">きょう</span>' : '');

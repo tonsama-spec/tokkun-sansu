@@ -38,9 +38,12 @@ const QUIZ_DATA_G4 = {
     { type: '小数', sentence: '4.8 ÷ 4 ＝ □', choices: ['1.2', '12', '0.12'], answer: '1.2' },
     { type: '小数', sentence: '1.5 × 6 ＝ □', choices: ['9', '0.9', '90'], answer: '9' },
     { type: '小数', sentence: '7.2 ÷ 6 ＝ □', choices: ['1.2', '2.1', '12'], answer: '1.2' },
-    { type: '分数', sentence: '7/4 を　帯分数に　すると？', choices: ['1と3/4', '2と1/4', '3と1/4'], answer: '1と3/4' },
-    { type: '分数', sentence: '2と1/3 を　仮分数に　すると？', choices: ['7/3', '5/3', '6/3'], answer: '7/3' },
-    { type: '分数', sentence: '2/5 + 1/5 ＝ □', choices: ['3/5', '3/10', '2/10'], answer: '3/5' },
+    { type: '分数', sentence: '7/4 を　帯分数に　すると？', choices: ['1と3/4', '2と1/4', '3と1/4'], answer: '1と3/4',
+      visual: { type: 'pie', items: [{ n: 7, d: 4, r: 50 }] } },
+    { type: '分数', sentence: '2と1/3 を　仮分数に　すると？', choices: ['7/3', '5/3', '6/3'], answer: '7/3',
+      visual: { type: 'pie', items: [{ n: 7, d: 3, r: 44 }] } },
+    { type: '分数', sentence: '2/5 + 1/5 ＝ □', choices: ['3/5', '3/10', '2/10'], answer: '3/5',
+      visual: { type: 'tape', rows: [{ segs: ['a', 'a', 'b', 'x', 'x'].map(kind => ({ w: 1, kind })) }] } },
   ],
 
   // ---------------- ずけい（角度・垂直平行・面積） ----------------

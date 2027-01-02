@@ -316,10 +316,27 @@ body.game-active #app {
 }
 /* 九九。ヒントの カタマリ（2だんぶん）の 場所を はじめから とって おく */
 #problem.kuku { margin-bottom: 10px; }
-.kuku-call { margin-top: 4px; font-size: 1.7rem; line-height: 1.4; letter-spacing: 0; color: #ef6c00; white-space: nowrap; }
-/* こたえの 文字数が ちがっても ボタンの 高さを そろえる */
-#choices.kuku-yomi .choice-btn { height: 72px; padding: 0 4px; font-size: clamp(1rem, 5.2vw, 1.35rem); white-space: nowrap; }
-.kuku-call b { color: #c62828; }
+.kuku-call { margin-top: 4px; font-size: clamp(1rem, 6.2vw, 1.7rem); line-height: 1.4; letter-spacing: 0; color: #ef6c00; white-space: nowrap; }
+/* 九九を 読む 画面（🔊 もういちど／つぎへ） */
+.kuku-lead { font-size: 1rem; line-height: 1.5; letter-spacing: 0; color: #6a1b9a; }
+.kuku-answer { color: #c62828; }
+#choices.kuku-yomi { grid-template-columns: 2fr 3fr; }
+.kuku-again-btn, .kuku-next-btn {
+  height: 76px; padding: 0 4px; border: none; border-radius: 20px; font-family: inherit; font-size: clamp(0.9rem, 4.4vw, 1.2rem);
+  font-weight: bold; white-space: nowrap; touch-action: manipulation; box-shadow: 0 5px 0 rgba(0,0,0,0.12);
+}
+.kuku-again-btn { background: #fff; color: #5d4037; }
+.kuku-next-btn { background: #43a047; color: #fff; }
+.kuku-again-btn:disabled, .kuku-next-btn:disabled { opacity: 0.4; }
+.kuku-groups.pop .kuku-group { animation: manabu-pop-in 0.35s ease backwards; }
+.kuku-groups.pop .kuku-group:nth-child(2) { animation-delay: 0.12s; }
+.kuku-groups.pop .kuku-group:nth-child(3) { animation-delay: 0.24s; }
+.kuku-groups.pop .kuku-group:nth-child(4) { animation-delay: 0.36s; }
+.kuku-groups.pop .kuku-group:nth-child(5) { animation-delay: 0.48s; }
+.kuku-groups.pop .kuku-group:nth-child(6) { animation-delay: 0.6s; }
+.kuku-groups.pop .kuku-group:nth-child(7) { animation-delay: 0.72s; }
+.kuku-groups.pop .kuku-group:nth-child(8) { animation-delay: 0.84s; }
+.kuku-groups.pop .kuku-group:nth-child(9) { animation-delay: 0.96s; }
 .kuku-groups {
   display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px 4px; align-content: start; justify-items: center;
   height: 126px; max-width: 340px; margin: 8px auto 0; letter-spacing: 0;
@@ -2304,6 +2321,7 @@ body.battle-active #app {
 .quiz-text .quiz-body { height: 104px; }
 .quiz-visual { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 164px; text-align: center; }
 .quiz-visual .fg, .quiz-visual .fg-tape { width: 100%; }
+.quiz-visual .fg-tape { gap: 6px; }
 .quiz-visual .fg-svg { max-height: 160px; }
 .quiz-visual .lv-hissan .hissan-cell { height: 38px; font-size: 1.7rem; }
 .quiz-visual .lv-hissan .hissan-head { display: none; }

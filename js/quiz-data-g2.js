@@ -50,8 +50,8 @@ const QUIZ_DATA_G2 = (() => {
     ...group('分数', 'ぜんぶで　いくつに　分けて　あるかな。その　1つぶんだよ。', NAMES.flatMap(d => [
       ['色の　ところは　もとの　大きさの？', name(d), others(d), { type: 'pie', items: [{ n: 1, d, r: 62 }] }],
       ['色の　ところは　もとの　長さの？', name(d), others(d), { type: 'tape', rows: [{ d, n: 1 }] }],
-      [`同じ　大きさに　${d}つに　分けた　1つぶんは？`, name(d), others(d)],
-      [`${name(d)}を　いくつ　あつめると　もとの　大きさ？`, `${d}つ`, wrongs(`${d}つ`, [d + 1, d - 1, d + 2].map(n => `${n}つ`), 2)],
+      [`同じ　大きさに　${d}つに　分けた　1つぶんは？`, name(d), others(d), { type: 'tape', rows: [{ d, n: 1 }] }],
+      [`${name(d)}を　いくつ　あつめると　もとの　大きさ？`, `${d}つ`, wrongs(`${d}つ`, [d + 1, d - 1, d + 2].map(n => `${n}つ`), 2), { type: 'pie', items: [{ n: 1, d, r: 62 }] }],
     ])),
     ...group('分数と　いえる？', '「同じ　大きさに」分けて　いるかが　大じだよ。', [
       [50, true], [30, false], [70, false], [40, false]].map(([p, ok]) =>

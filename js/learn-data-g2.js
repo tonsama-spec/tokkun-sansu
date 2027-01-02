@@ -716,7 +716,7 @@ const LEARN_DATA_G2 = [
             choices: ['2分の1', '4分の1'],
             answer: 0,
             explain: 'わける　数が　少ない　ほうが　1つぶんは　大きい。',
-            explainVisual: { type: 'pie', items: [{ n: 1, d: 2, label: '2分の1' }, { n: 1, d: 4, label: '4分の1' }] },
+            visual: { type: 'pie', items: [{ n: 1, d: 2, label: '2分の1' }, { n: 1, d: 4, label: '4分の1' }] },
           },
         ],
       },

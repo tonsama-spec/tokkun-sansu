@@ -706,6 +706,7 @@ const LEARN_DATA_G5 = [
           },
           {
             q: '約分で　つかうのは？',
+            visual: { type: 'tape', rows: [{ label: '12/18', d: 18, n: 12 }, { label: '2/3', d: 3, n: 2 }] },
             choices: ['最大公約数', '最小公倍数'],
             answer: 0,
             explain: '分母と　分子の　共通の　約数で　わる。',
@@ -788,6 +789,7 @@ const LEARN_DATA_G5 = [
           },
           {
             q: '通分で　つかうのは？',
+            visual: { type: 'tape', rows: [{ label: '1/2', d: 6, n: 3 }, { label: '1/3', d: 6, n: 2, kind: 'b' }] },
             choices: ['最大公約数', '最小公倍数'],
             answer: 1,
             explain: '分母の　最小公倍数に　そろえる。',

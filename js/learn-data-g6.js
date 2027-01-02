@@ -240,6 +240,7 @@ const LEARN_DATA_G6 = [
           },
           {
             q: '分数の　かけ算で　通分は　必要？',
+            visual: { type: 'area', rows: 3, cols: 5, r: 2, c: 4 },
             choices: ['必要', '必要ない'],
             answer: 1,
             explain: 'かけ算・わり算では　通分しない。たし算・ひき算だけ　必要。',
@@ -280,12 +281,14 @@ const LEARN_DATA_G6 = [
         quiz: [
           {
             q: '3/4 の　逆数は？',
+            visual: { type: 'tape', rows: [{ label: '3/4', d: 4, n: 3 }, { label: '1', d: 4, n: 4, kind: 'b' }] },
             choices: ['4/3', '3/4', '1/4'],
             answer: 0,
             explain: '分母と　分子を　入れかえる。',
           },
           {
             q: '2/3 ÷ 4/5 は？',
+            visual: { type: 'tape', rows: [{ label: '2/3', d: 15, n: 10 }, { label: '4/5', d: 15, n: 12, kind: 'b' }] },
             choices: ['8/15', '5/6', '6/5'],
             answer: 1,
             explain: '2/3 × 5/4 ＝ 10/12 ＝ 5/6。',
