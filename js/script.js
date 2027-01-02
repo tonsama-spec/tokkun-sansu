@@ -282,7 +282,8 @@
     kanji3: 'かんじ１',
     kotoba1: 'ことば１',
     kotoba2: 'ことば２',
-    kukuY2: 'かけざん１', kukuYB2: 'かけざん２', kuku2: 'かけざん３', kukuB2: 'かけざん４',
+    kukuY2: 'かけざん１', kuku2: 'かけざん２', kukuB2: 'かけざん３',
+    kukuYB2: 'かけざん１', // 2027-01-02 だけ あった モード（6〜9のだんを 読む）。きろくの 名まえを 出す ために のこす
     hissan1: 'ひっ算１',
     hissan2: 'ひっ算２',
     clock4: 'とけい１',
@@ -313,7 +314,7 @@
     kanji3: '#5D4037',
     kotoba1: '#EC407A',
     kotoba2: '#AD1457',
-    kukuY2: '#8E24AA', kukuYB2: '#6A1B9A', kuku2: '#5C6BC0', kukuB2: '#3949AB',
+    kukuY2: '#8E24AA', kukuYB2: '#8E24AA', kuku2: '#5C6BC0', kukuB2: '#3949AB',
     hissan1: '#1E88E5',
     hissan2: '#FB8C00',
     clock4: '#4DB6AC',
@@ -342,7 +343,7 @@
     kanji3: 'kanji',
     kotoba1: 'kotoba',
     kotoba2: 'kotoba',
-    kukuY2: 'kukuYomi', kukuYB2: 'kukuYomi', // 九九を 声に 出して 読む（こたえは えらばない）
+    kukuY2: 'kukuYomi', // 九九を 声に 出して 読む（こたえは えらばない）
     kuku2: 'number', kukuB2: 'number',
     hissan1: 'hissan', hissan2: 'hissan',
     clock4: 'clockMin', clock5: 'clockMin',
@@ -360,7 +361,7 @@
   // かんじだけは「おぼえた字の数」でレベルが決まる（STATUS_LEVEL_STRATEGYのmastery）。それ以外はタイム（はやさ）で決まる。
   const STATUS_MODE_KEYS = ['add10', 'add20', 'addStep1', 'addStep2', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanji2', 'kanji3', 'kuku2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'coin2', 'kanjiWord1', 'kanjiWord2', 'kanjiWord3', 'dokkai1', 'dokkai2', 'kotoba2'];
   // 九九を 読む モードは、さいごまで 読んだ 回数（1回で 1つ 上がる）。
-  const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery', kanji3: 'mastery', kukuY2: 'rounds', kukuYB2: 'rounds' };
+  const STATUS_LEVEL_STRATEGY = { kanji1: 'mastery', kanji2: 'mastery', kanji3: 'mastery', kukuY2: 'rounds' };
   // かんじのレベルアップ条件（おぼえた字の数）。レベルが10段階になったので9個ずつ（Lv.2〜Lv.10）。
   const KANJI_LEVEL_THRESHOLDS = [9, 18, 27, 36, 44, 53, 62, 71, 80];
   const KANJI_LEVEL_THRESHOLDS_G2 = [18, 36, 53, 71, 89, 107, 124, 142, 160];
@@ -371,7 +372,7 @@
   // ステータス画面の学年タブ。学年ごとに出すモードを分ける（合計レベル・とっくんの見た目はSTATUS_MODE_KEYS全体で計算）。
   const GRADE_STATUS_KEYS = {
     1: ['add10', 'add20', 'addStep1', 'addStep2', 'sub10', 'sub20', 'word10', 'word20', 'clock1', 'clock2', 'clock3', 'coin1', 'kanji1', 'kotoba1', 'kanjiWord1', 'dokkai1'],
-    2: ['kukuY2', 'kukuYB2', 'kuku2', 'kukuB2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'coin2', 'kanji2', 'kanjiWord2', 'dokkai2', 'kotoba2'],
+    2: ['kukuY2', 'kuku2', 'kukuB2', 'hissan1', 'hissan2', 'clock4', 'clock5', 'clock6', 'coin2', 'kanji2', 'kanjiWord2', 'dokkai2', 'kotoba2'],
     3: ['kanji3', 'kanjiWord3'],
   };
   // 学年（1〜6）。ここに 足すと 学年タブ・ステータス・まなびのもりの すべてに 出る。
@@ -402,7 +403,7 @@
     word10: 'math', word20: 'math',
     clock1: 'math', clock2: 'math', clock3: 'math',
     coin1: 'math',
-    kukuY2: 'math', kukuYB2: 'math', kuku2: 'math', kukuB2: 'math', hissan1: 'math', hissan2: 'math',
+    kukuY2: 'math', kuku2: 'math', kukuB2: 'math', hissan1: 'math', hissan2: 'math',
     clock4: 'math', clock5: 'math', clock6: 'math', coin2: 'math',
     kanji1: 'kokugo', kanjiWord1: 'kokugo', kotoba1: 'kokugo', dokkai1: 'kokugo',
     kanji2: 'kokugo', kanjiWord2: 'kokugo', dokkai2: 'kokugo', kotoba2: 'kokugo',
@@ -598,7 +599,7 @@
     coin1: 'coin',      coin2: 'coinpurse',
     kotoba1: 'chat',    kotoba2: 'chat',
     dokkai1: 'manuscript_sheet', dokkai2: 'manuscript_sheet',
-    kukuY2: 'abacus',   kukuYB2: 'abacus',
+    kukuY2: 'abacus',
     kuku2: 'abacus',    kukuB2: 'abacus',
     hissan1: 'calculator', hissan2: 'calculator',
   };
@@ -616,7 +617,7 @@
     coin1: 'pig',       coin2: 'pig',
     kotoba1: 'frog',    kotoba2: 'frog',
     dokkai1: 'fox',     dokkai2: 'fox',
-    kukuY2: 'octopus',  kukuYB2: 'octopus',
+    kukuY2: 'octopus',
     kuku2: 'octopus',   kukuB2: 'octopus',
     hissan1: 'ogre',    hissan2: 'ogre',
     review: 'fairy',
@@ -709,8 +710,7 @@
     coin2:      { icon: '💴', sub: '1000・5000・10000円さつも　つかう（〜99999円）' },
     kotoba1:    { icon: '💬', sub: 'じょし・はんたいことば' },
     dokkai1:    { icon: '📄', sub: 'おはなしを　よんで' },
-    kukuY2:     { icon: '🗣', sub: '1〜5のだんを　よんでみよう' },
-    kukuYB2:    { icon: '🗣', sub: '6〜9のだんを　よんでみよう' },
+    kukuY2:     { icon: '🗣', sub: 'かけ算を　はつおんして　みよう！' },
     kuku2:      { icon: '✖️',  sub: '×1 〜 ×4' },
     kukuB2:     { icon: '✖️',  sub: '×5 〜 ×9' },
     hissan1:    { icon: '🧮', sub: '2けたの　たしざん' },
@@ -746,7 +746,6 @@
     kotoba1:    { face: '🐸', name: 'ことばガエル' },
     dokkai1:    { face: '🦊', name: 'ものがたりギツネ' },
     kukuY2:     { face: '🐙', name: 'となえタコ' },
-    kukuYB2:    { face: '🐙', name: 'おおごえタコ' },
     kuku2:      { face: '🐙', name: 'よっつタコ' },
     kukuB2:     { face: '🐙', name: 'ここのつタコ' },
     hissan1:    { face: '🧌', name: 'けいさんオーガ' },
@@ -785,7 +784,7 @@
     { id: 'streak-7',    emoji: '🔥', name: 'いっしゅうかん　つづけた', desc: '7日　つづける',               check: c => c.streak >= 7 },
     { id: 'streak-14',   emoji: '🔥', name: 'ふたまわり　つづけた', desc: '14日　つづける',                  check: c => c.streak >= 14 },
     // --- さんすう ---
-    { id: 'kuku-master', emoji: '🐙', name: '九九マスター',       desc: 'かけざん３と４を　Lv.10に',    check: c => c.lv('kuku2') >= 10 && c.lv('kukuB2') >= 10 },
+    { id: 'kuku-master', emoji: '🐙', name: '九九マスター',       desc: 'かけざん２と３を　Lv.10に',    check: c => c.lv('kuku2') >= 10 && c.lv('kukuB2') >= 10 },
     { id: 'keisan-5',    emoji: '🧮', name: 'けいさんの　たつじん', desc: 'たしざん・ひきざんの　１と２を　Lv.5', check: c => ['add10', 'add20', 'sub10', 'sub20'].every(k => c.lv(k) >= 5) },
     { id: 'hissan-max',  emoji: '🧌', name: 'ひっ算マスター',     desc: 'ひっ算１・２を　Lv.10に',          check: c => c.lv('hissan1') >= 10 && c.lv('hissan2') >= 10 },
     { id: 'tokei-8',     emoji: '⏰', name: 'とけいマスター',     desc: 'とけい　ぜんぶ　Lv.8いじょう',      check: c => ['clock1', 'clock2', 'clock3', 'clock4', 'clock5', 'clock6'].every(k => c.lv(k) >= 8) },
@@ -2064,19 +2063,60 @@
   const KUKU_TIMES = { kuku2: [1, 4], kukuB2: [5, 9] }; // モード → かける数の はんい
   const KUKU_MISS_WAIT_MS = 2200; // まちがえた とき、となえかたを 読む 時間
 
-  // ---------- 九九を 声に 出して 読む（かけざん１・２） ----------
+  // ---------- 九九を 声に 出して 読む（かけざん１） ----------
   // こたえは えらばない。式・こたえ・となえかた・図を 見せて 声で 読み、まねして 読んだら「つぎへ」。
-  // 1ラウンドで、ぜんぶの だんを ×1〜×9の じゅんばんに つづけて 読む。
-  const KUKU_YOMI_DANS = { kukuY2: [1, 2, 3, 4, 5], kukuYB2: [6, 7, 8, 9] };
+  // スタート画面で 好きな だんを えらび、×1〜×9を 読む。1日の うちに 1〜9の だんを ぜんぶ 読んだら
+  // 「きょうの ノルマ たっせい」＝クリア 1回（きろく・おかね・レベルは このとき だけ）。
+  const KUKU_YOMI_DANS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   const KUKU_YOMI_MIN_MS = 1200; // 「つぎへ」が おせるように なるまで、みじかくても これだけ まつ
 
-  function buildKukuYomiItems(key) {
-    return KUKU_YOMI_DANS[key].flatMap(a => Array.from({ length: 9 }, (_, i) => ({ a, b: i + 1, op: '×' })));
+  const kukuYomiItems = dan => KUKU_YOMI_DANS.map(b => ({ a: dan, b, op: '×' }));
+
+  // きょう 読んだ だん。{ date, dans:[2, 5], seconds, rounds: きょう ぜんぶ 読みおわった 回数 }
+  function kukuYomiToday() {
+    const date = dailyEffectiveDateKey(new Date());
+    const saved = getState('kuku_yomi_today', null);
+    return saved && saved.date === date && Array.isArray(saved.dans) ? saved : { date, dans: [], seconds: 0, rounds: 0 };
   }
 
-  function kukuYomiRange(key) {
-    const dans = KUKU_YOMI_DANS[key];
-    return `${dans[0]}〜${dans[dans.length - 1]}のだん`;
+  function renderKukuDanMenu(message) {
+    const today = kukuYomiToday();
+    const left = KUKU_YOMI_DANS.length - today.dans.length;
+    el.kukuDanMsg.textContent = message || (today.dans.length ? `きょうの　ノルマまで　あと　${left}つ！`
+      : today.rounds ? 'きょうの　ノルマ　たっせい！　もっと　よんでも　いいよ' : 'すきな　だんを　えらぼう。ぜんぶ　よんだら　ノルマ　たっせい！');
+    el.kukuDanGrid.innerHTML = KUKU_YOMI_DANS.map(dan => {
+      const done = today.dans.includes(dan) || (today.rounds > 0 && !today.dans.length);
+      return `<button class="kuku-dan-btn${done ? ' done' : ''}" data-dan="${dan}">${dan}のだん<small>${done ? '⭕ よんだ' : 'よむ ▶'}</small></button>`;
+    }).join('');
+  }
+
+  function startKukuDan(dan) {
+    state.queue = kukuYomiItems(dan);
+    state.total = state.queue.length;
+    state.qIndex = 0;
+    state.correct = 0;
+    beginRound();
+  }
+
+  // 1つの だんを 読みおわった。ぜんぶ そろったら true（＝結果の 画面へ）
+  function finishKukuDan() {
+    const today = kukuYomiToday();
+    const { a: dan } = state.queue[0];
+    const dans = today.dans.includes(dan) ? today.dans : today.dans.concat(dan);
+    const seconds = (today.seconds || 0) + (Date.now() - state.startTime) / 1000;
+    const complete = dans.length === KUKU_YOMI_DANS.length;
+    setState('kuku_yomi_today', { date: today.date, dans: complete ? [] : dans, seconds: complete ? 0 : seconds, rounds: today.rounds + (complete ? 1 : 0) });
+    if (!complete) {
+      startGame(state.key, true);
+      renderKukuDanMenu(`${dan}のだん　よめたね！　あと　${KUKU_YOMI_DANS.length - dans.length}つ！`);
+      playCorrectSound();
+      return false;
+    }
+    // きろくは 1〜9の だん ぜんぶで 1回ぶん
+    state.correct = state.total = KUKU_YOMI_DANS.length * 9;
+    state.startTime = Date.now() - seconds * 1000;
+    state.paramPoints = { [state.key]: PARAM_ROUND_FULL_POINTS };
+    return true;
   }
 
   function renderKukuYomi(q) {
@@ -2094,10 +2134,8 @@
     nextBtn.addEventListener('click', () => {
       nextBtn.disabled = true; // 2回 おしても 1つしか すすまない
       ensureAudio();
-      pushAnswerDetail(state.currentAnswer, 'よんだ', true);
       flashMonster(true);
       state.correct++;
-      addParamPointsForCorrect(state.key);
       goToNextQuestion();
     });
   }
@@ -2652,7 +2690,7 @@
     }
 
     if (kind === 'kukuYomi') {
-      return buildKukuYomiItems(key);
+      return kukuYomiItems(1); // えらんだ だんは startKukuDan で 入れる
     }
 
     if (kind === 'stepAdd') {
@@ -2736,7 +2774,7 @@
       return pickWeightedItems(key, items, COIN_ROUND_LENGTH);
     }
 
-    // 九九は「かける数」で 2つに 分ける（かけざん３＝×1〜×4、かけざん４＝むずかしい ×5〜×9）。
+    // 九九は「かける数」で 2つに 分ける（かけざん２＝×1〜×4、かけざん３＝むずかしい ×5〜×9）。
     // それぞれから20問えらぶ（たしざん・ひきざんと同じ「number」のあつかい＝スピードしょうぶ）
     if (KUKU_TIMES[key]) {
       const [from, to] = KUKU_TIMES[key];
@@ -2781,6 +2819,9 @@
     problem: document.getElementById('problem'),
     gameStart: document.getElementById('game-start'),
     gameStartLabel: document.getElementById('game-start-label'),
+    kukuDanMenu: document.getElementById('kuku-dan-menu'),
+    kukuDanMsg: document.getElementById('kuku-dan-msg'),
+    kukuDanGrid: document.getElementById('kuku-dan-grid'),
     gameStartBtn: document.getElementById('game-start-btn'),
     gameStartNote: document.getElementById('game-start-note'),
     kanjiMissBtn: document.getElementById('kanji-miss-btn'),
@@ -3734,7 +3775,7 @@
   };
   // まえの モードが この レベルに なるまで（＝Lv.7を こえるまで）、つづきの モードは 日課に 出さない
   const DAILY_NEXT_AFTER_LEVEL = 8;
-  const DAILY_NEXT_AFTER = { kukuYB2: 'kukuY2', kuku2: 'kukuYB2', kukuB2: 'kuku2', hissan2: 'hissan1', clock5: 'clock4', clock6: 'clock5', kasa2: 'unit2', kasaMl2: 'kasa2', dokkai2: 'kotoba2' };
+  const DAILY_NEXT_AFTER = { kuku2: 'kukuY2', kukuB2: 'kuku2', hissan2: 'hissan1', clock5: 'clock4', clock6: 'clock5', kasa2: 'unit2', kasaMl2: 'kasa2', dokkai2: 'kotoba2' };
   // 計算の はやさの 基礎練なので、Lv.10に なっても、どの 学年でも まいにち 出す モード。
   // 1年生では 10この うちに ふくみ、2年生いじょうでは「ふくしゅう」に 出す。
   const DAILY_ALWAYS_KEYS = ['add20', 'sub20'];
@@ -4624,7 +4665,7 @@
       kotoba: ['kotoba1'],
     },
     2: {
-      keisan: ['kukuY2', 'kukuYB2', 'kuku2', 'kukuB2', 'hissan1', 'hissan2'],
+      keisan: ['kukuY2', 'kuku2', 'kukuB2', 'hissan1', 'hissan2'],
       bunsho: ['dokkai2'],
       tokei: ['clock4', 'clock5', 'clock6'],
       okane: ['coin2'],
@@ -4824,7 +4865,7 @@
   ];
 
   const QUIZ_AREA = {};                // モードキー → 'figure' / 'text'
-  const EXTRA_MODE_KEYS = new Set(['kukuY2', 'kukuYB2', 'kukuB2']); // 学年の レベルを 下げない モード（あとから 足した ぶん）
+  const EXTRA_MODE_KEYS = new Set(['kukuY2', 'kukuB2']); // 学年の レベルを 下げない モード（あとから 足した ぶん）
 
   // 上の 定義を、1〜3年と 同じ 表に 流しこむ。
   // ここで 流しこんで おけば、画面がわは 1〜3年の モードと まったく 同じに あつかえる。
@@ -4917,7 +4958,6 @@
   }
 
   function paramSpeedFactor(key, seconds) {
-    if (MODE_KIND[key] === 'kukuYomi') return 1; // ゆっくり 読んで よいので、はやさは 見ない
     const target = PARAM_TARGET_SECONDS[key] || 8;
     if (seconds <= target * 0.5) return 1.3;
     if (seconds <= target) return 1.1;
@@ -5172,7 +5212,7 @@
     if (info.isRounds) {
       return `
         <div class="status-detail">
-          <p class="status-next">つぎの「${nextName}」まで：あと　1回　さいごまで　よもう！</p>
+          <p class="status-next">つぎの「${nextName}」まで：あと　1回　1〜9のだんを　ぜんぶ　よもう！</p>
         </div>
       `;
     }
@@ -6619,6 +6659,7 @@
 
   function endGame() {
     clearDelayedHints();
+    if (MODE_KIND[state.key] === 'kukuYomi' && !finishKukuDan()) return;
     if (state.key === 'review') {
       endReviewGame();
       return;
@@ -6627,7 +6668,7 @@
     const seconds = Math.round((Date.now() - state.startTime) / 100) / 10;
     renderResultQuestHeader(state.key, state.correct, state.total);
     const { emoji, title, detail } = MODE_KIND[state.key] === 'kukuYomi'
-      ? { emoji: '🗣', title: `${kukuYomiRange(state.key)}　よめたね！`, detail: 'こえに　だすと　おぼえやすいよ。また　よもう！' }
+      ? { emoji: '🗣', title: 'きょうの　ノルマ　たっせい！', detail: '1〜9のだん、ぜんぶ　よめたね！' }
       : getResultMessage(state.correct, state.total);
     el.resultEmoji.textContent = emoji;
     el.resultTitle.textContent = title;
@@ -6849,8 +6890,12 @@
     state.mistakes = [];
     state.details = [];
     resetMonster(key);
-    el.gameStartLabel.textContent = MODE_KIND[key] === 'kukuYomi'
-      ? `${modeLabel(key)}　${kukuYomiRange(key)}を　よもう` : `${modeLabel(key)}　ぜんぶで${state.total}もん`;
+    const isKukuYomi = MODE_KIND[key] === 'kukuYomi';
+    if (isKukuYomi) renderKukuDanMenu();
+    el.kukuDanMenu.classList.toggle('hidden', !isKukuYomi);
+    el.gameStartBtn.classList.toggle('hidden', isKukuYomi);
+    el.gameStartLabel.textContent = isKukuYomi
+      ? `${modeLabel(key)}\nかけ算を　はつおんして　みよう！` : `${modeLabel(key)}　ぜんぶで${state.total}もん`;
     el.battleStartBtn.classList.toggle('hidden', MODE_KIND[key] !== 'number');
     state.prestudy = !skipPrestudy && needsPrestudy(key);
     el.gameStartNote.classList.toggle('hidden', !state.prestudy);
@@ -6892,6 +6937,8 @@
     el.gameStartLabel.textContent = `${label}　ぜんぶで${state.total}もん`;
     el.kanjiMissBtn.classList.add('hidden');
     el.battleStartBtn.classList.add('hidden');
+    el.kukuDanMenu.classList.add('hidden');
+    el.gameStartBtn.classList.remove('hidden');
     state.prestudy = false;
     el.gameStartNote.classList.add('hidden');
     el.skipPrestudyBtn.classList.add('hidden');
@@ -7179,7 +7226,7 @@
       const fastest = fastestTimeForKey(history, key);
       const record = best === null
         ? 'まだ　ちょうせんして　いない'
-        : MODE_KIND[key] === 'kukuYomi' ? `${history.filter(h => h.key === key).length}かい　よんだ`
+        : MODE_KIND[key] === 'kukuYomi' ? `${history.filter(h => h.key === key).length}かい　ノルマ　たっせい`
         : `ベスト ${best}もん${fastest === null ? '' : ` ／ さいそく ${fastest}秒`}`;
       const tag = isMaster ? '<span class="q-tag master">マスター</span>'
         : (isToday ? '<span class="q-tag">きょう</span>' : '');
@@ -7221,12 +7268,25 @@
     showScreen(el.recordsScreen);
   }
 
-  el.backBtn.addEventListener('click', leaveGame);
+  el.backBtn.addEventListener('click', () => {
+    // 九九を 読んで いる とちゅうは、だんを えらぶ ところへ もどる
+    if (MODE_KIND[state.key] === 'kukuYomi' && el.gameStart.classList.contains('hidden')) {
+      stopSpeaking();
+      startGame(state.key, true);
+    } else leaveGame();
+  });
 
   el.gameStartBtn.addEventListener('click', () => {
     ensureAudio();
     if (state.prestudy) openPrestudy(state.key);
     else beginRound();
+  });
+
+  el.kukuDanGrid.addEventListener('click', e => {
+    const btn = e.target.closest('.kuku-dan-btn');
+    if (!btn) return;
+    ensureAudio();
+    startKukuDan(Number(btn.dataset.dan));
   });
 
   el.kanjiMissBtn.addEventListener('click', () => {

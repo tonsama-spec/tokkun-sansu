@@ -171,7 +171,7 @@ body.game-active #app {
   gap: 18px;
 }
 .game-start.hidden { display: none; }
-.game-start-label { font-size: 1.1rem; color: #666; font-weight: bold; text-align: center; }
+.game-start-label { white-space: pre-line; font-size: 1.1rem; color: #666; font-weight: bold; text-align: center; }
 
 #problem {
   text-align: center;
@@ -318,6 +318,23 @@ body.game-active #app {
 #problem.kuku { margin-bottom: 10px; }
 .kuku-call { margin-top: 4px; font-size: clamp(1rem, 6.2vw, 1.7rem); line-height: 1.4; letter-spacing: 0; color: #ef6c00; white-space: nowrap; }
 /* 九九を 読む 画面（🔊 もういちど／つぎへ） */
+#game-start-btn.hidden { display: none; }
+/* かけざん１：だんを えらぶ ボタン（文が 2行に なっても ボタンの いちは かわらない） */
+.kuku-dan-menu { width: 100%; max-width: 420px; }
+.kuku-dan-menu.hidden { display: none; }
+.kuku-dan-msg {
+  display: flex; align-items: center; justify-content: center; min-height: 3.2em; margin: 0 0 10px;
+  font-size: 1rem; font-weight: bold; line-height: 1.5; text-align: center; color: #6a1b9a;
+}
+.kuku-dan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.kuku-dan-btn {
+  height: 76px; padding: 0; border: 3px solid #ce93d8; border-radius: 16px; background: #fff;
+  box-shadow: 0 4px 0 rgba(0,0,0,0.12); font-family: inherit; font-size: 1.25rem; font-weight: bold; color: #6a1b9a; cursor: pointer;
+}
+.kuku-dan-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.12); }
+.kuku-dan-btn small { display: block; margin-top: 4px; font-size: 0.75rem; color: #8e24aa; }
+.kuku-dan-btn.done { background: #e8f5e9; border-color: #81c784; color: #2e7d32; }
+.kuku-dan-btn.done small { color: #2e7d32; }
 .kuku-lead { font-size: 1rem; line-height: 1.5; letter-spacing: 0; color: #6a1b9a; }
 .kuku-answer { color: #c62828; }
 #choices.kuku-yomi { grid-template-columns: 2fr 3fr; }
